@@ -25,9 +25,8 @@ The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspac
 - `ut run build` builds all packages with `vp pack`.
 - `ut run test` runs the main Vitest suite with `vp test`.
 - `ut run check` runs the same formatting, lint, and type checks as CI with `vp check`.
-- `ut run lint` runs type-aware linting with `vp lint`.
-- `ut run fmt` formats files with `vp fmt`. Use `ut run fmtcheck` to check formatting without writing files.
-- `ut run typecheck` runs TypeScript checking.
+- `ut run fmt` formats files with `vp fmt`.
+- `ut run typecheck` runs each workspace's TypeScript checks, including custom project configurations.
 - For focused work, use `ut run test --workspace @eggjs/bin` or `ut run build --workspace @eggjs/bin`. Pass package names to utoo because path filters can fail on Windows. For packages without a build script, pass a package name to `vp pack` through the root script, as in `ut run build -- --filter @eggjs/scripts`.
 
 ### Local CI

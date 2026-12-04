@@ -17,17 +17,12 @@
     "prebuild": "node --test scripts/test/check-package.test.js",
     "build": "vp pack",
     "check": "vp check",
-    "prelint": "ut run clean-dist",
-    "lint": "vp lint --quiet",
     "fmt": "vp fmt",
     "typecheck": "ut run clean-dist && ut run typecheck --workspaces --if-present",
-    "fmtcheck": "vp fmt --check .",
     "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
     "test": "vp test run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
-    "test:cov": "ut run test -- --coverage",
-    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
-    "preci": "ut run pretest --workspaces --if-present",
     "ci": "ut run test -- --coverage",
+    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
     "dev:services:start": "node scripts/dev-services.js start",
     "dev:services:stop": "node scripts/dev-services.js stop",
     "dev:services:status": "node scripts/dev-services.js status",
@@ -81,10 +76,7 @@
     "vitest": "catalog:"
   },
   "lint-staged": {
-    "*": [
-      "vp fmt --no-error-on-unmatched-pattern",
-      "vp lint --fix --no-error-on-unmatched-pattern"
-    ]
+    "*": "vp check --fix"
   },
   "engines": {
     "node": ">=22.18.0"

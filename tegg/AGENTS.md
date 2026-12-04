@@ -71,8 +71,7 @@ All tegg packages use **Vitest** for testing and are integrated with the main Eg
 
 ```bash
 ut run test                # Run the Vitest suite with vp test
-ut run test:cov            # Run tests with coverage
-ut run ci                  # Full CI: vitest with coverage and bail on first failure
+ut run ci                  # Run the Vitest suite with coverage
 ```
 
 Run tegg tests from clean sources before `ut run build`. If
@@ -86,8 +85,7 @@ The `test.projects` list in the root `vite.config.ts` includes all tegg packages
 
 ```bash
 ut run typecheck           # Clean and type check all workspaces (including tegg)
-ut run lint                # Run type-aware linting with vp lint
-ut run fmtcheck            # Check code formatting with vp fmt
+ut run check               # Check formatting, lint rules, and types with vp check
 ```
 
 ### Version Management

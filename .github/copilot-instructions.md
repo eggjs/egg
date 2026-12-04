@@ -25,8 +25,8 @@ npm install --global utoo@latest
 # 2. Install all dependencies - takes ~63 seconds. NEVER CANCEL. Set timeout to 120+ seconds.
 ut install
 
-# 3. Run lint to check code quality across all packages - takes ~2 seconds
-ut run lint
+# 3. Check formatting, lint rules, and types across all packages
+ut run check
 
 # 4. Build all packages when validating build output - takes ~14 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
 ut run build
@@ -64,12 +64,11 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 ### Testing Commands
 
 - `ut run test` - **Run all tests (~2 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
-- `ut run test:cov` - **Run tests with coverage (~2 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
 - `ut run ci` - **Run tests with coverage (~2.1 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
 
-### Linting Commands
+### Code Checks
 
-- `ut run lint` - Run `vp lint` across all packages (~2 seconds)
+- `ut run check` - Check formatting, lint rules, and types with `vp check`
 
 ### Documentation Commands
 
@@ -111,8 +110,8 @@ ut --filter=site run dev
 **Always perform these validation steps after making changes:**
 
 ```bash
-# 1. Run lint to check code quality across all packages
-ut run lint
+# 1. Check formatting, lint rules, and types across all packages
+ut run check
 
 # 2. Run tests from a clean tree (some failures are expected in fresh environment)
 ut run test
@@ -226,7 +225,7 @@ ut run site:dev
 
 After making changes, always verify:
 
-1. **Linting Passes**: `ut run lint` shows no new errors
+1. **Code checks pass**: `ut run check` shows no errors
 2. **Tests Run From Clean Sources**: `ut run test` executes without stale build artifacts interfering
 3. **Documentation Loads**: `ut run site:dev` starts successfully and the printed VitePress URL responds
 4. **Build Success When Relevant**: `ut run build` completes without errors
