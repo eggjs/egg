@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite-plus';
 
-import { workspacePackages } from './scripts/pack.js';
+import { workspacePackages } from './scripts/pack.ts';
 
 const isCI = Boolean(process.env.CI);
 const isWindowsCI = isCI && process.platform === 'win32';

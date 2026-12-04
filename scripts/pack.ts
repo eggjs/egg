@@ -2,13 +2,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { mergeConfig } from 'vite-plus/pack';
+import { mergeConfig, type PackUserConfig } from 'vite-plus/pack';
 
 import { checkPackage } from './check-package.mjs';
 import { collectWorkspacePackages } from './utils.js';
 
-/** @type {import('vite-plus/pack').PackUserConfig} */
-const defaults = {
+const defaults: PackUserConfig = {
   entry: 'src/**/*.ts',
   unbundle: true,
   fixedExtension: false,
@@ -28,7 +27,7 @@ const defaults = {
 
 // vp pack accepts one config per output. Expand the library workspaces here so
 // package-specific entries and copied assets also apply to builds from the root.
-export async function workspacePackages() {
+export async function workspacePackages(): Promise<PackUserConfig[]> {
   const root = path.resolve(import.meta.dirname, '..');
   const packages = collectWorkspacePackages(root).filter(
     ({ directory, folder }) =>
@@ -40,7 +39,9 @@ export async function workspacePackages() {
     packages.map(async ({ directory, folder, name }) => {
       const cwd = path.join(root, directory, folder);
       const file = path.join(cwd, 'vite.config.ts');
-      const overrides = existsSync(file) ? (await import(pathToFileURL(file).href)).default.pack : undefined;
+      const overrides: PackUserConfig | undefined = existsSync(file)
+        ? (await import(pathToFileURL(file).href)).default.pack
+        : undefined;
       return mergeConfig(defaults, { cwd, name }, overrides ?? {});
     }),
   );

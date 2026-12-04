@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { generateUtooToml } from '../gen-utoo-catalog.mjs';
-import { workspacePackages } from '../pack.js';
+import { workspacePackages } from '../pack.ts';
 import { getCatalogs, getPublishablePackages, getWorkspaceVersionMap, resolveWorkspaceProtocols } from '../utils.js';
 
 const root = path.resolve(import.meta.dirname, '../..');

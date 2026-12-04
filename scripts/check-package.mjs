@@ -28,7 +28,10 @@ async function pack(directory) {
   });
 }
 
-/** Validate an isolated copy; never rewrite manifests used by parallel builds. */
+/**
+ * Validate an isolated copy without rewriting manifests used by parallel builds.
+ * @param {string} manifestPath
+ */
 export async function checkPackage(manifestPath, overrides = {}) {
   const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
   if (manifest.private) return;
