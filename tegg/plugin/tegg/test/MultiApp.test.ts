@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { mm } from '@eggjs/mock';
+import { TeggScope } from '@eggjs/tegg-types';
 import { describe, it } from 'vitest';
 
 import { BackgroundCounterService } from './fixtures/apps/multi-app-isolation/modules/counter-module/BackgroundCounterService.ts';
@@ -102,6 +103,28 @@ describe('plugin/tegg/test/MultiApp.test.ts', () => {
       assert.equal(counter2.getEventCount(), 0, 'app2 must not observe app1 emit');
     } finally {
       await Promise.all([app1.close(), app2.close()]);
+    }
+  });
+
+  it('dispatches events in the owning app even when another app is active', async () => {
+    const owner = mm.app({ baseDir: getAppBaseDir('multi-app-isolation') });
+    const caller = mm.app({ baseDir: getAppBaseDir('multi-app-isolation-b') });
+    try {
+      await Promise.all([owner.ready(), caller.ready()]);
+      const ownerCounter = await owner.getEggObject(CounterService);
+      const callerCounter = await caller.getEggObject(CounterService);
+      await owner.mockModuleContextScope(async (ctx) => {
+        const bus = ctx.eventBus;
+        await TeggScope.run(caller._teggScopeBag, async () => {
+          bus.emit('counterEvent', 7);
+          assert.equal(TeggScope.current(), caller._teggScopeBag);
+          await waitFor(() => ownerCounter.getEventCount() === 7);
+          assert.equal(TeggScope.current(), caller._teggScopeBag);
+          assert.equal(callerCounter.getEventCount(), 0);
+        });
+      });
+    } finally {
+      await Promise.all([owner.close(), caller.close()]);
     }
   });
 

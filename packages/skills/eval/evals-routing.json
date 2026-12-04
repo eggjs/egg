@@ -56,6 +56,11 @@
       "id": 11,
       "prompt": "帮我用 AOP 给所有 Service 加日志",
       "expected_output": "路由到 egg-core skill"
+    },
+    {
+      "id": 12,
+      "prompt": "帮我给现有的 HTTPController 写一个接口测试，验证缺少参数时返回 400",
+      "expected_output": "路由到 egg-unittest skill"
     }
   ]
 }

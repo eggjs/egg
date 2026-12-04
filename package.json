@@ -23,6 +23,7 @@
     "fmtcheck": "oxfmt --check .",
     "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
     "test": "vitest run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
+    "test:contracts": "node --test scripts/test/workspace.test.js scripts/test/release.test.js scripts/test/skills.test.js && vitest run --root tools/egg-bundler test/prelude.test.ts test/snapshot-lazy test/integration.test.ts",
     "test:cov": "ut run test -- --coverage",
     "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
     "preci": "ut run pretest --workspaces --if-present",

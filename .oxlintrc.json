@@ -10,6 +10,12 @@
     "tools/create-egg/src/templates/egg3-tegg",
     "tools/create-egg/src/templates/egg3-simple-ts/test"
   ],
+  "overrides": [
+    {
+      "files": ["tegg/core/types/src/**/*.ts"],
+      "rules": { "typescript/no-unsafe-type-assertion": "error" }
+    }
+  ],
   "rules": {
     "no-unused-vars": "error",
     "preserve-caught-error": "error",

@@ -8,7 +8,6 @@ source_files:
   - scripts/publish.js
   - scripts/utils.js
   - scripts/test/release.test.js
-  - AGENTS.md
 updated_at: 2026-10-06
 status: active
 ---
@@ -27,7 +26,7 @@ For a workflow preview, explicitly set `dry_run=true`; the input defaults to `fa
 
 ## Validate locally
 
-Work in a clean checkout or a separate source copy. Run targeted tests before building, following [Local CI](./local-ci.md); generated `dist/` directories can affect tegg tests.
+Work in a clean checkout or a separate source copy. Run targeted tests before the build because generated `dist/` directories can affect tegg tests.
 
 ```bash
 ut install

@@ -112,8 +112,6 @@ The `done` job was skipped in that failed run. Its failure check currently uses
 conditional CI plan needs an explicit job-level final gate.
 
 The existing JSON parallelism report excludes suite-level hooks and import time.
-Use its concurrency estimates with the caveat in
-[CI parallel test metrics](../workflows/ci-parallel-test-metrics.md).
 
 ## Refresh
 

@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import ts from 'typescript';
+
 import { generateUtooToml } from '../gen-utoo-catalog.mjs';
 import { getCatalogs, getPublishablePackages, getWorkspaceVersionMap, resolveWorkspaceProtocols } from '../utils.js';
 
@@ -93,5 +95,79 @@ test('workspace tsc commands resolve to TypeScript 7, including local bin direct
     });
     assert.equal(result.status, 0, `${cwd}: ${result.error ?? result.stderr}`);
     assert.match(result.stdout.trim(), /^Version 7\./, `${cwd}: ${result.stdout}`);
+  }
+});
+
+const packages = getPublishablePackages(root).map(({ directory, folder }) => path.join(root, directory, folder));
+const libraries = packages.filter((dir) => fs.existsSync(path.join(dir, 'src')));
+
+test('published packages pin internal dependencies to their workspace', () => {
+  const versionMap = getWorkspaceVersionMap(root);
+  for (const dir of packages) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
+      for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
+        if (Object.hasOwn(versionMap, name)) {
+          assert.equal(spec, 'workspace:*', `${manifest.name} ${field}.${name}`);
+        }
+      }
+    }
+  }
+});
+
+test('library TypeScript projects extend the root config', () => {
+  for (const dir of libraries) {
+    const file = path.join(dir, 'tsconfig.json');
+    const { config, error } = ts.readConfigFile(file, ts.sys.readFile);
+    assert.ok(!error, error && ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+    const bases = [config.extends].flat();
+    assert.ok(
+      bases.some((base) => typeof base === 'string' && path.resolve(dir, base) === path.join(root, 'tsconfig.json')),
+      file,
+    );
+  }
+});
+
+function* sources() {
+  for (const dir of libraries) {
+    const src = path.join(dir, 'src');
+    for (const file of fs.globSync('**/*.{ts,tsx,cts,mts}', {
+      cwd: src,
+      exclude: ['templates/**', '**/node_modules/**'],
+    })) {
+      const filename = path.join(src, file);
+      const source = fs.readFileSync(filename, 'utf8');
+      if (!source.includes('global') && !source.includes('TeggScope')) continue;
+      const ast = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest);
+      yield { dir, file, ast };
+    }
+  }
+}
+
+test('global augmentations live in a dedicated module at the root of src', () => {
+  for (const { file, ast } of sources()) {
+    if (ast.statements.some((node) => ts.isModuleDeclaration(node) && node.flags & ts.NodeFlags.GlobalAugmentation)) {
+      assert.ok(
+        file === 'global.ts' || file === 'global.d.ts',
+        `Move ${ast.fileName}'s global declarations to src/global.ts`,
+      );
+      assert.ok(ts.isExternalModule(ast), `Add an import or export to ${ast.fileName}`);
+    }
+  }
+});
+
+test('TeggScope comes from a direct runtime dependency', () => {
+  for (const { dir, ast } of sources()) {
+    for (const node of ast.statements) {
+      if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly) continue;
+      const bindings = node.importClause?.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
+      if (!bindings.elements.some((spec) => !spec.isTypeOnly && (spec.propertyName ?? spec.name).text === 'TeggScope'))
+        continue;
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      if (pkg.name === '@eggjs/tegg-types') continue;
+      assert.equal(node.moduleSpecifier.text, '@eggjs/tegg-types', ast.fileName);
+      assert.ok(pkg.dependencies?.['@eggjs/tegg-types'], `Declare @eggjs/tegg-types in ${pkg.name} dependencies`);
+    }
   }
 });

@@ -325,8 +325,7 @@ commit and upgrades the tracked authoritative .utoo.toml: native TS7 alias,
 oxlint-tsgolint and tsdown; the ts-node catalog entry is removed. The legacy
 pnpm-workspace.yaml stays unchanged. Earlier pre-02a catalog/overlay notes above
 are historical validation records, not the final configuration source.
-The contributor example now lives in tegg/AGENTS.md after #6060. The upstream
-onerror test's typed rest tuple supersedes this task's earlier Reflect.apply fix.
+The upstream onerror test's typed rest tuple supersedes this task's earlier Reflect.apply fix.
 
 Post-rebase verification: native `ut run typecheck` passed across all workspaces;
 `ut run build` passed with declarations and 83 public package hook validations.

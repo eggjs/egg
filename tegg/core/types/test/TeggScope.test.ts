@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TeggScope, type TeggScopeBag } from '../src/index.ts';
 
@@ -125,6 +125,22 @@ describe('TeggScope', () => {
       expect(() => TeggScope.resolve(SLOT, () => 1, 'resolve')).toThrow(/escaped to the process-default bag/);
       expect(() => TeggScope.getOr(SLOT, () => 1, 'getOr')).toThrow(/escaped to the process-default bag/);
       expect(() => TeggScope.set(SLOT, 1)).toThrow(/escaped to the process-default bag/);
+    });
+
+    it('warns in production without writing to either live app', () => {
+      const first = register();
+      const second = register();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        vi.stubEnv('EGG_SERVER_ENV', 'prod');
+        TeggScope.set(SLOT, 'fallback');
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('escaped to the process-default bag'));
+        assert.equal(TeggScope._getDefaultBag()?.get(SLOT), 'fallback');
+        assert.ok(!first.has(SLOT) && !second.has(SLOT));
+      } finally {
+        vi.unstubAllEnvs();
+        warn.mockRestore();
+      }
     });
 
     it('does not throw for in-scope access under multi-app', () => {

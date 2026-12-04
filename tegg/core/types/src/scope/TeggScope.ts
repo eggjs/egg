@@ -13,6 +13,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
  */
 export type TeggScopeBag = Map<symbol, unknown>;
 
+function readSlot<T>(bag: TeggScopeBag, slot: symbol): T {
+  // Only the package that owns the slot knows its value type.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  return bag.get(slot) as T;
+}
+
 const als = new AsyncLocalStorage<TeggScopeBag>();
 
 /**
@@ -170,13 +176,13 @@ export class TeggScope {
   static getOr<T>(slot: symbol, legacy: () => T | undefined, desc: string): T | undefined {
     const bag = als.getStore();
     if (bag) {
-      return bag.has(slot) ? (bag.get(slot) as T) : legacy();
+      return bag.has(slot) ? readSlot<T>(bag, slot) : legacy();
     }
     if (TeggScope.isMultiApp) {
       reportEscape(desc);
     }
     const d = TeggScope.#fallbackBag();
-    return d.has(slot) ? (d.get(slot) as T) : legacy();
+    return d.has(slot) ? readSlot<T>(d, slot) : legacy();
   }
 
   /**
@@ -214,6 +220,6 @@ export class TeggScope {
     if (!bag.has(slot)) {
       bag.set(slot, create());
     }
-    return bag.get(slot) as T;
+    return readSlot<T>(bag, slot);
   }
 }

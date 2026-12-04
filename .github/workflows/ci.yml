@@ -99,8 +99,8 @@ jobs:
           path: ${{ runner.temp }}/utoo-store
           key: ${{ steps.package-store.outputs.cache-primary-key }}
 
-      - name: Check workspace and release tooling
-        run: node --test scripts/test/workspace.test.js scripts/test/release.test.js
+      - name: Check workspace, release, skill and bundle contracts
+        run: ut run test:contracts
 
       - name: Run lint
         run: ut run lint

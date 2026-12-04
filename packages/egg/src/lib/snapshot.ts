@@ -3,6 +3,8 @@ import v8 from 'node:v8';
 import type { Application } from './application.ts';
 import { startEgg, type StartEggOptions, type SingleModeApplication } from './start.ts';
 
+export type {} from '../global.ts';
+
 /**
  * Build a V8 startup snapshot of an egg application.
  *
@@ -82,9 +84,4 @@ export async function restoreSnapshot(): Promise<Application> {
 
 interface SnapshotData {
   app: SingleModeApplication;
-}
-
-declare global {
-  // eslint-disable-next-line no-var
-  var __egg_snapshot_app: unknown;
 }
