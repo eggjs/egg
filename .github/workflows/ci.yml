@@ -102,16 +102,10 @@ jobs:
       - name: Check workspace and release tooling
         run: node --test scripts/test/workspace.test.js scripts/test/release.test.js
 
-      - name: Run lint
-        run: ut run lint
+      - name: Check formatting, lint rules, and types
+        run: ut run check
 
-      - name: Run typecheck
-        run: ut run typecheck
-
-      - name: Run format check
-        run: ut run fmtcheck
-
-      # Keep both builds after dist cleanup; they write to separate output directories.
+      # The builds write to separate output directories.
       - parallel:
           - name: Run build
             run: ut run build

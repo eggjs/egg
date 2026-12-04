@@ -86,7 +86,7 @@ $ git push origin branch-name
 
 ### 代码风格
 
-运行 `ut run lint` 检查代码和类型，运行 `ut run fmtcheck` 检查格式。需要格式化文件时，运行 `ut run fmt`。Vite+ 的检查和格式化规则位于仓库根目录的 `vite.config.ts`。
+运行 `ut run check` 一次完成格式、代码规范和类型检查。需要格式化文件时，运行 `ut run fmt`。Vite+ 的检查和格式化规则位于仓库根目录的 `vite.config.ts`。
 
 ### Commit 提交规范
 

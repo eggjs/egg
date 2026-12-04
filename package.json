@@ -16,6 +16,7 @@
     "clean-dist": "ut run clean --workspaces --if-present",
     "prebuild": "node --test scripts/test/check-package.test.js",
     "build": "vp pack",
+    "check": "vp check",
     "prelint": "ut run clean-dist",
     "lint": "vp lint --quiet",
     "fmt": "vp fmt",

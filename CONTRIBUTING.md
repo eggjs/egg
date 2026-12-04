@@ -85,7 +85,7 @@ No one can garantee how much will be remembered about certain PR after some time
 
 ### Style Guide
 
-Run `ut run lint` for type-aware linting and `ut run fmtcheck` to check formatting. Use `ut run fmt` to format files. The Vite+ rules are in the root `vite.config.ts`.
+Run `ut run check` to check formatting, lint rules, and types. Use `ut run fmt` to format files. The Vite+ rules are in the root `vite.config.ts`.
 
 ### Commit Message Format
 
