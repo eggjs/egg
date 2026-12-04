@@ -48,7 +48,6 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
     "test": "vp test run --bail 1 --no-file-parallelism",
     "cov": "ut run test -- --coverage",
     "ci": "ut run cov"

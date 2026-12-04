@@ -136,9 +136,6 @@
     "access": "public",
     "tag": "beta"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/ajv-plugin": "workspace:*",
     "@eggjs/aop-plugin": "workspace:*",

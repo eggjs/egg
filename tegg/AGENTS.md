@@ -84,7 +84,6 @@ The `test.projects` list in the root `vite.config.ts` includes all tegg packages
 ### Type Checking & Linting
 
 ```bash
-ut run typecheck           # Clean and type check all workspaces (including tegg)
 ut run check               # Check formatting, lint rules, and types with vp check
 ```
 
@@ -112,9 +111,8 @@ ut run version:rc          # Bump prerelease rc version
 # Install dependencies
 ut install              # Install all dependencies from native utoo configuration
 
-# Type check specific packages
-ut run typecheck                    # Type check all packages
-ut --filter @eggjs/tegg-runtime run typecheck
+# Check a specific package
+ut run check -- tegg/core/runtime
 
 # Build specific packages
 ut run build -- --filter @eggjs/metadata

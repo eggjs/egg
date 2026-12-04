@@ -41,9 +41,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/ajv-decorator": "workspace:*",
     "@eggjs/ajv-formats": "^3.0.1",

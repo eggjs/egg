@@ -82,7 +82,6 @@
   },
   "scripts": {
     "test": "vp test run",
-    "typecheck": "tsc --noEmit",
     "build": "vp pack",
     "clean": "rimraf dist",
     "prepublishOnly": "npm run build"

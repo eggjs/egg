@@ -51,9 +51,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/utils": "workspace:*",
     "humanize-ms": "catalog:",

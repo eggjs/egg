@@ -31,9 +31,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {},
   "devDependencies": {
     "@eggjs/tsconfig": "workspace:*",

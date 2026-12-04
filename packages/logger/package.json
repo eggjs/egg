@@ -62,7 +62,6 @@
   "scripts": {
     "build": "vp pack",
     "clean": "rimraf dist",
-    "typecheck": "tsc --noEmit",
     "test": "vp test run"
   },
   "dependencies": {

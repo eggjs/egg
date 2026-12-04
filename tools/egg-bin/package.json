@@ -58,7 +58,6 @@
   },
   "scripts": {
     "build": "vp pack",
-    "typecheck": "tsc --noEmit",
     "test": "vp test run",
     "cov": "vp test run --coverage",
     "ci": "npm run cov"

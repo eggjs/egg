@@ -95,9 +95,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/extend2": "workspace:*",
     "@eggjs/supertest": "workspace:*",

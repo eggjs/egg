@@ -88,9 +88,8 @@ test('workspace tsc commands resolve to TypeScript 7, including local bin direct
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const directories = [root];
   for (const pattern of manifest.workspaces) {
-    for await (const file of glob(`${pattern}/package.json`, { cwd: root })) {
-      const pkg = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-      if (pkg.scripts?.typecheck?.startsWith('tsc ')) directories.push(path.dirname(path.join(root, file)));
+    for await (const file of glob(`${pattern}/tsconfig.json`, { cwd: root })) {
+      directories.push(path.dirname(path.join(root, file)));
     }
   }
   for (const cwd of directories) {

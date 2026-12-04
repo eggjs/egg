@@ -63,7 +63,6 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit --project tsconfig.typecheck.json",
     "pretest": "node ./test/fixtures/prepare.js"
   },
   "dependencies": {

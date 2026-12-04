@@ -44,9 +44,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/aop-decorator": "workspace:*",
     "@eggjs/aop-runtime": "workspace:*",

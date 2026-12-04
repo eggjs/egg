@@ -627,9 +627,6 @@ jobs:
       - name: Install dependencies
         run: ut install
 
-      - name: Typecheck adapter
-        run: ut run typecheck --workspace @eggjs/tegg-vitest
-
       - name: Test isolated workers
         run: node_modules/.bin/vp test run --root tegg/core/vitest
 

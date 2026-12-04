@@ -80,8 +80,7 @@ ut install
 
 # 先验证源码与类型
 ut run test
-ut run typecheck
-ut run lint
+ut run check
 
 # 再验证发布构建
 ut run build

@@ -82,9 +82,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/background-task": "workspace:*",
     "@eggjs/core-decorator": "workspace:*",

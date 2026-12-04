@@ -38,9 +38,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit --project tsconfig.typecheck.json"
-  },
   "dependencies": {
     "@eggjs/service-worker-controller": "workspace:*",
     "@eggjs/service-worker-runtime": "workspace:*",

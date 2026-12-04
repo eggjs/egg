@@ -58,9 +58,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "nunjucks": "catalog:"
   },

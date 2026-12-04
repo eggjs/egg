@@ -18,7 +18,6 @@
     "build": "vp pack",
     "check": "vp check",
     "fmt": "vp fmt",
-    "typecheck": "ut run clean-dist && ut run typecheck --workspaces --if-present",
     "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
     "test": "vp test run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
     "ci": "ut run test -- --coverage",

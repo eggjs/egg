@@ -54,7 +54,6 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
     "test": "vp test run"
   },
   "dependencies": {

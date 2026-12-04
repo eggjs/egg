@@ -28,9 +28,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "should-send-same-site-none": "catalog:",
     "utility": "catalog:"

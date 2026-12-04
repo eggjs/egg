@@ -48,9 +48,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "koa-session": "catalog:",
     "zod": "catalog:"
