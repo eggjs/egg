@@ -39,8 +39,6 @@
     "debug": "egg-bin debug",
     "test": "vp test run",
     "cov": "vp test run --coverage",
-    "lint": "eslint . --ext .ts",
-    "ci": "pnpm run lint && pnpm run cov",
     "prepublishOnly": "pnpm run build",
     "start": "egg-scripts start --daemon",
     "stop": "egg-scripts stop",

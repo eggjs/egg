@@ -43,7 +43,6 @@
     "access": "public"
   },
   "scripts": {
-    "lint": "vp lint",
     "typecheck": "tsc --noEmit",
     "test": "vp test run"
   },
