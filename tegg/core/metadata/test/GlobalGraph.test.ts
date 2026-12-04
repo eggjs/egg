@@ -8,7 +8,7 @@ import {
   type ProtoDescriptor,
   type QualifierInfo,
 } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { GlobalGraph, GlobalModuleNode } from '../src/index.js';
 import { buildModuleNode } from './fixtures/LoaderUtil.js';

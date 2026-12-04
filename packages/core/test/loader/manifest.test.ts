@@ -4,7 +4,7 @@ import module from 'node:module';
 import path from 'node:path';
 
 import mm from 'mm';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { ManifestStore } from '../../src/loader/manifest.ts';
 import type { StartupManifest } from '../../src/loader/manifest.ts';

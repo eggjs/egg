@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
+import { describe, it, afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vite-plus/test';
 
 import { getFixtures, getLogContent } from './utils.ts';
 

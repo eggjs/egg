@@ -12,7 +12,7 @@ import {
 import { TeggScope } from '@eggjs/tegg-types';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 import { ServiceWorkerApp } from '../src/index.ts';
 import { MCP_MW_CALLS } from './fixtures/hello-app/mcpMiddlewareRecorder.ts';

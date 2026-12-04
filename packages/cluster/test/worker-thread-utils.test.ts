@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { beforeEach, describe, it, vi } from 'vitest';
+import { beforeEach, describe, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
   errorOnGracefulMessage: false,

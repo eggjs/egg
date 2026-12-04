@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import compose from 'koa-compose';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { EggMcpRouter } from '../../src/lib/impl/mcp/EggMcpRouter.ts';
 

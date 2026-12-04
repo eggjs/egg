@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import _cpy from 'cpy';
 import { runScript } from 'runscript';
-import { afterEach, beforeAll, describe, it } from 'vitest';
+import { afterEach, beforeAll, describe, it } from 'vite-plus/test';
 
 import coffee from './coffee.js';
 import { getRootDirname, getFixtures } from './helper.js';

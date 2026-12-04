@@ -377,7 +377,7 @@ jobs:
       - name: Check coverage inventory
         run: node scripts/ci-coverage.js benchmark/ci-test/shards benchmark/ci-test/blobs
       - name: Merge coverage
-        run: node node_modules/vitest/vitest.mjs --merge-reports=benchmark/ci-test/blobs --coverage
+        run: node_modules/.bin/vp test --merge-reports=benchmark/ci-test/blobs --coverage
       - name: Code Coverage
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
@@ -574,11 +574,11 @@ jobs:
         run: ut install
 
       # own step for clear failure attribution; @eggjs/scripts has no build
-      # script of its own, so build it through the root tsdown workspace
+      # script of its own, so build it through the root Vite+ pack workspace
       # filter. Windows runs only source-level regression tests and needs no build.
       - name: Build egg-scripts
         if: ${{ matrix.os != 'windows-latest' }}
-        run: ut run build -- --workspace ./tools/scripts
+        run: ut run build -- --filter @eggjs/scripts
 
       - name: Run tests (with coverage)
         if: ${{ matrix.coverage }}
@@ -637,10 +637,10 @@ jobs:
         run: ut run typecheck --workspace @eggjs/tegg-vitest
 
       - name: Test isolated workers
-        run: node node_modules/vitest/vitest.mjs run --root tegg/core/vitest --config vitest.config.ts
+        run: node_modules/.bin/vp test run --root tegg/core/vitest
 
       - name: Test shared worker
-        run: node node_modules/vitest/vitest.mjs run --root tegg/core/vitest --config vitest.config.ts --pool threads --no-isolate --maxWorkers 1
+        run: node_modules/.bin/vp test run --root tegg/core/vitest --pool threads --no-isolate --maxWorkers 1
 
   done:
     if: always()

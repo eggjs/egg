@@ -5,7 +5,7 @@ import { mock } from 'node:test';
 import { EggLoadUnitType, GlobalGraph, LoadUnitFactory } from '@eggjs/metadata';
 import { mm } from '@eggjs/mock';
 import { LoaderFactory } from '@eggjs/tegg-loader';
-import { describe, it, afterEach } from 'vitest';
+import { describe, it, afterEach } from 'vite-plus/test';
 
 import TeggAppBoot from '../../src/app.ts';
 import { EggModuleLoader } from '../../src/lib/EggModuleLoader.ts';

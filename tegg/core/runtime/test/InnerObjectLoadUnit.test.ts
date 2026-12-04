@@ -23,7 +23,7 @@ import type {
   LoadUnitLifecycleContext,
 } from '@eggjs/tegg-types';
 import { AccessLevel } from '@eggjs/tegg-types';
-import { afterEach, beforeEach, describe, it } from 'vitest';
+import { afterEach, beforeEach, describe, it } from 'vite-plus/test';
 
 import { InnerObjectLoadUnit, InnerObjectLoadUnitBuilder, LoadUnitInstanceFactory } from '../src/index.ts';
 import { ContextHandler } from '../src/model/ContextHandler.ts';

@@ -1,7 +1,7 @@
 import { GlobalGraph } from '@eggjs/metadata';
 import { mm, type MockApplication } from '@eggjs/mock';
 import type { InjectObjectDescriptor } from '@eggjs/tegg-types';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 
 import { getFixtures } from '../utils.ts';
 

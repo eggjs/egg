@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vitest';
+import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
 
 import { MCPProxyHook } from '../src/index.ts';
 

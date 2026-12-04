@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mock } from 'node:test';
 
 import type { Application } from 'egg';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import App from '../src/app.ts';
 import { getFixtures } from './utils.ts';

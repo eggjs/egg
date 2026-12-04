@@ -8,7 +8,7 @@ import { type EggPrototype } from '@eggjs/metadata';
 import { CoreTestHelper, EggTestContext } from '@eggjs/module-test-util';
 import { TimerUtil } from '@eggjs/tegg-common-util';
 import { type LoadUnitInstance } from '@eggjs/tegg-runtime';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { EventContextFactory, EventHandlerFactory, SingletonEventBus } from '../src/index.ts';
 import { HelloHandler, HelloProducer } from './fixtures/modules/event/HelloEvent.ts';

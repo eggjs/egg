@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
 import { bundle, Bundler, type BundleResult, type BundlerConfig } from '../src/index.ts';
 

@@ -58,7 +58,7 @@ export function assertValidNpmPackageName(name) {
 }
 
 // Workspace patterns are owned by the root manifest.
-function collectWorkspacePackages(baseDir) {
+export function collectWorkspacePackages(baseDir) {
   const { workspaces: packages = [] } = JSON.parse(fs.readFileSync(path.join(baseDir, 'package.json'), 'utf8'));
   const collected = [];
 

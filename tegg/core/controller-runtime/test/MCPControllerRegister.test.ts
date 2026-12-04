@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MCPControllerMeta, MCPPromptMeta, MCPResourceMeta, MCPToolMeta } from '@eggjs/controller-decorator';
 import type { EggPrototype } from '@eggjs/metadata';
 import { CONTROLLER_META_DATA } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { MCPControllerRegister } from '../src/lib/impl/mcp/MCPControllerRegister.ts';
 import type { McpRouter, McpServerRegistration } from '../src/lib/impl/mcp/McpRouter.ts';

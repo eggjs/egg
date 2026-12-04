@@ -4,7 +4,7 @@ import path from 'node:path';
 import { type LoaderFS, RealLoaderFS, type LoaderFSGlobOptions } from '@eggjs/loader-fs';
 import { ModuleDescriptorDumper } from '@eggjs/metadata';
 import { EggLoadUnitType, type TeggManifest, TeggScope } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { buildTeggManifestData, createTeggManifestLoaderFS, LoaderFactory } from '../src/index.ts';
 

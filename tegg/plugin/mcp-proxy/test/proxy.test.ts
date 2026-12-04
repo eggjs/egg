@@ -14,7 +14,7 @@ import {
   LoggingMessageNotificationSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { fetch } from 'urllib';
-import { afterAll, afterEach, beforeAll, describe, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);

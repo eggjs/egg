@@ -7,7 +7,7 @@ import { EggPrototypeLifecycleUtil, LoadUnitLifecycleUtil } from '@eggjs/metadat
 import { CoreTestHelper, EggTestContext, LoaderUtil } from '@eggjs/module-test-util';
 import { EggObjectLifecycleUtil } from '@eggjs/tegg-runtime';
 import type { LoadUnitInstance } from '@eggjs/tegg-types';
-import { describe, beforeEach, afterEach, it } from 'vitest';
+import { describe, beforeEach, afterEach, it } from 'vite-plus/test';
 
 // must import before other imports
 import { Hello } from './fixtures/modules/hello_succeed/Hello.js';

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { PassThrough, type Readable } from 'node:stream';
 
-import { expect, it } from 'vitest';
+import { expect, it } from 'vite-plus/test';
 
 import Stop from '../src/commands/stop.ts';
 import { findNodeProcess } from '../src/helper.ts';

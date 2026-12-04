@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 const run = promisify(execFile);
 const fixture = fileURLToPath(new URL('../fixtures/master-thread-shutdown.mjs', import.meta.url));
 describe('master with real worker threads', () => {

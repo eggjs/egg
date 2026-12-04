@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { Reporter, TestModule, Vitest } from 'vitest/node';
+import type { Reporter, TestModule, Vitest } from 'vite-plus/test/node';
 
 // Public Vitest diagnostics include imports and suite hooks, unlike JSON test intervals.
 export default class CiReporter implements Reporter {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EggPrototypeCreatorFactory } from '@eggjs/metadata';
 import type { EggPrototype, EggPrototypeLifecycleContext } from '@eggjs/tegg-types';
 import { DEFAULT_PROTO_IMPL_TYPE } from '@eggjs/tegg-types';
-import { describe, it, beforeAll, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
 import { AgentControllerProto } from '../../src/lib/AgentControllerProto.ts';
 

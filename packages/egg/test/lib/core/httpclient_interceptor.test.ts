@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import http from 'node:http';
 
 import { getGlobalDispatcher } from 'urllib';
-import { describe, it, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { HttpClient } from '../../../src/lib/core/httpclient.ts';
 import { createApp, type MockApplication, startNewLocalServer } from '../../utils.js';

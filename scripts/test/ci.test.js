@@ -48,7 +48,7 @@ await test('only known documentation changes can skip tests', () => {
     [],
     ['site/package.json'],
     ['unknown'],
-    ['README.md', 'vitest.config.ts'],
+    ['README.md', 'vite.config.ts'],
     Array(3000).fill('README.md'),
   ]) {
     assert.equal(createPlan('pull_request', pr, files).tests, true);

@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import coffee from 'coffee';
-import { it } from 'vitest';
+import { it } from 'vite-plus/test';
 
 import { resolveTypeScriptCompiler } from '../../../../scripts/test/resolve-typescript.mjs';
 

@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 import path from 'path';
 
 import mm from '@eggjs/mock';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 

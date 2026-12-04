@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { ManifestLoaderFS, RealLoaderFS } from '../src/index.ts';
 

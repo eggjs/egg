@@ -50,20 +50,14 @@
 
 ### 安装依赖
 
-你可使用 Node 自带的 `npm` 包管理工具命令安装所有在“package.json”上的必备依赖：
+请使用 [`.node-version`](.node-version) 指定的 Node.js 版本。安装 utoo 后，在仓库根目录执行 `ut install`。
 
 ```bash
-npm i
+npm install --global utoo@latest
+ut install
 ```
 
-请注意: 如你安装过程中看到依赖性相关的错误，而导致安装失败，且你的 npm 版本 >=7.X，临时
-解决方案是加上 `--legacy-peer-deps`：
-
-```bash
-npm i --legacy-peer-deps
-```
-
-然后请及时在 Issues 里边提 PR，告知开发者。
+工作区已包含 Vite+。请先运行 `ut run test`，再运行 `ut run build`，避免 Vitest 同时加载源码和构建产物。构建脚本使用 `vp pack` 打包各个库。
 
 ### 提交 Pull Request
 
@@ -74,7 +68,7 @@ npm i --legacy-peer-deps
 $ git checkout -b branch-name
 
 # 开发完成后跑下测试是否通过，必要时需要新增或修改测试用例
-$ npm test
+$ ut run test
 
 # 测试通过后，提交代码，message 见下面的规范
 
@@ -92,7 +86,7 @@ $ git push origin branch-name
 
 ### 代码风格
 
-你的代码风格必须通过 eslint，你可以运行 `$ npm run lint` 本地测试。
+运行 `ut run lint` 检查代码和类型，运行 `ut run fmtcheck` 检查格式。需要格式化文件时，运行 `ut run fmt`。Vite+ 的检查和格式化规则位于仓库根目录的 `vite.config.ts`。
 
 ### Commit 提交规范
 

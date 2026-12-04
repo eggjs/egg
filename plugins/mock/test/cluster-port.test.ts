@@ -5,7 +5,7 @@ import net, { type AddressInfo } from 'node:net';
 import path from 'node:path';
 
 import { detectPort } from 'detect-port';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import mm, { type MockClusterApplication, type MockClusterOptions } from '../src/index.ts';
 import { getFixtures } from './helper.ts';

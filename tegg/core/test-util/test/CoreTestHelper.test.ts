@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { INNER_OBJECT_LOAD_UNIT_TYPE } from '@eggjs/tegg-runtime';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { CoreTestHelper } from '../src/CoreTestHelper.ts';
 import { LoaderUtil } from '../src/LoaderUtil.ts';

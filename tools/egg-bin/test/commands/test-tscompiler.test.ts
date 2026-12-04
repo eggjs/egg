@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import Test from '../../src/commands/test.ts';
 import { getFixtures } from '../helper.ts';

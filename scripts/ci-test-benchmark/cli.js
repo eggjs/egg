@@ -5,7 +5,7 @@ export function printHelp() {
 Usage:
   ut run benchmark:ci-test
   ut run benchmark:ci-test -- --coverage
-  ut run benchmark:ci-test -- --output-dir .tmp/bench -- ut execute vitest run --maxWorkers=4
+  ut run benchmark:ci-test -- --output-dir .tmp/bench -- vp test run --maxWorkers=4
   ut run benchmark:ci-test -- --report-only --vitest-json benchmark/ci-test/ci-run/vitest-results.json
 
 Options:

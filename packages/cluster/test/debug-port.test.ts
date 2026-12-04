@@ -4,7 +4,7 @@ import { createConnection } from 'node:net';
 import { mm } from '@eggjs/mock';
 import { detectPort } from 'detect-port';
 import { HttpClient } from 'urllib';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { cluster, getFilepath } from './utils.ts';
 

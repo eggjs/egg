@@ -81,11 +81,11 @@
     "access": "public"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --type-aware",
+    "lint": "vp lint --type-aware",
     "lint:fix": "npm run lint -- --fix",
-    "build": "tsdown",
+    "build": "vp pack",
     "clean": "rimraf dist",
     "prepublishOnly": "npm run build"
   },
@@ -109,7 +109,7 @@
     "@types/node": "catalog:",
     "rimraf": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "egg": "workspace:*"

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 import type {} from '@eggjs/typings/global';
 import coffee from 'coffee';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { importModule } from '../src/import.ts';
 import { getFilepath } from './helper.ts';

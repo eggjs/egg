@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import coffee from 'coffee';
-import { test, expect } from 'vitest';
+import { test, expect } from 'vite-plus/test';
 
 import { resolveTypeScriptCompiler } from '../../../scripts/test/resolve-typescript.mjs';
 

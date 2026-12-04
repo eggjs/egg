@@ -1,6 +1,6 @@
 import os from 'node:os';
 
-import { expect, test } from 'vitest';
+import { expect, test } from 'vite-plus/test';
 
 import { toExitCode } from '../src/utils.ts';
 

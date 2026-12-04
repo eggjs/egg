@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { formatError } from '../../src/index.ts';
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { EggTestContext, CoreTestHelper } from '@eggjs/module-test-util';
 import { type LoadUnitInstance } from '@eggjs/tegg-runtime';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { HelloService } from './fixtures/modules/dynamic-inject-module/HelloService.js';
 

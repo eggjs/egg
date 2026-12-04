@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 // Regression guard for the MCPProxyApiClient `_client` field shadowing fix.
 //

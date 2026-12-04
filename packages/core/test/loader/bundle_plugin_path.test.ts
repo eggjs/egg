@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { EggLoader, ManifestStore } from '../../src/index.ts';
 import { getFilepath } from '../helper.ts';

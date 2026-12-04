@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mock } from 'node:test';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ModuleScanner } from '../src/lib/ModuleScanner.js';
 import { getFixtures } from './utils.js';

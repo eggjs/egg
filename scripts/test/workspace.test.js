@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { generateUtooToml } from '../gen-utoo-catalog.mjs';
+import { workspacePackages } from '../pack.js';
 import { getCatalogs, getPublishablePackages, getWorkspaceVersionMap, resolveWorkspaceProtocols } from '../utils.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -26,6 +27,19 @@ test('native configuration resolves every workspace dependency without pnpm meta
     }
   }
   assert.ok(count > 0, 'must validate real workspace manifests');
+});
+
+await test('Vite+ packs each library with its workspace settings', async () => {
+  const configs = await workspacePackages();
+  const packages = new Map(configs.map((config) => [config.name, config]));
+  assert.equal(packages.size, configs.length);
+  assert.equal(packages.get('@eggjs/scripts').entry, 'src/**/*.ts');
+  assert.equal(packages.get('@eggjs/cluster').entry.agent_worker, 'src/agent_worker.ts');
+  assert.equal(packages.get('egg').copy[0].from, 'src/config/favicon.png');
+  assert.equal(packages.get('@eggjs/module-test-util').unbundle, true);
+  for (const name of ['@eggjs/skills', '@eggjs/tsconfig', 'site', 'helloworld-tegg']) {
+    assert.equal(packages.has(name), false, name);
+  }
 });
 
 test('release helpers resolve native default/named catalogs and discover private workspaces', () => {

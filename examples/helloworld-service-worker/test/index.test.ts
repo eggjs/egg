@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 
 import { ServiceWorkerApp } from '@eggjs/service-worker';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 describe('examples/helloworld-service-worker', () => {
   let app: ServiceWorkerApp;

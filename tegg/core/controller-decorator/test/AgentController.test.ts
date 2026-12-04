@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { ControllerType, HTTPMethodEnum } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import {
   AgentInfoUtil,

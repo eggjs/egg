@@ -13,7 +13,7 @@ import {
 import { ModuleConfigUtil } from '@eggjs/tegg-common-util';
 import { ModuleLoader } from '@eggjs/tegg-loader';
 import { type LoadUnitInstance } from '@eggjs/tegg-types';
-import { describe, beforeAll, afterAll, it } from 'vitest';
+import { describe, beforeAll, afterAll, it } from 'vite-plus/test';
 
 import { EggContainerFactory, LoadUnitInstanceFactory } from '../src/index.ts';
 import { ContextHandler } from '../src/model/ContextHandler.ts';

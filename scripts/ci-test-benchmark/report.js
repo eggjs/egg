@@ -159,7 +159,7 @@ function appendParallelismSection(lines, vitest, env) {
     '',
     `Critical path file: ${parallelism.criticalPathFile ? `\`${parallelism.criticalPathFile}\`` : 'n/a'}`,
     '',
-    '> Concurrency is reconstructed from Vitest per-file execution spans (min test start .. max test end), which cover test bodies and per-test beforeEach/afterEach but **exclude suite-level beforeAll/afterAll (where egg boots its apps — often the dominant per-file cost) and module transform/import**. That excluded time still occupies the worker threads, so **avg concurrency and parallel efficiency are lower bounds on real worker utilization** — for beforeAll-heavy or transform-bound files avg can even read below 1 while peak is high. **Peak concurrency** (max simultaneous overlap) is the robust signal. "Worker ceiling" mirrors vitest.config.ts (Windows CI caps workers; otherwise the machine\'s available parallelism).',
+    '> Concurrency is reconstructed from Vitest per-file execution spans (min test start .. max test end), which cover test bodies and per-test beforeEach/afterEach but **exclude suite-level beforeAll/afterAll (where egg boots its apps — often the dominant per-file cost) and module transform/import**. That excluded time still occupies the worker threads, so **avg concurrency and parallel efficiency are lower bounds on real worker utilization** — for beforeAll-heavy or transform-bound files avg can even read below 1 while peak is high. **Peak concurrency** (max simultaneous overlap) is the robust signal. "Worker ceiling" mirrors vite.config.ts (Windows CI caps workers; otherwise the machine\'s available parallelism).',
     '',
   );
 }

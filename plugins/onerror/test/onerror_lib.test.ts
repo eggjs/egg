@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { onerror, type OnerrorError, type OnerrorOptions } from '../src/lib/onerror.ts';
 

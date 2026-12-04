@@ -40,7 +40,7 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 
 ### Key Packages (all in `packages/` directory)
 
-- **`packages/egg/`** - Main Eggjs framework (TypeScript, uses tsdown for builds)
+- **`packages/egg/`** - Main Eggjs framework (TypeScript, uses `vp pack` for builds)
 - **`packages/core/`** - Core plugin framework
 - **`packages/utils/`** - Utility functions
 - **`packages/mock/`** - Testing utilities
@@ -69,7 +69,7 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 
 ### Linting Commands
 
-- `ut run lint` - Run oxlint across all packages (~2 seconds)
+- `ut run lint` - Run `vp lint` across all packages (~2 seconds)
 
 ### Documentation Commands
 
@@ -128,7 +128,7 @@ ut run site:dev
 
 - **All packages use Vitest for testing** - this is the standard test runner
 - Test files follow pattern: `test/**/*.test.ts`
-- Use `import { describe, it } from 'vitest'` for test functions
+- Use `import { describe, it } from 'vite-plus/test'` for test functions
 - Use Node.js built-in `assert` module for assertions
 - Create test fixtures in `packages/egg/test/fixtures/apps/` for scenario testing
 
@@ -161,8 +161,8 @@ ut run site:dev
 ## Working with TypeScript
 
 - All packages use strict TypeScript mode
-- Uses tsdown for unbundled ESM builds (preserves file structure)
-- Each package has `tsdown.config.ts` for build configuration
+- Uses `vp pack` for unbundled ESM builds (preserves file structure)
+- The root `vite.config.ts` sets shared build options. Packages can override them in their own `vite.config.ts`.
 - **All sub-project tsconfig.json files MUST extend from root:** `"extends": "../../tsconfig.json"`
 - Root tsconfig.json includes all packages in `references` array
 
@@ -205,7 +205,7 @@ ut run site:dev
 - `package.json` / `.utoo.toml` - Workspace patterns and catalog configuration
 - `package.json` - Root monorepo scripts and devDependencies
 - `packages/egg/package.json` - Main framework package configuration
-- `packages/egg/tsdown.config.ts` - Build configuration
+- `packages/egg/vite.config.ts` - Egg build and test configuration
 - `packages/egg/src/config/plugin.ts` - Built-in plugin configurations
 - `packages/egg/src/config/config.default.ts` - Default framework configuration
 

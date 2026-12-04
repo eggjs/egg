@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { Worker as ThreadWorker } from 'node:worker_threads';
 
 import type { StartupManifest } from '@eggjs/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { EntryGenerator } from '../src/lib/EntryGenerator.ts';
 import type { ManifestLoader } from '../src/lib/ManifestLoader.ts';

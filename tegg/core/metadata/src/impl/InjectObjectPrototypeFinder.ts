@@ -82,12 +82,9 @@ export class InjectObjectPrototypeFinder {
     try {
       return InjectObjectPrototypeFinder.tryFindDefaultPrototype(proto, injectObject);
     } catch (e) {
-      if (
-        !(
-          e instanceof MultiPrototypeFound &&
-          !propertyQualifiers.some((t) => t.attribute === InitTypeQualifierAttribute)
-        )
-      ) {
+      if (!(
+        e instanceof MultiPrototypeFound && !propertyQualifiers.some((t) => t.attribute === InitTypeQualifierAttribute)
+      )) {
         throw e;
       }
     }

@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 const loader = require('../src/compat/leoric/runtime-require-loader.cjs') as (

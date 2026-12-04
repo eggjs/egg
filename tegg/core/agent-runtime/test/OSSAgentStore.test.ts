@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 
 import type { AgentMessage } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it, beforeEach } from 'vitest';
+import { describe, it, beforeEach } from 'vite-plus/test';
 
 import { AgentNotFoundError, OSSAgentStore, reverseMs } from '../src/index.ts';
 import { MapStorageClient, MapStorageClientWithoutAppend } from './helpers.ts';

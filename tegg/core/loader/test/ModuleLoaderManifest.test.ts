@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { ManifestLoaderFS } from '@eggjs/loader-fs';
 import { EggLoadUnitType } from '@eggjs/metadata';
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import { ModuleLoader } from '../src/impl/ModuleLoader.ts';
 import { LoaderFactory } from '../src/index.ts';

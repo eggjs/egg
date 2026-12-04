@@ -1,5 +1,5 @@
 import { HttpClient, MockAgent, getGlobalDispatcher, setGlobalDispatcher } from 'urllib';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { getMockAgent, restoreMockAgent } from '../src/lib/mock_agent.ts';
 

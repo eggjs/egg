@@ -88,6 +88,7 @@ export class LoaderUtil {
       '!**/*.d.mts',
       '!**/*.d.cts',
       // test runner configuration is not an application module
+      '!**/vite.config.*',
       '!**/vitest.config.*',
       // not load test/coverage files
       '!**/test',

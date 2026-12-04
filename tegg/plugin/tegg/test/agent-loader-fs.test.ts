@@ -5,7 +5,7 @@ import { ManifestLoaderFS, RealLoaderFS, type LoaderFS } from '@eggjs/core';
 import TeggAgentBoot from '@eggjs/tegg-plugin/agent';
 import type { TeggManifest } from '@eggjs/tegg-types';
 import type { Agent } from 'egg';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 function createAgent(baseDir: string, teggManifest?: TeggManifest) {
   let loaderFS: LoaderFS = new RealLoaderFS();

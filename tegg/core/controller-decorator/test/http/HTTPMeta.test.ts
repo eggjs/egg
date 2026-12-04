@@ -2,7 +2,7 @@ import assert from 'node:assert';
 
 import type { ControllerMetadata, ControllerTypeLike } from '@eggjs/tegg-types';
 import { ControllerType, HTTPMethodEnum } from '@eggjs/tegg-types';
-import { describe, it, beforeEach } from 'vitest';
+import { describe, it, beforeEach } from 'vite-plus/test';
 
 import {
   BodyParamMeta,

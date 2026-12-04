@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { ManifestStore } from '../../src/loader/manifest.ts';
 import { createTmpDir, setupBaseDir } from './manifest_helper.ts';

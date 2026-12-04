@@ -6,7 +6,7 @@ import { RealLoaderFS } from '@eggjs/loader-fs';
 import { GlobalGraph } from '@eggjs/metadata';
 import { createTeggManifestLoaderFS, LoaderFactory } from '@eggjs/tegg-loader';
 import { TeggScope } from '@eggjs/tegg-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { DataSourceDelegate } from '../src/lib/DataSource.ts';
 

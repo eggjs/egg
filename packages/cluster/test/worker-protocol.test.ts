@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 
-import { describe, it, vi, type MockInstance } from 'vitest';
+import { describe, it, vi, type MockInstance } from 'vite-plus/test';
 
 import { startAgentWorker } from '../src/worker_protocol/agent.ts';
 import { startAppWorker } from '../src/worker_protocol/app.ts';

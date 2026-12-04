@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { Advice } from '@eggjs/aop-decorator';
 import type { IAdvice } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { ControllerAdviceInfoUtil } from '../src/index.ts';
 

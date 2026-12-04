@@ -4,7 +4,7 @@ import path from 'node:path';
 import { PrototypeUtil, SingletonProto } from '@eggjs/core-decorator';
 import { EggLoadUnitType } from '@eggjs/metadata';
 import type {} from '@eggjs/typings/global';
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import { LoaderFactory, LoaderUtil } from '../src/index.ts';
 
@@ -21,6 +21,7 @@ describe('core/loader/test/Loader.test.ts', () => {
       assert(patterns.includes('!**/*.d.ts'));
       assert(patterns.includes('!**/*.d.mts'));
       assert(patterns.includes('!**/*.d.cts'));
+      assert(patterns.includes('!**/vite.config.*'));
       assert(patterns.includes('!**/vitest.config.*'));
     });
 

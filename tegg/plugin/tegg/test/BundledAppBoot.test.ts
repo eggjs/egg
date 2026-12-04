@@ -6,7 +6,7 @@ import type { LoaderFSGlobOptions } from '@eggjs/core';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
 import type { TeggManifest } from '@eggjs/tegg-types';
-import { describe, it, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterEach, afterAll } from 'vite-plus/test';
 
 import { getAppBaseDir } from './utils.ts';
 

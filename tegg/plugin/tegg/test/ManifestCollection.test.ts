@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
 import type { TeggManifest } from '@eggjs/tegg-types';
-import { describe, it, afterEach, afterAll, beforeAll } from 'vitest';
+import { describe, it, afterEach, afterAll, beforeAll } from 'vite-plus/test';
 
 import { getAppBaseDir } from './utils.ts';
 

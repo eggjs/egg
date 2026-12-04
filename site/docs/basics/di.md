@@ -93,6 +93,7 @@ export class WorldService {
 ### Definition
 
 A `ContextProto` will be instantiated for each request.
+
 :::info
 Most `Service` classes are stateless and don't store request context. In such cases, it's recommended to use `SingletonProto` instead. This is because only one object needs to be initialized globally, rather than initializing an object for each request (which would degrade application performance).
 For scenarios that need to store request context information and share it across multiple `Service` classes, you can use `ContextProto` to ensure objects obtained by different requests are isolated.
@@ -501,7 +502,7 @@ Notes:
 
 - **Don't duplicate ATTRIBUTE, as it may cause implementations to be overwritten**
 - **Don't specify the wrong abstract class, as it may cause implementations to be overwritten**
-  :::
+:::
 
 ```typescript
 import { ImplDecorator, QualifierImplDecoratorUtil } from 'egg';

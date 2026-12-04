@@ -22,11 +22,12 @@ The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspac
 
 - `npm install --global utoo@latest` installs the latest utoo release on a clean machine.
 - `ut install` hydrates the workspace.
-- `ut run build` builds all packages.
-- `ut run test` runs the main test suite.
-- `ut run lint` runs linting.
+- `ut run build` builds all packages with `vp pack`.
+- `ut run test` runs the main Vitest suite with `vp test`.
+- `ut run lint` runs type-aware linting with `vp lint`.
+- `ut run fmt` formats files with `vp fmt`. Use `ut run fmtcheck` to check formatting without writing files.
 - `ut run typecheck` runs TypeScript checking.
-- use filtered commands for focused work, for example `ut run test --workspace @eggjs/bin` or `ut run build --workspace @eggjs/bin`; prefer the package-name form of `--workspace` (the `./tools/...` path form does not match on Windows); a package without its own script (for example `build` in @eggjs/scripts) needs the root script plus the tsdown workspace path filter instead: `ut run build -- --workspace ./tools/scripts`.
+- For focused work, use `ut run test --workspace @eggjs/bin` or `ut run build --workspace @eggjs/bin`. Pass package names to utoo because path filters can fail on Windows. For packages without a build script, pass a package name to `vp pack` through the root script, as in `ut run build -- --filter @eggjs/scripts`.
 
 ### Local CI
 
@@ -48,7 +49,7 @@ Then re-run tests.
 - prefer ESM and TypeScript-first changes where applicable
 - keep file names lowercase with hyphens
 - keep public API changes deliberate and documented
-- use `oxfmt` and `oxlint --type-aware` conventions already present in the repo
+- follow the Vite+ formatting and lint rules in the root `vite.config.ts`
 - **tegg multi-app isolation**: do NOT introduce new process-global mutable
   runtime state in `tegg/`; per-app state must be backed by a `TeggScope` slot.
   Hooks registered through the bag-pinned `app.*LifecycleUtil` getters need no

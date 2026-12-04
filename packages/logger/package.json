@@ -60,11 +60,11 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "vp pack",
     "clean": "rimraf dist",
-    "lint": "oxlint --type-aware",
+    "lint": "vp lint --type-aware",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@eggjs/errors": "workspace:*",
@@ -80,10 +80,9 @@
     "@types/node": "catalog:",
     "coffee": "catalog:",
     "mm": "catalog:",
-    "oxlint": "catalog:",
     "rimraf": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">= 22.18.0"
