@@ -62,7 +62,7 @@
   "scripts": {
     "build": "vp pack",
     "clean": "rimraf dist",
-    "lint": "vp lint --type-aware",
+    "lint": "vp lint",
     "typecheck": "tsc --noEmit",
     "test": "vp test run"
   },

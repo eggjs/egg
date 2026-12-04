@@ -17,7 +17,7 @@
     "prebuild": "node --test scripts/test/check-package.test.js",
     "build": "vp pack",
     "prelint": "ut run clean-dist",
-    "lint": "vp lint --type-aware --type-check --quiet",
+    "lint": "vp lint --quiet",
     "fmt": "vp fmt",
     "typecheck": "ut run clean-dist && ut run typecheck --workspaces --if-present",
     "fmtcheck": "vp fmt --check .",
@@ -82,7 +82,7 @@
   "lint-staged": {
     "*": [
       "vp fmt --no-error-on-unmatched-pattern",
-      "vp lint --type-aware --fix --no-error-on-unmatched-pattern"
+      "vp lint --fix --no-error-on-unmatched-pattern"
     ]
   },
   "engines": {

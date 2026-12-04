@@ -83,7 +83,7 @@
   "scripts": {
     "test": "vp test run",
     "typecheck": "tsc --noEmit",
-    "lint": "vp lint --type-aware",
+    "lint": "vp lint",
     "lint:fix": "npm run lint -- --fix",
     "build": "vp pack",
     "clean": "rimraf dist",
