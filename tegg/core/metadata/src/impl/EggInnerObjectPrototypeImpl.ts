@@ -6,7 +6,7 @@ import { EggPrototypeBuilder } from './EggPrototypeBuilder.ts';
 import { EggPrototypeImpl } from './EggPrototypeImpl.ts';
 
 export class EggInnerObjectPrototypeImpl extends EggPrototypeImpl {
-  static create(ctx: EggPrototypeLifecycleContext): EggPrototype {
+  static create(this: void, ctx: EggPrototypeLifecycleContext): EggPrototype {
     return EggPrototypeBuilder.createWithProtoImpl(ctx, EggInnerObjectPrototypeImpl);
   }
 }

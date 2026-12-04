@@ -96,7 +96,7 @@ export class Master extends ReadyEventEmitter {
     this.logger.info(`[master] node version ${process.version}`);
     /* istanbul ignore next */
     if ('alinode' in process) {
-      this.logger.info(`[master] alinode version ${process.alinode}`);
+      this.logger.info('[master] alinode version %s', process.alinode);
     }
     this.logger.info(`[master] ${frameworkPkg.name} version ${frameworkPkg.version}`);
 
@@ -610,7 +610,7 @@ export class Master extends ReadyEventEmitter {
       this.logger.info('[master] process info: heap_limit %s, heap_used %s', heap_size_limit, used_heap_size);
     }
 
-    this.close();
+    void this.close();
   }
 
   /**

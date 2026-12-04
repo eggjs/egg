@@ -53,4 +53,4 @@ async function main() {
   startAppWorker(app, options, workerIO, consoleLogger);
 }
 
-main();
+void main();

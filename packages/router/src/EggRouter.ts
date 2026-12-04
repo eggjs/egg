@@ -353,10 +353,10 @@ function resolveController(controller: string | MiddlewareFunc | ResourcesContro
     // resolveController('foo.bar.Home', app)
     const actions = controller.split('.');
     let obj = app.controller;
-    actions.forEach((key) => {
+    for (const key of actions) {
       obj = obj[key];
       if (!obj) throw new Error(`app.controller.${controller} not exists`);
-    });
+    }
     controller = obj as any;
   }
   // ensure controller is exists

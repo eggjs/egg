@@ -86,7 +86,14 @@ export interface MultipartConfig {
      */
     disable: boolean;
   };
-  checkFile?(fieldname: string, file: any, filename: string, encoding: string, mimetype: string): void | Error;
+  checkFile?(
+    this: void,
+    fieldname: string,
+    file: any,
+    filename: string,
+    encoding: string,
+    mimetype: string,
+  ): void | Error;
 }
 
 export default (appInfo: EggAppInfo) => {

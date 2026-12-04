@@ -42,7 +42,7 @@ describe.skipIf(process.platform === 'win32')('test/lib/core/httpclient.test.ts'
       done();
     });
 
-    client
+    return client
       .request(url, {
         dataType: 'text',
       })

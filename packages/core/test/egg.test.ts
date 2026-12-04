@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -174,7 +175,7 @@ describe('test/egg.test.ts', () => {
         // @ts-ignore
         done();
       });
-      app.loader.loadAll().then(() => {
+      return app.loader.loadAll().then(() => {
         app.ready(() => {
           throw new Error('should not be called');
         });
@@ -184,7 +185,7 @@ describe('test/egg.test.ts', () => {
     // FIXME: not work in vitest
     it.skip('should log info when plugin is ready', (done) => {
       app = createApp('ready');
-      app.loader.loadAll();
+      void app.loader.loadAll();
       let message = '';
       mm(app.console, 'info', (a: any, b: any, c: any) => {
         message += util.format(a, b, c);
@@ -838,15 +839,9 @@ describe('test/egg.test.ts', () => {
         await app.ready();
         await sleep(10);
         assert.deepStrictEqual((app as any).bootLog, ['configDidLoad', 'didLoad', 'willReady', 'didReady']);
-        app.lifecycle.triggerServerDidReady();
-        let error: any;
-        try {
-          await new Promise((_resolve, reject) => {
-            app.on('error', (err) => reject(err));
-          });
-        } catch (e) {
-          error = e;
-        }
+        const onError = once(app, 'error');
+        await app.lifecycle.triggerServerDidReady();
+        const [error] = await onError;
         assert.strictEqual(error.message, 'serverDidReady failed');
       });
     });

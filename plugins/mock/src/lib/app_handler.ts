@@ -9,14 +9,14 @@ import { getEggOptions } from './utils.ts';
 
 const debug = debuglog('egg/mock/lib/app_handler');
 
-declare namespace globalThis {
-  let __eggMockAppInstance: ApplicationUnittest | null;
-}
+const mockState = globalThis as typeof globalThis & {
+  __eggMockAppInstance: ApplicationUnittest | null;
+};
 
-globalThis.__eggMockAppInstance = null;
+mockState.__eggMockAppInstance = null;
 
 export function setupApp(): ApplicationUnittest {
-  let app = globalThis.__eggMockAppInstance!;
+  let app = mockState.__eggMockAppInstance!;
   if (app) {
     debug('return exists app');
     return app;
@@ -62,7 +62,7 @@ export function setupApp(): ApplicationUnittest {
       }
     }
   }
-  globalThis.__eggMockAppInstance = app;
+  mockState.__eggMockAppInstance = app;
   return app;
 }
 
@@ -76,7 +76,7 @@ export async function getApp(suite?: unknown, test?: unknown): Promise<Applicati
   if (getAppCallback) {
     return getAppCallback(suite, test);
   }
-  const app = globalThis.__eggMockAppInstance!;
+  const app = mockState.__eggMockAppInstance!;
   if (app) {
     await app.ready();
   }
@@ -84,5 +84,5 @@ export async function getApp(suite?: unknown, test?: unknown): Promise<Applicati
 }
 
 export function getBootstrapApp(): ApplicationUnittest {
-  return globalThis.__eggMockAppInstance!;
+  return mockState.__eggMockAppInstance!;
 }

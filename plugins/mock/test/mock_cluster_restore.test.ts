@@ -37,7 +37,7 @@ describe('cluster mock restore', () => {
         hello: 'egg mock session data',
       });
 
-    mm.restore();
+    await mm.restore();
     await app.httpRequest().get('/session').expect({});
   });
 });

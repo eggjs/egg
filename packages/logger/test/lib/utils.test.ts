@@ -2,9 +2,18 @@ import assert from 'node:assert';
 
 import { describe, it } from 'vite-plus/test';
 
-import { formatError } from '../../src/index.ts';
+import { defaultContextPaddingMessage, formatError } from '../../src/index.ts';
 
 describe('test/lib/utils.test.ts', () => {
+  it('formats request IDs and uses placeholders for missing IDs', () => {
+    const ctx = { ip: '127.0.0.1', method: 'GET', url: '/log' };
+    assert.equal(defaultContextPaddingMessage(ctx), '[-/127.0.0.1/-/0ms GET /log]');
+    assert.equal(
+      defaultContextPaddingMessage({ ...ctx, userId: 42, tracer: { traceId: 'abc' } }),
+      '[42/127.0.0.1/abc/0ms GET /log]',
+    );
+  });
+
   describe('formatError', () => {
     it('should format with no cause', () => {
       const rootError = new Error('root error');

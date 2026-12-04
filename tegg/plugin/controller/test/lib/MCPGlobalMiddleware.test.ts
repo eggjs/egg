@@ -19,6 +19,27 @@ function createRegister(mcp: any, middlewares: any) {
 }
 
 describe('plugin/controller/test/lib/MCPGlobalMiddleware.test.ts', () => {
+  it('does not open an SSE session when tool registration fails', async () => {
+    const { register, app } = createRegister({ sseInitPath: '/sse', sseMessagePath: '/messages' }, {});
+    const ctx = { res: {}, respond: true };
+    let init!: (context: typeof ctx) => Promise<void>;
+    app.router.get = (_name: string, _path: string, handler: typeof init) => {
+      init = handler;
+    };
+    register.registrations.default = { tools: [{}], resources: [], prompts: [] };
+    register.mcpServerHelperMap.default = () => ({
+      async mcpToolRegister() {
+        throw new Error('registration failed');
+      },
+    });
+    register.mcpServerInit();
+
+    await assert.rejects(init(ctx), /registration failed/);
+    assert.equal(ctx.respond, true);
+    assert.equal(register.sseConnections.size, 0);
+    assert.deepEqual(register.transports, {});
+  });
+
   it('does not read app.middlewares at registration time', () => {
     const { register } = createRegister({ middleware: ['trace'] }, {});
     const base: any = async (_ctx: any, next: any) => next();

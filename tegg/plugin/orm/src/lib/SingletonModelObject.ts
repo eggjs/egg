@@ -57,7 +57,7 @@ export class SingletonModelObject implements EggObject {
     return this._obj;
   }
 
-  static async createObject(name: EggObjectName, proto: EggPrototype): Promise<SingletonModelObject> {
+  static async createObject(this: void, name: EggObjectName, proto: EggPrototype): Promise<SingletonModelObject> {
     const modelObject = new SingletonModelObject(name, proto as SingletonModelProto);
     await modelObject.init();
     return modelObject;

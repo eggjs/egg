@@ -318,7 +318,7 @@ export class ModuleLoadUnit implements LoadUnit {
     return protos.values();
   }
 
-  static createModule(ctx: LoadUnitLifecycleContext): ModuleLoadUnit {
+  static createModule(this: void, ctx: LoadUnitLifecycleContext): ModuleLoadUnit {
     if (ctx.unitName) {
       return new ModuleLoadUnit(ctx.unitName, ctx.unitPath);
     }

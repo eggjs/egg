@@ -66,10 +66,8 @@ export const MCPProxyHook: MCPControllerHook = {
       // owning app's scope before invoking extension hooks.
       const bag = (self.app as { _teggScopeBag?: TeggScopeBag })._teggScopeBag;
       await TeggScope.runMaybe(bag, async () => {
-        if (self.hooks.length > 0) {
-          for (const hook of self.hooks) {
-            await hook.preProxy?.(ctx, req, res);
-          }
+        for (const hook of self.hooks) {
+          await hook.preProxy?.(ctx, req, res);
         }
       });
       let transport: SSEServerTransport;
@@ -146,10 +144,8 @@ export const MCPProxyHook: MCPControllerHook = {
         // invoking extension hooks.
         const bag = (self.app as { _teggScopeBag?: TeggScopeBag })._teggScopeBag;
         await TeggScope.runMaybe(bag, async () => {
-          if (self.hooks.length > 0) {
-            for (const hook of self.hooks) {
-              await hook.preProxy?.(ctx, req, res);
-            }
+          for (const hook of self.hooks) {
+            await hook.preProxy?.(ctx, req, res);
           }
         });
         const sessionId = req.headers['mcp-session-id'] as string | undefined;
@@ -327,14 +323,14 @@ export class MCPProxyApiClient extends APIClientBase {
   }
 
   async proxyMessage(ctx: Context, options: ProxyMessageOptions): Promise<void> {
-    let body: string | unknown;
+    let body: string | Buffer;
     const { detail, sessionId, type } = options;
     try {
       let encoding = 'utf-8';
       if (ctx.req.headers['content-type']) {
         const ct = contentType.parse(ctx.req.headers['content-type'] ?? '');
         if (ct.type !== 'application/json') {
-          throw new Error(`Unsupported content-type: ${ct}`);
+          throw new Error(`Unsupported content-type: ${ct.type}`);
         }
         encoding = ct.parameters.charset;
       }
@@ -375,11 +371,11 @@ export class MCPProxyApiClient extends APIClientBase {
             //   },
             // }),
             headers: ctx.req.headers as unknown as Record<string, string>,
-            body: body as string,
+            body,
             method: ctx.req.method,
           });
           const headers: Record<string, string> = {
-            'mcp-proxy-arg': encodeURIComponent((body as Buffer).toString()),
+            'mcp-proxy-arg': encodeURIComponent(body.toString()),
           };
           for (const [key, value] of resp.headers.entries()) {
             if (IGNORE_HEADERS.includes(key)) {
@@ -424,12 +420,12 @@ export class MCPProxyApiClient extends APIClientBase {
             method: ctx.req.method,
             ...(ctx.req.method !== 'GET'
               ? {
-                  body: body as string,
+                  body,
                 }
               : {}),
           });
           const headers: Record<string, string> = {
-            'mcp-proxy-arg': encodeURIComponent((body as Buffer).toString()),
+            'mcp-proxy-arg': encodeURIComponent(body.toString()),
           };
           for (const [key, value] of response.headers.entries()) {
             if (IGNORE_HEADERS.includes(key)) {
@@ -490,11 +486,11 @@ export class MCPProxyApiClient extends APIClientBase {
         ctx.res.write('event: terminate');
       } catch (error) {
         ctx.res.statusCode = 500;
-        ctx.res.write(`see stream error ${error}`);
+        ctx.res.write(`see stream error ${String(error)}`);
         ctx.res.end();
       }
     };
-    processStream();
+    void processStream();
   }
 
   get delegates(): Record<string, string> {

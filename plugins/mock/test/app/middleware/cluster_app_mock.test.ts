@@ -43,6 +43,19 @@ describe('test/app/middleware/cluster_app_mock.test.ts', () => {
       });
   });
 
+  it('waits for the app method and reports an asynchronous failure', async () => {
+    mm(app, 'foo', async () => {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      throw new Error('mock failed');
+    });
+    await app
+      .httpRequest()
+      .post('/__egg_mock_call_function')
+      .send({ method: 'foo', args: [] })
+      .expect(500)
+      .expect({ success: false, error: 'mock failed' });
+  });
+
   it('should recover error instance', async () => {
     let called = false;
     let callError: any;

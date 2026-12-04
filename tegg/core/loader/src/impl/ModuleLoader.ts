@@ -70,7 +70,7 @@ export class ModuleLoader implements Loader {
     return this.protoClazzList;
   }
 
-  static createModuleLoader(modulePath: string, loaderFS?: LoaderFS): ModuleLoader {
+  static createModuleLoader(this: void, modulePath: string, loaderFS?: LoaderFS): ModuleLoader {
     const scopedLoaderFS = TeggScope.resolve(
       LOADER_FS_SLOT,
       () => loaderFS ?? new RealLoaderFS(),

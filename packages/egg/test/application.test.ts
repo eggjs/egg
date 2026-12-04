@@ -56,12 +56,7 @@ describe('test/application.test.ts', () => {
       await app.ready();
       mm(app.config, 'keys', null);
 
-      try {
-        app.keys;
-        throw new Error('should not run this');
-      } catch (err: any) {
-        assert(err.message === 'Please set config.keys first');
-      }
+      assert.throws(() => app.keys, { message: 'Please set config.keys first' });
 
       // make sure app close
       await app.close();
@@ -73,12 +68,7 @@ describe('test/application.test.ts', () => {
       await app.ready();
       mm(app.config, 'keys', null);
 
-      try {
-        app.keys;
-        throw new Error('should not run this');
-      } catch (err: any) {
-        assert(err.message === 'Please set config.keys first');
-      }
+      assert.throws(() => app.keys, { message: 'Please set config.keys first' });
 
       // make sure app closed
       await app.close();
@@ -90,12 +80,7 @@ describe('test/application.test.ts', () => {
       await app.ready();
       mm(app.config, 'keys', null);
 
-      try {
-        app.keys;
-        throw new Error('should not run this');
-      } catch (err: any) {
-        assert(err.message === 'Please set config.keys first');
-      }
+      assert.throws(() => app.keys, { message: 'Please set config.keys first' });
 
       // make sure app closed
       await app.close();

@@ -58,7 +58,7 @@ export class EggPrototypeBuilder {
   private defineUnitPath?: string;
   private protoImplClass: EggPrototypeImplClass = EggPrototypeImpl;
 
-  static create(ctx: EggPrototypeLifecycleContext): EggPrototype {
+  static create(this: void, ctx: EggPrototypeLifecycleContext): EggPrototype {
     return EggPrototypeBuilder.createWithProtoImpl(ctx, EggPrototypeImpl);
   }
 

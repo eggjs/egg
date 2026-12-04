@@ -189,8 +189,8 @@ describe.skipIf(process.platform === 'win32' || process.version.startsWith('v20.
       let app2: MockApplication;
       afterEach(() => {
         const promises: Promise<void>[] = [];
-        app1 && promises.push(app1.close());
-        app2 && promises.push(app2.close());
+        if (app1) promises.push(app1.close());
+        if (app2) promises.push(app2.close());
         return Promise.all(promises);
       });
 

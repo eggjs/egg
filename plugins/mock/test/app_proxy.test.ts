@@ -26,9 +26,7 @@ describe.skipIf(process.version.startsWith('v24'))('test/app_proxy.test.ts', () 
     });
 
     it('should not get property', () => {
-      assert.throws(() => {
-        app.config;
-      }, /can't get config before ready/);
+      assert.throws(() => app.config, /can't get config before ready/);
     });
 
     it('should not set property', () => {

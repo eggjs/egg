@@ -10,7 +10,7 @@ export const EggLoadUnitType = {
 } as const;
 export type EggLoadUnitType = (typeof EggLoadUnitType)[keyof typeof EggLoadUnitType];
 
-export type EggLoadUnitTypeLike = EggLoadUnitType | string;
+export type EggLoadUnitTypeLike = string;
 
 export interface LoadUnitLifecycleContext extends LifecycleContext {
   unitPath: string;

@@ -74,7 +74,7 @@ export class SingletonEventBus implements EventBus, EventWaiter {
   emit<E extends keyof Events>(event: E, ...args: Arguments<Events[E]>): boolean {
     const ctx = this.eventContextFactory.createContext();
     const hasListener = this.eventHandlerFactory.hasListeners(event);
-    this.doEmit(ctx, event, args);
+    void this.doEmit(ctx, event, args);
     return hasListener;
   }
 
@@ -136,7 +136,7 @@ export class SingletonEventBus implements EventBus, EventWaiter {
   private doEmitWithContext(parentContext: EggRuntimeContext, event: EventName, args: Array<any>): boolean {
     const hasListener = this.eventHandlerFactory.hasListeners(event);
     const ctx = this.eventContextFactory.createContext(parentContext);
-    this.doEmit(ctx, event, args);
+    void this.doEmit(ctx, event, args);
     return hasListener;
   }
 

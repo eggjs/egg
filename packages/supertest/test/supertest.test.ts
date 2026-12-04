@@ -1257,7 +1257,7 @@ describe('request.get(url).query(vals) works as expected', function () {
   // there shouldn't be any res if there is an err
   // meant for test coverage for lib/test.js#169
   // https://github.com/ladjs/supertest/blob/5543d674cf9aa4547927ba6010d31d9474950dec/lib/test.js#L169
-  it('handles unknown errors (err with res)', async () => {
+  it('handles unknown errors (err with res)', () => {
     const app = express();
 
     app.get('/', (_req, res) => {
@@ -1269,7 +1269,7 @@ describe('request.get(url).query(vals) works as expected', function () {
 
     const serverRes = { status: 200 };
 
-    await request(app)
+    request(app)
       .get('/')
       // private api
       .assert(resError, serverRes as any, function (this: Test, err, res) {
@@ -1290,11 +1290,7 @@ describe('request.get(url).query(vals) works as expected', function () {
       res.status(400).send({ promise: true });
     });
 
-    request(app)
-      .get('/')
-      .expect(400)
-      .then((res) => {
-        expect(res.body.promise).toBe(true);
-      });
+    const res = await request(app).get('/').expect(400);
+    expect(res.body.promise).toBe(true);
   });
 });

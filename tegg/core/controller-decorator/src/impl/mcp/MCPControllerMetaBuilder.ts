@@ -95,7 +95,7 @@ export class MCPControllerMetaBuilder {
     );
   }
 
-  static create(clazz: EggProtoImplClass): MCPControllerMetaBuilder {
+  static create(this: void, clazz: EggProtoImplClass): MCPControllerMetaBuilder {
     return new MCPControllerMetaBuilder(clazz);
   }
 }

@@ -292,11 +292,11 @@ function bindMessenger(ApplicationClass: any, agent: AgentUnittest) {
         };
       });
 
-      agentMessenger.send = new Proxy(agentMessenger.send, {
+      agentMessenger.send = new Proxy(agentMessenger.send.bind(agentMessenger), {
         apply: this._sendMessage.bind(this),
       });
     }
-    _sendMessage(_target: any, _thisArg: unknown, [action, data, to]: [string, unknown | undefined, string]) {
+    _sendMessage(_target: any, _thisArg: unknown, [action, data, to]: [string, unknown, string]) {
       const appMessenger = this.messenger;
       setImmediate(() => {
         if (to === 'app' || to === 'application') {

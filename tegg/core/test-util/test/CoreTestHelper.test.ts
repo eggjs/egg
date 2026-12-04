@@ -20,6 +20,19 @@ describe('core/test-util/test/CoreTestHelper.test.ts', () => {
     assert.deepEqual(TestLifecycleHook.events, ['build:graph', 'create:business', 'destroy:business', 'destroy:inner']);
   });
 
+  it('reports multi-instance registration failures before returning the module node', async () => {
+    const unitPath = path.join(import.meta.dirname, 'fixtures/inner-lifecycle');
+    class InvalidPrototype {}
+    await assert.rejects(
+      LoaderUtil.buildModuleNode(
+        unitPath,
+        [],
+        [{ clazz: InvalidPrototype, unitPath, moduleName: 'testUtilInnerLifecycle' }],
+      ),
+      /InvalidPrototype is not MultiInstancePrototype/,
+    );
+  });
+
   it('should reject implicit reuse of an existing inner load unit', async () => {
     const modulePath = path.join(import.meta.dirname, 'fixtures/inner-lifecycle');
     const modules = await CoreTestHelper.prepareModules([modulePath]);

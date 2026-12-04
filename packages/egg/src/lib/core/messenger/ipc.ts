@@ -14,6 +14,7 @@ const debug = debuglog('egg/lib/core/messenger/ipc');
  */
 export class Messenger extends BaseMessenger implements IMessenger {
   readonly pid: string;
+  readonly #onMessage: (message: unknown) => void;
   opids: string[] = [];
 
   constructor(egg: EggApplicationCore) {
@@ -26,10 +27,11 @@ export class Messenger extends BaseMessenger implements IMessenger {
       debug('[%s:%s] got egg-pids %j', this.egg.type, this.pid, workerIds);
       this.opids = workerIds.map((workerId: number) => String(workerId));
     });
-    this.onMessage = this.onMessage.bind(this);
-    process.on('message', this.onMessage);
+    this.#onMessage = this.onMessage.bind(this);
+    this.onMessage = this.#onMessage;
+    process.on('message', this.#onMessage);
     if (!workerThreads.isMainThread) {
-      workerThreads.parentPort!.on('message', this.onMessage);
+      workerThreads.parentPort!.on('message', this.#onMessage);
     }
   }
 
@@ -117,7 +119,7 @@ export class Messenger extends BaseMessenger implements IMessenger {
    * @param {String} to - let master know how to send message
    * @return {Messenger} this
    */
-  send(action: string, data: unknown | undefined, to?: string): Messenger {
+  send(action: string, data: unknown, to?: string): Messenger {
     debug('send message %s with %j to %s', action, data, to);
     this.#sendMessage({
       action,
@@ -154,7 +156,7 @@ export class Messenger extends BaseMessenger implements IMessenger {
   }
 
   close(): void {
-    process.removeListener('message', this.onMessage);
+    process.removeListener('message', this.#onMessage);
     this.removeAllListeners();
   }
 

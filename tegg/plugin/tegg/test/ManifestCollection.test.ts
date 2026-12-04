@@ -50,8 +50,9 @@ describe('plugin/tegg/test/ManifestCollection.test.ts', () => {
         .sort((a: string, b: string) => a.localeCompare(b));
       assert.deepStrictEqual(manifestRefNames, appRefNames);
 
-      const appPackages = app.moduleReferences.map((r: any) => r.package).sort();
-      const manifestPackages = teggExt.moduleReferences.map((r) => r.package).sort();
+      const comparePackages = (a = '', b = '') => a.localeCompare(b);
+      const appPackages = app.moduleReferences.map((r) => r.package).sort(comparePackages);
+      const manifestPackages = teggExt.moduleReferences.map((r) => r.package).sort(comparePackages);
       assert.deepStrictEqual(manifestPackages, appPackages);
     });
 

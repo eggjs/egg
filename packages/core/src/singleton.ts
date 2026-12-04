@@ -4,11 +4,7 @@ import { isAsyncFunction } from 'is-type-of';
 
 import type { EggCore } from './egg.ts';
 
-export type SingletonCreateMethod = (
-  config: Record<string, any>,
-  app: any,
-  clientName: string,
-) => unknown | Promise<unknown>;
+export type SingletonCreateMethod = (config: Record<string, any>, app: any, clientName: string) => unknown;
 
 export interface SingletonOptions {
   name: string;

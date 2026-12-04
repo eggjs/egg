@@ -260,24 +260,20 @@ describe('standalone/service-worker/test/MCP.test.ts transport selection', () =>
     const fakeProvider: McpTransportProvider = {
       mount(context: McpServerMountContext) {
         seen.push(context.serverName);
-        Reflect.apply(context.router.post, context.router, [
-          'fakeTransport',
-          `${context.basePath}/stream`,
-          async (ctx: ServiceWorkerFetchContext) => {
-            const denied = await context.authenticate(ctx.event.request);
-            if (denied) {
-              ctx.response = denied;
-              return;
-            }
-            const helper = await context.createServerHelper();
-            ctx.response = Response.json({
-              via: 'fake',
-              server: context.serverName ?? 'default',
-              tools: context.registration.tools.length,
-              hasServer: Boolean(helper.server),
-            });
-          },
-        ]);
+        context.router.post('fakeTransport', `${context.basePath}/stream`, async (ctx: ServiceWorkerFetchContext) => {
+          const denied = await context.authenticate(ctx.event.request);
+          if (denied) {
+            ctx.response = denied;
+            return;
+          }
+          const helper = await context.createServerHelper();
+          ctx.response = Response.json({
+            via: 'fake',
+            server: context.serverName ?? 'default',
+            tools: context.registration.tools.length,
+            hasServer: Boolean(helper.server),
+          });
+        });
       },
     };
 

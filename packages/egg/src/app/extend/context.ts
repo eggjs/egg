@@ -232,7 +232,7 @@ export default class Context extends EggCoreContext {
     }
     // use setImmediate to ensure all sync logic will run async
     setImmediate(() => {
-      this._runInBackground(scope, taskName!);
+      void this._runInBackground(scope, taskName!);
     });
   }
 

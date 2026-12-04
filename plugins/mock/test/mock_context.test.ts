@@ -69,7 +69,7 @@ describe.skipIf(process.platform === 'win32')('test/mock_context.test.ts', () =>
       user: {
         foo: 'bar',
       },
-      traceId: `trace-${Date.now}`,
+      traceId: `trace-${Date.now()}`,
     });
     // assert(ctx.user.foo === 'bar');
     const ctxFromStorage = app.ctxStorage.getStore();
@@ -97,9 +97,10 @@ describe.skipIf(process.platform === 'win32')('test/mock_context.test.ts', () =>
       });
     const ctxFromStorage2 = app.ctxStorage.getStore();
     assert(ctxFromStorage2 === ctx);
-    mm.restore();
+    const restored = mm.restore();
     const ctxFromStorage3 = app.ctxStorage.getStore();
     assert(!ctxFromStorage3);
     assert(!app.currentContext);
+    await restored;
   });
 });

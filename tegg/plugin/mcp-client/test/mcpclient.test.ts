@@ -35,7 +35,7 @@ describe('plugin/mcp-client/test/mcpclient.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   beforeAll(async () => {

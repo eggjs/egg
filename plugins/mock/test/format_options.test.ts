@@ -25,7 +25,7 @@ describe('test/format_options.test.ts', () => {
 
   it('should return baseDir when on windows', () => {
     const baseDir = 'D:\\projectWorkSpace\\summer';
-    mm(path, 'isAbsolute', path.win32.isAbsolute);
+    mm(path, 'isAbsolute', path.win32.isAbsolute.bind(path.win32));
     mm(process, 'cwd', () => baseDir);
     try {
       formatOptions();

@@ -52,14 +52,14 @@ describe('core/loader/test/ModuleLoaderManifest.test.ts', () => {
   });
 
   it('should share an in-flight load between concurrent callers', async () => {
-    const originalLoadFile = LoaderUtil.loadFile;
+    const originalLoadFile = LoaderUtil.loadFile.bind(LoaderUtil);
     let release: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     const loadFile = vi.spyOn(LoaderUtil, 'loadFile').mockImplementation(async (filePath) => {
       await gate;
-      return originalLoadFile.call(LoaderUtil, filePath);
+      return originalLoadFile(filePath);
     });
     const loader = createLoader(['AppRepo.ts']);
 
@@ -74,11 +74,11 @@ describe('core/loader/test/ModuleLoaderManifest.test.ts', () => {
   });
 
   it('should allow retry after an in-flight load fails', async () => {
-    const originalLoadFile = LoaderUtil.loadFile;
+    const originalLoadFile = LoaderUtil.loadFile.bind(LoaderUtil);
     const loadFile = vi
       .spyOn(LoaderUtil, 'loadFile')
       .mockRejectedValueOnce(new Error('load failed'))
-      .mockImplementation((filePath) => originalLoadFile.call(LoaderUtil, filePath));
+      .mockImplementation((filePath) => originalLoadFile(filePath));
     const loader = createLoader(['AppRepo.ts']);
 
     await assert.rejects(loader.load(), /load failed/);

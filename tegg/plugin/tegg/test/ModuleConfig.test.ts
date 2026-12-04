@@ -13,7 +13,7 @@ describe('plugin/tegg/test/ModuleConfig.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   beforeAll(async () => {

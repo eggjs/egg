@@ -12,7 +12,7 @@ import { getCatalogs, getPublishablePackages, getWorkspaceVersionMap, resolveWor
 
 const root = path.resolve(import.meta.dirname, '../..');
 
-test('native configuration resolves every workspace dependency without pnpm metadata', async () => {
+await test('native configuration resolves every workspace dependency without pnpm metadata', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.ok(manifest.workspaces.length > 0);
   assert.equal(generateUtooToml(root), fs.readFileSync(path.join(root, '.utoo.toml'), 'utf8'));
@@ -42,7 +42,7 @@ await test('Vite+ packs each library with its workspace settings', async () => {
   }
 });
 
-test('release helpers resolve native default/named catalogs and discover private workspaces', () => {
+await test('release helpers resolve native default/named catalogs and discover private workspaces', () => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'egg-workspace-'));
   try {
     fs.mkdirSync(path.join(fixture, 'packages/public'), { recursive: true });
@@ -84,7 +84,7 @@ test('release helpers resolve native default/named catalogs and discover private
   }
 });
 
-test('workspace tsc commands resolve to TypeScript 7, including local bin directories', async () => {
+await test('workspace tsc commands resolve to TypeScript 7, including local bin directories', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const directories = [root];
   for (const pattern of manifest.workspaces) {

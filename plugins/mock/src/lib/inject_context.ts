@@ -33,7 +33,6 @@ export function injectContext(mocha: any): void {
   Runner.prototype.runSuite = async function (suite: any, fn: any) {
     debug('run suite: %s', suite.title);
     let app;
-    const self = this;
     try {
       app = await getApp(suite);
       debug('get app: %s', !!app);
@@ -45,15 +44,15 @@ export function injectContext(mocha: any): void {
     if (!app) {
       // app 不存在，直接跳过，在 beforeEach 的 hook 中会报错
       // 确保不打乱 mocha 的顺序，防止 mocha 内部状态错误
-      return runSuite.call(self, suite, fn);
+      return runSuite.call(this, suite, fn);
     }
     let errSuite;
     try {
       suite.ctx[MOCHA_SUITE_APP] = app;
-      const mockContextFun = app.mockModuleContextScope || app.mockContextScope;
-      await mockContextFun.call(app, async function () {
+      const mockContextFun = app.mockModuleContextScope?.bind(app) ?? app.mockContextScope.bind(app);
+      await mockContextFun(async () => {
         await new Promise<void>((resolve) => {
-          runSuite.call(self, suite, (aErrSuite: Error) => {
+          runSuite.call(this, suite, (aErrSuite: Error) => {
             errSuite = aErrSuite;
             resolve();
           });
@@ -65,7 +64,7 @@ export function injectContext(mocha: any): void {
       suite.beforeAll('egg-mock-mock-ctx-failed', async () => {
         throw err;
       });
-      return runSuite.call(self, suite, (aErrSuite: Error) => {
+      return runSuite.call(this, suite, (aErrSuite: Error) => {
         return fn(aErrSuite);
       });
     }
@@ -82,9 +81,8 @@ export function injectContext(mocha: any): void {
 
     const app = suite.ctx[MOCHA_SUITE_APP];
 
-    const self = this;
     if (!app) {
-      return runTests.call(self, suite, fn);
+      return runTests.call(this, suite, fn);
     }
 
     function done(errSuite?: Error) {
@@ -92,7 +90,7 @@ export function injectContext(mocha: any): void {
       return fn(errSuite);
     }
 
-    async function next(i: number) {
+    const next = async (i: number): Promise<void> => {
       const test = tests[i];
       if (!test) {
         return done();
@@ -105,27 +103,27 @@ export function injectContext(mocha: any): void {
         assert(app, `not found app for test ${getTestTitle(suite, test)}`);
         await app.ready();
       } catch (err) {
-        self.fail(test, err);
+        this.fail(test, err);
         return next(i + 1);
       }
 
       try {
-        const mockContextFun = app.mockModuleContextScope || app.mockContextScope;
-        await mockContextFun.call(app, async function () {
+        const mockContextFun = app.mockModuleContextScope?.bind(app) ?? app.mockContextScope.bind(app);
+        await mockContextFun(async () => {
           return await new Promise<void>((resolve) => {
-            runTests.call(self, suite, () => {
+            runTests.call(this, suite, () => {
               return resolve();
             });
           });
         });
       } catch (err) {
-        self.fail(test, err);
+        this.fail(test, err);
         return next(i + 1);
       }
       return next(i + 1);
-    }
+    };
     next(0).catch((err) => {
-      self.fail(suite, err);
+      this.fail(suite, err);
       done(suite);
     });
   };

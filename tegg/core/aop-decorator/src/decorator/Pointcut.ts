@@ -13,7 +13,7 @@ export function Pointcut<T extends object, K = any>(
   options?: PointcutOptions<K>,
 ) {
   return function (target: any, propertyKey: PropertyKey): void {
-    assert(AdviceInfoUtil.isAdvice(adviceClazz), `class ${adviceClazz} has no @Advice decorator`);
+    assert(AdviceInfoUtil.isAdvice(adviceClazz), `class ${String(adviceClazz)} has no @Advice decorator`);
     const targetClazz = target.constructor as EggProtoImplClass;
     const methodName = propertyKey as string;
     PointcutAdviceInfoUtil.addPointcutAdviceInfo(

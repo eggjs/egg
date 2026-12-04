@@ -127,7 +127,7 @@ describe('test/EventBus.test.ts', () => {
       assert.equal(handlers.length, 1);
       const handler = handlers[0];
       assert(handler instanceof MultiWithContextHandler);
-      await Reflect.apply(handler.handle, handler, [{ eventName: 'foo' }, '123']);
+      await handler.handle({ eventName: 'foo' }, '123');
       assert.equal(MultiWithContextHandler.eventName, 'foo');
       assert.equal(MultiWithContextHandler.msg, '123');
     });

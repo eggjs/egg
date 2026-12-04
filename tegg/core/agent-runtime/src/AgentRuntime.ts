@@ -307,7 +307,7 @@ export class AgentRuntime {
     };
     this.runningTasks.set(run.id, task);
 
-    (async () => {
+    void (async () => {
       const streamMessages: AgentMessage[] = [];
       // Persist a turn's transcript to the thread at most once (see syncRun).
       let messagesPersisted = false;
@@ -419,7 +419,7 @@ export class AgentRuntime {
     };
     this.runningTasks.set(run.id, task);
 
-    this.executeStreamBackground(input, run.id, threadId, rb, buffer, task).finally(() => {
+    void this.executeStreamBackground(input, run.id, threadId, rb, buffer, task).finally(() => {
       task.emitter.emit('end');
       resolveTask();
       this.runningTasks.delete(run.id);

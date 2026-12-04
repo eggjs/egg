@@ -208,5 +208,6 @@ function getContains(ip: string): (address: string) => boolean {
   if (IP.isV4Format(ip) || IP.isV6Format(ip)) {
     return (address: string) => address === ip;
   }
-  return IP.cidrSubnet(ip).contains;
+  const subnet = IP.cidrSubnet(ip);
+  return (address) => subnet.contains(address);
 }

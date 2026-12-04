@@ -66,7 +66,7 @@ export default class SingletonModelProto implements EggPrototype {
     return this.qualifiers.find((t) => t.attribute === attribute)?.value;
   }
 
-  static createProto(ctx: EggPrototypeLifecycleContext): SingletonModelProto {
+  static createProto(this: void, ctx: EggPrototypeLifecycleContext): SingletonModelProto {
     return new SingletonModelProto(ctx.loadUnit, ctx.clazz as typeof Bone);
   }
 }

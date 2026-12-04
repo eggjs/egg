@@ -103,12 +103,12 @@ export class GlobalGraph {
 
   addModuleNode(moduleNode: GlobalModuleNode): void {
     if (!this.moduleGraph.addVertex(new GraphNode<GlobalModuleNode, ModuleDependencyMeta>(moduleNode))) {
-      throw new Error(`duplicate module: ${moduleNode}`);
+      throw new Error(`duplicate module: ${String(moduleNode)}`);
     }
     this.#protoNameIndex = null;
     for (const protoNode of moduleNode.protos) {
       if (!this.protoGraph.addVertex(protoNode)) {
-        throw new Error(`duplicate proto: ${protoNode.val}`);
+        throw new Error(`duplicate proto: ${String(protoNode.val)}`);
       }
     }
   }

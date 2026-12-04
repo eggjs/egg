@@ -64,7 +64,11 @@ class InnerSSEServerTransport extends SSEServerTransport {
       if (map && 'id' in message) {
         const { resolve, reject } = map[message.id!] ?? {};
         if (resolve) {
-          err ? reject(err) : resolve(null);
+          if (err) {
+            reject(err);
+          } else {
+            resolve(null);
+          }
           delete map[String(message.id)];
         }
       }
@@ -138,17 +142,15 @@ export class EggMcpRouter implements McpRouter {
   }
 
   mcpStatelessStreamServerInit(name?: string): void {
-    const postRouterFunc = this.router.post;
-    const self = this;
-    const mw = self.composeGlobalMiddleware(() => (self.app.middleware as any).teggCtxLifecycleMiddleware());
+    const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const initHandler = async (ctx: Context) => {
       // Create fresh transport and server per request
       // MCP SDK >= 1.26 requires stateless transports to be single-use
       const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
       });
-      const mcpServerHelper = self.mcpServerHelperMap[name ?? 'default']();
-      const registerEntry = self.registrations[name ?? 'default'];
+      const mcpServerHelper = this.mcpServerHelperMap[name ?? 'default']();
+      const registerEntry = this.registrations[name ?? 'default'];
       if (registerEntry) {
         for (const tool of registerEntry.tools) {
           await mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
@@ -163,15 +165,13 @@ export class EggMcpRouter implements McpRouter {
       await mcpServerHelper.server.connect(transport);
       const onmessage = transport.onmessage;
       transport.onmessage = async (message: JSONRPCMessage, extra?: MessageExtraInfo) => {
-        if (self.app.currentContext) {
-          self.app.currentContext.mcpArg = message;
+        if (this.app.currentContext) {
+          this.app.currentContext.mcpArg = message;
         }
-        onmessage && (await onmessage(message, extra));
+        return onmessage?.(message, extra);
       };
-      if (self.hooks.length > 0) {
-        for (const hook of self.hooks) {
-          await hook.preHandle?.(self.app.currentContext!);
-        }
+      for (const hook of this.hooks) {
+        await hook.preHandle?.(this.app.currentContext!);
       }
       ctx.respond = false;
       ctx.set({
@@ -185,14 +185,7 @@ export class EggMcpRouter implements McpRouter {
       });
       return;
     };
-    Reflect.apply(postRouterFunc, this.router, [
-      'chairMcpStatelessStreamInit',
-      self.mcpConfig.getStatelessStreamPath(name),
-      ...[],
-      initHandler,
-    ]);
-    const getRouterFunc = this.router.get;
-    const delRouterFunc = this.router.del;
+    this.router.post('chairMcpStatelessStreamInit', this.mcpConfig.getStatelessStreamPath(name), initHandler);
     const notHandler = async (ctx: Context) => {
       ctx.status = 405;
       ctx.body = {
@@ -204,30 +197,16 @@ export class EggMcpRouter implements McpRouter {
         id: null,
       };
     };
-    Reflect.apply(getRouterFunc, this.router, [
-      'chairMcpStatelessStreamInit',
-      self.mcpConfig.getStatelessStreamPath(name),
-      ...[],
-      notHandler,
-    ]);
-    Reflect.apply(delRouterFunc, this.router, [
-      'chairMcpStatelessStreamInit',
-      self.mcpConfig.getStatelessStreamPath(name),
-      ...[],
-      notHandler,
-    ]);
+    this.router.get('chairMcpStatelessStreamInit', this.mcpConfig.getStatelessStreamPath(name), notHandler);
+    this.router.del('chairMcpStatelessStreamInit', this.mcpConfig.getStatelessStreamPath(name), notHandler);
   }
 
   mcpStreamServerInit(name?: string): void {
-    const allRouterFunc = this.router.all;
-    const self = this;
-    const mw = self.composeGlobalMiddleware(() => (self.app.middleware as any).teggCtxLifecycleMiddleware());
+    const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const initHandler = async (ctx: Context) => {
       ctx.respond = false;
-      if (self.hooks.length > 0) {
-        for (const hook of self.hooks) {
-          await hook.preHandle?.(self.app.currentContext!);
-        }
+      for (const hook of this.hooks) {
+        await hook.preHandle?.(this.app.currentContext!);
       }
       const sessionId = ctx.req.headers['mcp-session-id'] as string | undefined;
       if (!sessionId) {
@@ -258,32 +237,30 @@ export class EggMcpRouter implements McpRouter {
         if (isInitializeRequest(body)) {
           ctx.respond = false;
           const eventStore = this.mcpConfig.getEventStore();
-          const mcpServerHelper = self.mcpServerHelperMap[name ?? 'default']();
-          for (const tool of self.registrations[name ?? 'default'].tools) {
+          const mcpServerHelper = this.mcpServerHelperMap[name ?? 'default']();
+          for (const tool of this.registrations[name ?? 'default'].tools) {
             await mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
           }
-          for (const resource of self.registrations[name ?? 'default'].resources) {
+          for (const resource of this.registrations[name ?? 'default'].resources) {
             await mcpServerHelper.mcpResourceRegister(resource.proto, resource.meta);
           }
-          for (const prompt of self.registrations[name ?? 'default'].prompts) {
+          for (const prompt of this.registrations[name ?? 'default'].prompts) {
             await mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
           }
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => this.mcpConfig.getSessionIdGenerator(name)(ctx),
             eventStore,
             onsessioninitialized: async (sessionId) => {
-              if (self.hooks.length > 0) {
-                for (const hook of self.hooks) {
-                  await hook.onStreamSessionInitialized?.(
-                    self.app.currentContext!,
-                    transport,
-                    mcpServerHelper.server,
-                    self,
-                  );
-                }
+              for (const hook of this.hooks) {
+                await hook.onStreamSessionInitialized?.(
+                  this.app.currentContext!,
+                  transport,
+                  mcpServerHelper.server,
+                  this,
+                );
               }
-              if (self.mcpConfig.getStreamPingEnabled(name)) {
-                self.mcpServerPing(mcpServerHelper.server.server, sessionId, name);
+              if (this.mcpConfig.getStreamPingEnabled(name)) {
+                this.mcpServerPing(mcpServerHelper.server.server, sessionId, name);
               }
             },
           });
@@ -295,19 +272,19 @@ export class EggMcpRouter implements McpRouter {
           await mcpServerHelper.server.connect(transport);
 
           transport.onclose = async () => {
-            if (transport.sessionId && self.pingIntervals[transport.sessionId]) {
-              clearInterval(self.pingIntervals[transport.sessionId]);
-              delete self.pingIntervals[transport.sessionId];
+            if (transport.sessionId && this.pingIntervals[transport.sessionId]) {
+              clearInterval(this.pingIntervals[transport.sessionId]);
+              delete this.pingIntervals[transport.sessionId];
             }
           };
 
           const onmessage = transport.onmessage;
 
           transport.onmessage = async (message: JSONRPCMessage, extra?: MessageExtraInfo) => {
-            if (self.app.currentContext) {
-              self.app.currentContext.mcpArg = message;
+            if (this.app.currentContext) {
+              this.app.currentContext.mcpArg = message;
             }
-            onmessage && (await onmessage(message, extra));
+            return onmessage?.(message, extra);
           };
 
           await ctx.app.ctxStorage.run(ctx, async () => {
@@ -329,12 +306,10 @@ export class EggMcpRouter implements McpRouter {
           return;
         }
       } else if (sessionId) {
-        const transport = self.streamTransports[sessionId];
+        const transport = this.streamTransports[sessionId];
         if (transport) {
-          if (self.hooks.length > 0) {
-            for (const hook of self.hooks) {
-              await hook.preHandle?.(self.app.currentContext!);
-            }
+          for (const hook of this.hooks) {
+            await hook.preHandle?.(this.app.currentContext!);
           }
           ctx.respond = false;
           ctx.set({
@@ -349,119 +324,105 @@ export class EggMcpRouter implements McpRouter {
           });
           return;
         }
-        if (self.hooks.length > 0) {
-          for (const hook of self.hooks) {
-            const checked = await hook.checkAndRunProxy?.(self.app.currentContext!, MCPProtocols.STREAM, sessionId);
-            if (checked) {
-              return;
-            }
+        for (const hook of this.hooks) {
+          const checked = await hook.checkAndRunProxy?.(this.app.currentContext!, MCPProtocols.STREAM, sessionId);
+          if (checked) {
+            return;
           }
         }
       }
       return;
     };
-    Reflect.apply(allRouterFunc, this.router, [
-      'chairMcpStreamInit',
-      self.mcpConfig.getStreamPath(name),
-      ...[],
-      initHandler,
-    ]);
+    this.router.all('chairMcpStreamInit', this.mcpConfig.getStreamPath(name), initHandler);
   }
 
   mcpServerInit(name?: string): void {
-    const routerFunc = this.router.get;
-    const self = this;
     const initHandler = async (ctx: Context) => {
-      const transport = new InnerSSEServerTransport(self.mcpConfig.getSseMessagePath(name), ctx.res);
-      transport.router = self;
+      const transport = new InnerSSEServerTransport(this.mcpConfig.getSseMessagePath(name), ctx.res);
+      transport.router = this;
       const id = transport.sessionId;
-      if (self.hooks.length > 0) {
-        for (const hook of self.hooks) {
-          await hook.preSSEInitHandle?.(self.app.currentContext!, transport, self);
-        }
+      for (const hook of this.hooks) {
+        await hook.preSSEInitHandle?.(this.app.currentContext!, transport, this);
+      }
+      const mcpServerHelper = this.mcpServerHelperMap[name ?? 'default']();
+      for (const tool of this.registrations[name ?? 'default'].tools) {
+        await mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
+      }
+      for (const resource of this.registrations[name ?? 'default'].resources) {
+        await mcpServerHelper.mcpResourceRegister(resource.proto, resource.meta);
+      }
+      for (const prompt of this.registrations[name ?? 'default'].prompts) {
+        await mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
       }
       const intervalId = setInterval(() => {
-        if (self.sseConnections.has(id) && !ctx.res.writableEnded) {
+        if (this.sseConnections.has(id) && !ctx.res.writableEnded) {
           ctx.res.write(': keepalive\n\n');
         } else {
           clearInterval(intervalId);
-          self.sseConnections.delete(id);
+          this.sseConnections.delete(id);
         }
-      }, self.mcpConfig.getSseHeartTime(name));
-      self.sseConnections.set(id, { res: ctx.res, intervalId });
-      self.transports[id] = transport;
+      }, this.mcpConfig.getSseHeartTime(name));
+      this.sseConnections.set(id, { res: ctx.res, intervalId });
+      this.transports[id] = transport;
       ctx.set({
         'content-type': 'text/event-stream',
       });
       ctx.respond = false;
-      const mcpServerHelper = self.mcpServerHelperMap[name ?? 'default']();
-      for (const tool of self.registrations[name ?? 'default'].tools) {
-        mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
-      }
-      for (const resource of self.registrations[name ?? 'default'].resources) {
-        mcpServerHelper.mcpResourceRegister(resource.proto, resource.meta);
-      }
-      for (const prompt of self.registrations[name ?? 'default'].prompts) {
-        mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
-      }
       await mcpServerHelper.server.connect(transport);
-      self.mcpServerMap[id] = mcpServerHelper.server;
-      if (self.mcpConfig.getSsePingEnabled(name)) {
-        self.mcpServerPing(mcpServerHelper.server.server, transport.sessionId, name);
+      this.mcpServerMap[id] = mcpServerHelper.server;
+      if (this.mcpConfig.getSsePingEnabled(name)) {
+        this.mcpServerPing(mcpServerHelper.server.server, transport.sessionId, name);
       }
-      return self.sseCtxStorageRun.bind(self)(ctx, transport, name);
+      return this.sseCtxStorageRun(ctx, transport, name);
     };
-    Reflect.apply(routerFunc, this.router, ['chairMcpInit', self.mcpConfig.getSseInitPath(name), ...[], initHandler]);
+    this.router.get('chairMcpInit', this.mcpConfig.getSseInitPath(name), initHandler);
   }
 
   sseCtxStorageRun(ctx: Context, transport: SSEServerTransport, name?: string): void {
-    const self = this;
-    const mw = self.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
+    const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const closeFunc = transport.onclose;
     transport.onclose = () => {
       closeFunc?.();
-      delete self.transports[transport.sessionId];
-      delete self.mcpServerMap[transport.sessionId];
-      if (transport.sessionId && self.pingIntervals[transport.sessionId]) {
-        clearInterval(self.pingIntervals[transport.sessionId]);
-        delete self.pingIntervals[transport.sessionId];
+      delete this.transports[transport.sessionId];
+      delete this.mcpServerMap[transport.sessionId];
+      if (transport.sessionId && this.pingIntervals[transport.sessionId]) {
+        clearInterval(this.pingIntervals[transport.sessionId]);
+        delete this.pingIntervals[transport.sessionId];
       }
-      self.sseTransportsRequestMap.delete(transport as any);
-      const connection = self.sseConnections.get(transport.sessionId);
+      this.sseTransportsRequestMap.delete(transport as any);
+      const connection = this.sseConnections.get(transport.sessionId);
       if (connection) {
         clearInterval(connection.intervalId);
-        self.sseConnections.delete(transport.sessionId);
+        this.sseConnections.delete(transport.sessionId);
       }
     };
     transport.onerror = (error: Error) => {
-      self.app.logger.error('session %s error %o', transport.sessionId, error);
+      this.app.logger.error('session %s error %o', transport.sessionId, error);
     };
     const messageFunc = transport.onmessage;
-    self.sseTransportsRequestMap.set(transport as any, {});
+    this.sseTransportsRequestMap.set(transport as any, {});
     transport.onmessage = async (message: JSONRPCMessage, extra?: MessageExtraInfo) => {
       const args = [message, extra];
       const socket = new Socket();
       const req = new IncomingMessage(socket);
       const res = new ServerResponse(req);
       req.method = 'POST';
-      req.url = self.mcpConfig.getSseInitPath(name);
+      req.url = this.mcpConfig.getSseInitPath(name);
       req.headers = {
         ...ctx.req.headers,
         ...extra?.requestInfo?.headers,
         accept: 'application/json, text/event-stream',
         'content-type': 'application/json',
       };
-      const newCtx = self.app.createContext(req, res) as unknown as Context;
+      const newCtx = this.app.createContext(req, res) as unknown as Context;
       await ctx.app.ctxStorage.run(newCtx, async () => {
         await mw(newCtx, async () => {
-          if (self.hooks.length > 0) {
-            for (const hook of self.hooks) {
-              await hook.preHandle?.(newCtx);
-            }
+          for (const hook of this.hooks) {
+            await hook.preHandle?.(newCtx);
           }
           messageFunc!(message, extra);
           if (isJSONRPCRequest(args[0])) {
-            const map = self.sseTransportsRequestMap.get(transport as any)!;
+            const map = this.sseTransportsRequestMap.get(transport as any)!;
             const wait = new Promise<null>((resolve, reject) => {
               if (extra && 'id' in extra) {
                 map[extra.id as string] = { resolve, reject };
@@ -475,20 +436,15 @@ export class EggMcpRouter implements McpRouter {
   }
 
   mcpServerRegister(name?: string): void {
-    const routerFunc = this.router.post;
-    const self = this;
-
-    const mw = self.composeGlobalMiddleware(() => (self.app.middleware as any).teggCtxLifecycleMiddleware());
+    const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const messageHander = async (ctx: Context) => {
       const sessionId = ctx.query.sessionId as string;
 
-      if (self.transports[sessionId]) {
-        if (self.hooks.length > 0) {
-          for (const hook of self.hooks) {
-            await hook.preHandleInitHandle?.(self.app.currentContext!);
-          }
+      if (this.transports[sessionId]) {
+        for (const hook of this.hooks) {
+          await hook.preHandleInitHandle?.(this.app.currentContext!);
         }
-        self.app.logger.info('message coming', sessionId);
+        this.app.logger.info('message coming', sessionId);
         try {
           const ct = contentType.parse(ctx.req.headers['content-type'] ?? '');
 
@@ -499,9 +455,9 @@ export class EggMcpRouter implements McpRouter {
 
           const body = JSON.parse(rawBody.toString());
           ctx.mcpArg = body;
-          await self.transports[sessionId].handlePostMessage(ctx.req, ctx.res, body);
+          await this.transports[sessionId].handlePostMessage(ctx.req, ctx.res, body);
         } catch (error: any) {
-          self.app.logger.error('Error handling MCP message', error);
+          this.app.logger.error('Error handling MCP message', error);
           if (!ctx.res.headersSent) {
             ctx.status = 500;
             ctx.body = {
@@ -516,21 +472,14 @@ export class EggMcpRouter implements McpRouter {
         }
         return;
       }
-      if (self.hooks.length > 0) {
-        for (const hook of self.hooks) {
-          const checked = await hook.checkAndRunProxy?.(self.app.currentContext!, MCPProtocols.SSE, sessionId);
-          if (checked) {
-            return;
-          }
+      for (const hook of this.hooks) {
+        const checked = await hook.checkAndRunProxy?.(this.app.currentContext!, MCPProtocols.SSE, sessionId);
+        if (checked) {
+          return;
         }
       }
     };
-    Reflect.apply(routerFunc, this.router, [
-      'chairMcpMessage',
-      self.mcpConfig.getSseMessagePath(name),
-      ...[mw],
-      messageHander,
-    ]);
+    this.router.post('chairMcpMessage', this.mcpConfig.getSseMessagePath(name), mw, messageHander);
   }
 
   getGlobalMiddleware(): void {
@@ -570,7 +519,6 @@ export class EggMcpRouter implements McpRouter {
   // `teggCtxLifecycleMiddleware is not a function`. Deferring the call to the
   // first request lets it bind once the middleware is loaded.
   composeGlobalMiddleware(mwFactory: () => compose.Middleware<EggContext>): compose.Middleware<EggContext> {
-    const self = this;
     // Resolve + compose once on the first request, then reuse the composed chain
     // (globalMiddlewares is static after it is built) to avoid re-composing per
     // request.
@@ -579,9 +527,9 @@ export class EggMcpRouter implements McpRouter {
     return async (ctx, next) => {
       if (!resolved) {
         const mw = mwFactory();
-        self.getGlobalMiddleware();
+        this.getGlobalMiddleware();
         composed = (
-          self.globalMiddlewares ? compose([mw, self.globalMiddlewares]) : mw
+          this.globalMiddlewares ? compose([mw, this.globalMiddlewares]) : mw
         ) as compose.Middleware<EggContext>;
         resolved = true;
       }

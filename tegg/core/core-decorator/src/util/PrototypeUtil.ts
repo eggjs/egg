@@ -390,7 +390,7 @@ export class PrototypeUtil {
     MetadataUtil.defineMetaData(PrototypeUtil.CLAZZ_PROTO, proto, clazz);
   }
 
-  static getDesignType(clazz: EggProtoImplClass, propKey?: PropertyKey): unknown | undefined {
+  static getDesignType(clazz: EggProtoImplClass, propKey?: PropertyKey): unknown {
     return MetadataUtil.getMetaData('design:type', clazz, propKey);
   }
 

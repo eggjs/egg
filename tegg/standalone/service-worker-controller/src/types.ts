@@ -38,6 +38,6 @@ export interface ServiceWorkerContext<Event, Response> {
   get response(): Response | undefined;
   set response(response: Response);
 
-  get body(): any | undefined;
+  get body(): any;
   set body(body: any);
 }

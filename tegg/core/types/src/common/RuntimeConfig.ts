@@ -1,4 +1,5 @@
-export type EnvType = 'local' | 'unittest' | 'prod' | string;
+/** An application environment such as local, unittest, or prod. */
+export type EnvType = string;
 
 export interface RuntimeConfig {
   /**

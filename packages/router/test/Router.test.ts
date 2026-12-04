@@ -465,7 +465,7 @@ describe('test/lib/router.test.js', () => {
       router.post('/events', function () {});
       app.use((ctx, next) => {
         ctx.status = 200;
-        next();
+        return next();
       });
       app.use(router.routes());
       app.use(router.allowedMethods());

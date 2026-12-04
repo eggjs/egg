@@ -1,4 +1,4 @@
-const { once } = require('node:events');
+const events = require('node:events');
 const { Application } = require('../../dist/commonjs/index');
 
 const app = new Application({
@@ -11,7 +11,7 @@ async function main() {
   console.log('egg app ready');
 
   const server = app.listen(7001);
-  await once(server, 'listening');
+  await events.once(server, 'listening');
   console.log(`egg app server listening at http://localhost:${server.address().port}`);
 }
 

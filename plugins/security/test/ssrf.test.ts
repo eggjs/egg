@@ -167,15 +167,15 @@ describe('ipExceptionList', () => {
 
     let count = 0;
     mm(app, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
     mm(app.agent, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
     mm(ctx, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
 

@@ -55,5 +55,5 @@ function toPathMatch(pattern: PathMatchingPattern, pathToRegexpFn: any): PathMat
     const matchFns = pattern.map((item) => toPathMatch(item, pathToRegexpFn));
     return (ctx) => matchFns.some((matchFn) => matchFn(ctx));
   }
-  throw new Error(`match/ignore pattern must be RegExp, Array or String, but got ${pattern}`);
+  throw new Error(`match/ignore pattern must be RegExp, Array or String, but got ${String(pattern)}`);
 }

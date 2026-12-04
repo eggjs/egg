@@ -69,11 +69,11 @@ export async function singleProcessApp(baseDir: string, options: StartEggOptions
 
 let localServer: http.Server | undefined;
 process.once('beforeExit', () => {
-  localServer && localServer.close();
+  localServer?.close();
   localServer = undefined;
 });
 process.once('exit', () => {
-  localServer && localServer.close();
+  localServer?.close();
   localServer = undefined;
 });
 

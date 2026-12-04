@@ -25,7 +25,7 @@ import { TransactionalAOP } from './TransactionalAOP.ts';
   accessLevel: AccessLevel.PUBLIC,
   initType: ObjectInitType.SINGLETON,
   async getObjects(ctx: MultiInstancePrototypeGetObjectsContext) {
-    const config = ModuleConfigUtil.loadModuleConfigSync(ctx.unitPath) as any | undefined;
+    const config: { dataSource?: Record<string, unknown> } = ModuleConfigUtil.loadModuleConfigSync(ctx.unitPath);
     const dataSources = Object.keys(config?.dataSource || {});
     // Modules without dataSource configuration contribute no instances.
     if (dataSources.length === 0) {

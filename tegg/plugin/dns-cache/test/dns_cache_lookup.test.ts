@@ -49,7 +49,7 @@ describe('test/dns_cache_lookup.test.ts', () => {
 
   afterEach(() => {
     app.dnsResolver.resetCache(true);
-    mm.restore();
+    return mm.restore();
   });
 
   it('should ctx.curl work and set host', async () => {

@@ -48,7 +48,7 @@ describe('plugin/tegg/test/BundledAppBoot.test.ts', () => {
     const resolvedBaseDir = collectApp.baseDir;
     manifestData = collectApp.loader.generateManifest();
     await collectApp.close();
-    mm.restore();
+    await mm.restore();
 
     // Phase 2: boot in manifest-consume mode, exactly like the bundled worker entry
     // (egg-bundler EntryGenerator): fromBundle -> ManifestLoaderFS -> setBundleStore

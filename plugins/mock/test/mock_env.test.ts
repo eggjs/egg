@@ -26,7 +26,7 @@ describe('test/mock_env.test.ts', () => {
   });
 
   it('should keep mm.restore execute in the current event loop', async () => {
-    mm.restore();
+    await mm.restore();
     assert.equal(app.config.env, 'unittest');
     assert.equal(app.config.serverEnv, undefined);
 
@@ -39,8 +39,9 @@ describe('test/mock_env.test.ts', () => {
     assert.equal(app.config.serverEnv, 'prod');
 
     // sync restore should work
-    mm.restore();
+    const restored = mm.restore();
     assert.equal(app.config.env, 'unittest');
     assert.equal(app.config.serverEnv, undefined);
+    await restored;
   });
 });

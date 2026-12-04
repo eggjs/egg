@@ -54,4 +54,4 @@ async function main() {
   startAgentWorker(agent, workerIO, consoleLogger);
 }
 
-main();
+void main();

@@ -28,7 +28,7 @@ describe('plugin/langchain/test/llm.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   // app boot exceeds vitest's default 10s hook timeout on slow Windows CI

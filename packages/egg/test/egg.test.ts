@@ -320,15 +320,13 @@ describe('test/egg.test.ts', { concurrent: false }, () => {
     afterEach(() => app.close());
 
     it('should close all listeners', async () => {
-      let index = process.listeners('unhandledRejection').indexOf(app._unhandledRejectionHandler);
-      assert(index !== -1);
-      index = process.listeners('unhandledRejection').indexOf(app.agent._unhandledRejectionHandler);
-      assert(index !== -1);
+      const before = process.listeners('unhandledRejection');
+      assert(before.some((fn) => fn === app._unhandledRejectionHandler));
+      assert(before.some((fn) => fn === app.agent._unhandledRejectionHandler));
       await app.close();
-      index = process.listeners('unhandledRejection').indexOf(app._unhandledRejectionHandler);
-      assert(index === -1);
-      index = process.listeners('unhandledRejection').indexOf(app.agent._unhandledRejectionHandler);
-      assert(index === -1);
+      const after = process.listeners('unhandledRejection');
+      assert(!after.some((fn) => fn === app._unhandledRejectionHandler));
+      assert(!after.some((fn) => fn === app.agent._unhandledRejectionHandler));
     });
 
     it('should emit close event before exit', async () => {

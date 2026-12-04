@@ -49,7 +49,7 @@ describe('test/lib/core/dnscache_httpclient.test.ts', () => {
 
   it('should server down and catch error', async () => {
     try {
-      if (serverInfo?.server?.listening) await serverInfo.server.close();
+      if (serverInfo?.server?.listening) await serverInfo.server[Symbol.asyncDispose]();
       // will resolve to 127.0.0.1
       const res = await app.curl(url + '/get_headers', { dataType: 'json' });
       assert(res.status !== 200);
