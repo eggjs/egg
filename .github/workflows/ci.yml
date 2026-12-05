@@ -28,11 +28,12 @@ jobs:
       tests: ${{ steps.plan.outputs.tests }}
       profile: ${{ steps.plan.outputs.profile }}
       coverage-node: ${{ steps.node.outputs.node-version }}
+      node-27: ${{ steps.plan.outputs.node-27 }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         id: node
         with:
           node-version: '24'
@@ -43,7 +44,9 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci-plan.js
+        run: |
+          node scripts/ci-plan.js
+          echo "node-27=$(cat .github/node-27/.node-version)" >> "$GITHUB_OUTPUT"
 
   typecheck:
     runs-on: ubuntu-latest
@@ -53,7 +56,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -72,7 +75,7 @@ jobs:
               utoo-version: 'latest'
 
           - name: Set up Node.js
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: '24'
               check-latest: true
@@ -133,7 +136,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -209,7 +212,7 @@ jobs:
       - name: Start MySQL (macOS or Linux)
         background: true
         if: ${{ matrix.os == 'macos-latest' || matrix.os == 'ubuntu-latest' }}
-        uses: shogo82148/actions-setup-mysql@82f905a724a02641b2a3e6e72b5a41087668fa04 # v1.56.0
+        uses: shogo82148/actions-setup-mysql@13a38f2af408e58a0c80168fc620a63a15357339 # v1.56.2
         with:
           mysql-version: '8'
           auto-start: 'true'
@@ -243,9 +246,11 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
-              node-version: ${{ matrix.coverage && needs.plan.outputs.coverage-node || matrix.node }}
+              node-version: >-
+                ${{ matrix.coverage && needs.plan.outputs.coverage-node ||
+                    matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -347,7 +352,7 @@ jobs:
       contents: read
       id-token: write # Authenticate Codecov uploads with OIDC.
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Download coverage reports
@@ -362,7 +367,7 @@ jobs:
           - uses: utooland/setup-utoo@e7aa4d726a17f79f68aed736476ea5bd68f8ba52 # pinned from main
             with:
               utoo-version: 'latest'
-          - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+          - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: ${{ needs.plan.outputs.coverage-node }}
 
@@ -388,7 +393,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest', 'windows-latest']
-        node: ['24', '26']
+        node: ['24', '26', '27']
         coverage: [false]
         exclude:
           - os: 'ubuntu-latest'
@@ -408,7 +413,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -428,9 +433,9 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -490,7 +495,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest']
-        node: ['22', '24', '26']
+        node: ['22', '24', '26', '27']
         coverage: [false]
         exclude:
           - os: 'ubuntu-latest'
@@ -513,7 +518,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -533,9 +538,9 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -600,7 +605,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24', '26']
+        node: ['24', '26', '27']
 
     concurrency:
       group: test-tegg-vitest-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.node }}
@@ -608,7 +613,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -619,9 +624,9 @@ jobs:
               utoo-version: 'latest'
 
           - name: Set up Node.js
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
       - name: Install dependencies
@@ -645,7 +650,7 @@ jobs:
       - test-tegg-vitest
       - typecheck
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Require all planned checks

@@ -20,7 +20,7 @@ runs:
         node -e "const fs = require('fs'); const data = JSON.parse(fs.readFileSync('./ecosystem-ci/repo.json', 'utf8')); const project = data[process.env.ECOSYSTEM_CI_PROJECT]; console.log('ECOSYSTEM_CI_PROJECT_HASH=' + project.hash);" >> "$GITHUB_OUTPUT"
         node -e "const fs = require('fs'); const data = JSON.parse(fs.readFileSync('./ecosystem-ci/repo.json', 'utf8')); const project = data[process.env.ECOSYSTEM_CI_PROJECT]; console.log('ECOSYSTEM_CI_PROJECT_REPOSITORY=' + project.repository.replace('https://github.com/', '').replace('.git', ''));" >> "$GITHUB_OUTPUT"
 
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       if: ${{ inputs.ecosystem-ci-project != '' }}
       with:
         persist-credentials: false

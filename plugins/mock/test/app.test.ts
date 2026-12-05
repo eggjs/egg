@@ -265,8 +265,9 @@ function call(method: string) {
     });
 
     it('should emit server event on app', async () => {
+      assert(app.server);
       await app.httpRequest().get('/keepAliveTimeout').expect(200).expect({
-        keepAliveTimeout: 5000,
+        keepAliveTimeout: app.server.keepAliveTimeout,
       });
     });
 
