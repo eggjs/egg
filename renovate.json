@@ -6,6 +6,31 @@
       "matchFileNames": [".github/node-27/.node-version"],
       "allowedVersions": "/^v?27\\./",
       "ignoreUnstable": false
+    },
+    {
+      "matchFileNames": [".utoo.toml"],
+      "matchDepTypes": ["path-to-regexp1"],
+      "matchPackageNames": ["path-to-regexp"],
+      "allowedVersions": "1.x"
+    },
+    {
+      "matchFileNames": [".utoo.toml"],
+      "matchDepTypes": ["compiler-api"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "5.x"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "description": "Use the utoo catalog name as depType and update only the version inside each npm alias or range.",
+      "fileFormat": "toml",
+      "managerFilePatterns": ["/^\\.utoo\\.toml$/"],
+      "matchStrings": [
+        "$each($merge([{'default': catalog}, catalogs]), function($deps, $type) { $each($deps, function($value, $name) { ($alias := $match($value, /^npm:(.+)@(.+)$/).groups; {'depType': $type, 'depName': $name, 'packageName': $alias[0] ?? $name, 'currentValue': $replace($alias[1] ?? $value, /^[~^]/, '')}) }) }) ~> $reduce($append)"
+      ],
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
     }
   ]
 }
