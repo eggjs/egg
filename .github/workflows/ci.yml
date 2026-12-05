@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         id: node
         with:
           node-version: '24'
@@ -75,7 +75,7 @@ jobs:
               utoo-version: 'latest'
 
           - name: Set up Node.js
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: '24'
               check-latest: true
@@ -246,7 +246,7 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: >-
                 ${{ matrix.coverage && needs.plan.outputs.coverage-node ||
@@ -367,7 +367,7 @@ jobs:
           - uses: utooland/setup-utoo@e7aa4d726a17f79f68aed736476ea5bd68f8ba52 # pinned from main
             with:
               utoo-version: 'latest'
-          - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+          - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: ${{ needs.plan.outputs.coverage-node }}
 
@@ -433,7 +433,7 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
@@ -538,7 +538,7 @@ jobs:
 
           - name: Set up Node.js
             id: node
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
@@ -624,7 +624,7 @@ jobs:
               utoo-version: 'latest'
 
           - name: Set up Node.js
-            uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
             with:
               node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
