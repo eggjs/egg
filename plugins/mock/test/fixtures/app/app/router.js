@@ -7,7 +7,7 @@ module.exports = (app) => {
 
   app.get('/keepAliveTimeout', async (ctx) => {
     ctx.body = {
-      keepAliveTimeout: ctx.app.serverKeepAliveTimeout ?? 5000,
+      keepAliveTimeout: ctx.app.serverKeepAliveTimeout,
     };
   });
 

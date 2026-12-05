@@ -28,6 +28,7 @@ jobs:
       tests: ${{ steps.plan.outputs.tests }}
       profile: ${{ steps.plan.outputs.profile }}
       coverage-node: ${{ steps.node.outputs.node-version }}
+      node-27: ${{ steps.plan.outputs.node-27 }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
@@ -43,7 +44,9 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci-plan.js
+        run: |
+          node scripts/ci-plan.js
+          echo "node-27=$(cat .github/node-27/.node-version)" >> "$GITHUB_OUTPUT"
 
   typecheck:
     runs-on: ubuntu-latest
@@ -245,7 +248,9 @@ jobs:
             id: node
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.coverage && needs.plan.outputs.coverage-node || matrix.node }}
+              node-version: >-
+                ${{ matrix.coverage && needs.plan.outputs.coverage-node ||
+                    matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -388,7 +393,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest', 'windows-latest']
-        node: ['24', '26']
+        node: ['24', '26', '27']
         coverage: [false]
         exclude:
           - os: 'ubuntu-latest'
@@ -430,7 +435,7 @@ jobs:
             id: node
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -490,7 +495,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest']
-        node: ['22', '24', '26']
+        node: ['22', '24', '26', '27']
         coverage: [false]
         exclude:
           - os: 'ubuntu-latest'
@@ -535,7 +540,7 @@ jobs:
             id: node
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -600,7 +605,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24', '26']
+        node: ['24', '26', '27']
 
     concurrency:
       group: test-tegg-vitest-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.node }}
@@ -621,7 +626,7 @@ jobs:
           - name: Set up Node.js
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
       - name: Install dependencies

@@ -9,10 +9,17 @@ const pr = { pull_request: { labels: [] } };
 await test('PR shards preserve all Node versions and operating systems', () => {
   const plan = createPlan('pull_request', pr, ['packages/egg/src/index.ts']);
   assert.equal(plan.tests, true);
-  assert.equal(plan.matrix.include.length, 9);
+  assert.equal(plan.matrix.include.length, 10);
   assert.deepEqual(
-    [...new Set(plan.matrix.include.map(({ os, node }) => `${os}/${node}`))],
-    ['ubuntu-latest/22', 'ubuntu-latest/24', 'ubuntu-latest/26', 'macos-latest/24', 'windows-latest/24'],
+    Object.fromEntries(plan.matrix.include.map(({ os, node, shardTotal }) => [`${os}/${node}`, shardTotal])),
+    {
+      'ubuntu-latest/22': 2,
+      'ubuntu-latest/24': 2,
+      'ubuntu-latest/26': 1,
+      'ubuntu-latest/27': 1,
+      'macos-latest/24': 2,
+      'windows-latest/24': 2,
+    },
   );
   assert.equal(plan.matrix.include.filter((entry) => entry.coverage).length, 2);
 });
@@ -26,9 +33,14 @@ await test('merge queue, branch pushes, manual runs and full PRs retain the comp
   ]) {
     const plan = createPlan(eventName, event, ['README.md', 'package.json']);
     assert.equal(plan.tests, true);
-    assert.equal(plan.matrix.include.length, 9);
+    assert.equal(plan.matrix.include.length, 12);
     assert.ok(plan.matrix.include.every((entry) => entry.shardTotal === 1));
-    assert.equal(new Set(plan.matrix.include.map(({ os, node }) => `${os}/${node}`)).size, 9);
+    for (const os of ['ubuntu-latest', 'macos-latest', 'windows-latest']) {
+      assert.deepEqual(
+        plan.matrix.include.filter((entry) => entry.os === os).map((entry) => entry.node),
+        ['22', '24', '26', '27'],
+      );
+    }
   }
 });
 
