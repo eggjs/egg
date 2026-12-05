@@ -29,7 +29,8 @@ export class FrameworkBaseError extends EggBaseError<ErrorOptions> {
   // create a new frameworkError with format
   static create(message: string, serialNumber: string | number, errorContext?: any): FrameworkBaseError {
     const err = FrameworkErrorFormatter.formatError(new this(message, serialNumber, errorContext));
-    Error.captureStackTrace(err, this.create);
+    // V8 uses the original function identity to trim the stack, without calling it.
+    Error.captureStackTrace(err, Reflect.get(this, 'create'));
     return err;
   }
 

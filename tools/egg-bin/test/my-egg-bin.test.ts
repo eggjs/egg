@@ -1,4 +1,4 @@
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import coffee from './coffee.ts';
 import { getFixtures } from './helper.ts';

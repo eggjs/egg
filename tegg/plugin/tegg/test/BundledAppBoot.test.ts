@@ -6,7 +6,7 @@ import type { LoaderFSGlobOptions } from '@eggjs/core';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
 import type { TeggManifest } from '@eggjs/tegg-types';
-import { describe, it, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterEach, afterAll } from 'vite-plus/test';
 
 import { getAppBaseDir } from './utils.ts';
 
@@ -48,7 +48,7 @@ describe('plugin/tegg/test/BundledAppBoot.test.ts', () => {
     const resolvedBaseDir = collectApp.baseDir;
     manifestData = collectApp.loader.generateManifest();
     await collectApp.close();
-    mm.restore();
+    await mm.restore();
 
     // Phase 2: boot in manifest-consume mode, exactly like the bundled worker entry
     // (egg-bundler EntryGenerator): fromBundle -> ManifestLoaderFS -> setBundleStore

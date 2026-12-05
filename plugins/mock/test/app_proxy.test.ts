@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { scheduler } from 'node:timers/promises';
 
-import { describe, it, beforeAll, afterAll, afterEach, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach, expect } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
 import { getFixtures } from './helper.ts';
@@ -26,9 +26,7 @@ describe.skipIf(process.version.startsWith('v24'))('test/app_proxy.test.ts', () 
     });
 
     it('should not get property', () => {
-      assert.throws(() => {
-        app.config;
-      }, /can't get config before ready/);
+      assert.throws(() => app.config, /can't get config before ready/);
     });
 
     it('should not set property', () => {

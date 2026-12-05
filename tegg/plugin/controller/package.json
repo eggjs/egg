@@ -70,9 +70,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/agent-runtime": "workspace:*",
     "@eggjs/controller-decorator": "workspace:*",

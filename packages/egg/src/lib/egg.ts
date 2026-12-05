@@ -133,6 +133,7 @@ export class EggApplicationCore extends EggCore {
   #startTimeoutTimer?: ReturnType<typeof setTimeout>;
   #clusterClients: any[] = [];
   #snapshotDeserialized = false;
+  #onUnhandledRejection!: (err: unknown) => void;
   #loadFinishedResolve!: () => void;
   #loadFinishedReject!: (err: unknown) => void;
 
@@ -180,7 +181,7 @@ export class EggApplicationCore extends EggCore {
     // trigger `serverDidReady` hook when all the app workers
     // and agent worker are ready
     this.messenger.once('egg-ready', () => {
-      this.lifecycle.triggerServerDidReady();
+      void this.lifecycle.triggerServerDidReady();
     });
 
     // Register snapshot lifecycle hooks for non-serializable resources:
@@ -242,8 +243,9 @@ export class EggApplicationCore extends EggCore {
     this.console.info('[egg] Loaded enabled plugin %j', this.loader.orderPlugins);
 
     // Listen the error that promise had not catch, then log it in common-error
-    this._unhandledRejectionHandler = this._unhandledRejectionHandler.bind(this);
-    process.on('unhandledRejection', this._unhandledRejectionHandler);
+    this.#onUnhandledRejection = this._unhandledRejectionHandler.bind(this);
+    this._unhandledRejectionHandler = this.#onUnhandledRejection;
+    process.on('unhandledRejection', this.#onUnhandledRejection);
 
     // register close function
     const registered = this.lifecycle.registerBeforeClose(async () => {
@@ -263,7 +265,7 @@ export class EggApplicationCore extends EggCore {
         logger.close();
       }
       this.messenger.close();
-      process.removeListener('unhandledRejection', this._unhandledRejectionHandler);
+      process.removeListener('unhandledRejection', this.#onUnhandledRejection);
     });
 
     // Teardown may race ahead of this in-flight load (common on slow/Windows CI
@@ -275,7 +277,7 @@ export class EggApplicationCore extends EggCore {
     // nothing left to load for a torn-down app.
     if (!registered) {
       this.#clearStartTimeoutTimer();
-      process.removeListener('unhandledRejection', this._unhandledRejectionHandler);
+      process.removeListener('unhandledRejection', this.#onUnhandledRejection);
       this.messenger.close();
       if (this.#loggers) {
         for (const logger of this.#loggers.values()) {
@@ -551,7 +553,7 @@ export class EggApplicationCore extends EggCore {
         logger.close();
       }
     }
-    process.removeListener('unhandledRejection', this._unhandledRejectionHandler);
+    process.removeListener('unhandledRejection', this.#onUnhandledRejection);
   }
 
   /**
@@ -564,10 +566,10 @@ export class EggApplicationCore extends EggCore {
     this.#snapshotDeserialized = true;
     (this as { messenger: IMessenger }).messenger = createMessenger(this);
     this.messenger.once('egg-ready', () => {
-      this.lifecycle.triggerServerDidReady();
+      void this.lifecycle.triggerServerDidReady();
     });
     this.#reopenLoggers();
-    process.on('unhandledRejection', this._unhandledRejectionHandler);
+    process.on('unhandledRejection', this.#onUnhandledRejection);
   }
 
   /**

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ServiceWorkerFetchContext } from '@eggjs/service-worker-controller';
 import { ModuleConfigUtil } from '@eggjs/tegg-common-util';
 import { TeggScope } from '@eggjs/tegg-types';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 import { ServiceWorkerApp } from '../src/index.ts';
 import { backgroundFlags } from './fixtures/hello-app/HelloController.ts';

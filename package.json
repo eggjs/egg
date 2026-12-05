@@ -15,18 +15,13 @@
   "scripts": {
     "clean-dist": "ut run clean --workspaces --if-present",
     "prebuild": "node --test scripts/test/check-package.test.js",
-    "build": "tsdown",
-    "prelint": "ut run clean-dist",
-    "lint": "oxlint --type-aware --type-check --quiet",
-    "fmt": "oxfmt",
-    "typecheck": "ut run clean-dist && ut run typecheck --workspaces --if-present",
-    "fmtcheck": "oxfmt --check .",
+    "build": "vp pack",
+    "check": "vp check",
+    "fmt": "vp fmt",
     "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
-    "test": "vitest run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
-    "test:cov": "ut run test -- --coverage",
-    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
-    "preci": "ut run pretest --workspaces --if-present",
+    "test": "vp test run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
     "ci": "ut run test -- --coverage",
+    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
     "dev:services:start": "node scripts/dev-services.js start",
     "dev:services:stop": "node scripts/dev-services.js stop",
     "dev:services:status": "node scripts/dev-services.js status",
@@ -67,26 +62,20 @@
     "js-yaml": "catalog:",
     "lint-staged": "catalog:",
     "mocha": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "publint": "catalog:",
     "rimraf": "catalog:",
     "semver": "catalog:",
     "smol-toml": "catalog:",
-    "tsdown": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:compiler-api",
     "unplugin-unused": "catalog:",
     "urllib": "catalog:",
     "utoo": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
   "lint-staged": {
-    "*": [
-      "oxfmt --no-error-on-unmatched-pattern",
-      "oxlint --type-aware --fix --no-error-on-unmatched-pattern"
-    ]
+    "*": "vp check --fix"
   },
   "engines": {
     "node": ">=22.18.0"
@@ -105,6 +94,7 @@
     "tegg/standalone/*"
   ],
   "overrides": {
-    "vite": "npm:rolldown-vite@^7.1.13"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
   }
 }

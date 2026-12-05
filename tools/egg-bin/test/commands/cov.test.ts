@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { mock } from '@eggjs/mock';
 import assertFile from 'assert-file';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import coffee from '../coffee.ts';
 import { getFixtures, getRootDirname } from '../helper.ts';

@@ -36,7 +36,7 @@ export class ServiceWorkerFetchContext
     this.#body = response.body;
   }
 
-  get body(): any | undefined {
+  get body(): any {
     return this.#body;
   }
 

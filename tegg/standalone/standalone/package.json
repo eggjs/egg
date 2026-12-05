@@ -39,9 +39,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/aop-plugin": "workspace:*",
     "@eggjs/dal-plugin": "workspace:*",

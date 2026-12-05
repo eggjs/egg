@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { TS_MAX_MS, dateBucket, reverseMs } from '../src/index.ts';
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import type { EggPrototypeInfo } from '@eggjs/tegg-types';
 import { AccessLevel, EGG_INNER_OBJECT_PROTO_IMPL_TYPE, ObjectInitType } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import type { EggProtoImplClass } from '../src/index.ts';
 import {

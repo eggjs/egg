@@ -6,7 +6,7 @@ export interface AdviceContext<T = object, K = any> {
   method: PropertyKey;
   args: any[];
   adviceParams?: K;
-  get(key: PropertyKey): any | undefined;
+  get(key: PropertyKey): any;
   set(set: PropertyKey, value: any): this;
 }
 

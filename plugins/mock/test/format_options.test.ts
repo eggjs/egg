@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import path from 'node:path';
 
-import { describe, it, afterEach } from 'vitest';
+import { describe, it, afterEach } from 'vite-plus/test';
 
 import mm from '../src/index.ts';
 import { formatOptions } from '../src/lib/format_options.ts';
@@ -25,7 +25,7 @@ describe('test/format_options.test.ts', () => {
 
   it('should return baseDir when on windows', () => {
     const baseDir = 'D:\\projectWorkSpace\\summer';
-    mm(path, 'isAbsolute', path.win32.isAbsolute);
+    mm(path, 'isAbsolute', path.win32.isAbsolute.bind(path.win32));
     mm(process, 'cwd', () => baseDir);
     try {
       formatOptions();

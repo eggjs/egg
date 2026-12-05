@@ -48,11 +48,11 @@ export class CompiledStateGraphObject implements EggObject {
     this._obj = await this.build();
     const graph = this._obj as CompiledStateGraph<any, any>;
 
-    const originalStream = graph.stream;
+    const originalStream = graph.stream.bind(graph);
     const langGraphTraceObj = await EggContainerFactory.getOrCreateEggObjectFromName('langGraphTracer');
     const tracer = langGraphTraceObj.obj as LangGraphTracer;
     tracer.setName(this.graphName);
-    graph.stream = (input: any, config?: any) => this.wrapGraphMethod(originalStream.bind(graph), input, config);
+    graph.stream = (input: any, config?: any) => this.wrapGraphMethod(originalStream, input, config);
 
     this.status = EggObjectStatus.READY;
   }
@@ -170,7 +170,7 @@ export class CompiledStateGraphObject implements EggObject {
     return this._obj;
   }
 
-  static async createObject(name: EggObjectName, proto: EggPrototype): Promise<CompiledStateGraphObject> {
+  static async createObject(this: void, name: EggObjectName, proto: EggPrototype): Promise<CompiledStateGraphObject> {
     const compiledStateGraphObject = new CompiledStateGraphObject(name, proto as unknown as CompiledStateGraphProto);
     await compiledStateGraphObject.init();
     return compiledStateGraphObject;

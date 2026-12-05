@@ -8,7 +8,7 @@ import { type EggPrototype } from '@eggjs/metadata';
 import { CoreTestHelper, EggTestContext } from '@eggjs/module-test-util';
 import { TimerUtil } from '@eggjs/tegg-common-util';
 import { type LoadUnitInstance } from '@eggjs/tegg-runtime';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { EventContextFactory, EventHandlerFactory, SingletonEventBus } from '../src/index.ts';
 import { HelloHandler, HelloProducer } from './fixtures/modules/event/HelloEvent.ts';
@@ -127,7 +127,7 @@ describe('test/EventBus.test.ts', () => {
       assert.equal(handlers.length, 1);
       const handler = handlers[0];
       assert(handler instanceof MultiWithContextHandler);
-      await Reflect.apply(handler.handle, handler, [{ eventName: 'foo' }, '123']);
+      await handler.handle({ eventName: 'foo' }, '123');
       assert.equal(MultiWithContextHandler.eventName, 'foo');
       assert.equal(MultiWithContextHandler.msg, '123');
     });

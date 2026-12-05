@@ -49,9 +49,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "ioredis": "catalog:"
   },

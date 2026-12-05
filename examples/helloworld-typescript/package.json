@@ -25,15 +25,15 @@
   "scripts": {
     "dev": "egg-bin dev",
     "debug": "egg-bin debug",
-    "test": "vitest run",
-    "cov": "vitest run --coverage",
+    "test": "vp test run",
+    "cov": "vp test run --coverage",
     "lint": "eslint . --ext .ts",
     "ci": "pnpm run lint && pnpm run cov",
     "prepublishOnly": "pnpm run build",
     "start": "egg-scripts start --daemon",
     "stop": "egg-scripts stop",
     "typecheck": "tsc --noEmit",
-    "build": "tsdown"
+    "build": "vp pack"
   },
   "dependencies": {
     "@eggjs/scripts": "workspace:",
@@ -44,9 +44,8 @@
     "@eggjs/bin": "workspace:*",
     "@eggjs/mock": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22.18.0"

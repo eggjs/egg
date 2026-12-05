@@ -63,9 +63,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/langchain-decorator": "workspace:*",
     "@eggjs/mcp-client": "workspace:*",

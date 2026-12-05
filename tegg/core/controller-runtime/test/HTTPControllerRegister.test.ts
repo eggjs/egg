@@ -5,7 +5,7 @@ import type { EggPrototype } from '@eggjs/metadata';
 import type { Router } from '@eggjs/router';
 import { EggContainerFactory } from '@eggjs/tegg-runtime';
 import { CONTROLLER_META_DATA } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { HTTPControllerRegister } from '../src/lib/impl/http/HTTPControllerRegister.ts';
 import type { HTTPMethodRegister } from '../src/lib/impl/http/HTTPMethodRegister.ts';

@@ -1,6 +1,6 @@
 import type { MysqlDataSourceManager } from '@eggjs/dal-plugin';
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vitest';
+import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vite-plus/test';
 
 import FooDAO from './fixtures/apps/dal-app/modules/dal/dal/dao/FooDAO.ts';
 import { Foo } from './fixtures/apps/dal-app/modules/dal/Foo.ts';

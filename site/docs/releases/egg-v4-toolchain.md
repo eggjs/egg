@@ -32,11 +32,11 @@ The main CI uses [utoo's ut command](https://github.com/eggjs/egg/blob/f390cc011
 ```bash
 ut install
 ut run test
-ut run typecheck
+ut run check
 ut run build
 ```
 
-Each command checks a different concern. test verifies runtime behavior, typecheck checks types, and build verifies release artifacts. Source tests run without a prior build. Stale dist directories may be scanned twice, so root pretest cleans them; putting the build after source checks is simpler. Root lint uses oxlint and formatting uses oxfmt. Running them separately makes failures easier to locate. Release scripts still invoke npm publish, resolving workspace and catalog versions and applying publishConfig independently of dependency installation.
+`ut run test` verifies runtime behavior. `ut run check` uses Vite+ to check formatting, lint rules, and types. Run `ut run build` last to verify the release artifacts. The root `pretest` script removes stale `dist` directories so tests do not load both source and compiled files. Release scripts still invoke `npm publish`, resolve workspace and catalog versions, and apply `publishConfig` independently of dependency installation.
 
 Ordinary Egg applications can retain their package manager and npm scripts. These repository changes primarily reduce repeated installation and verification work across packages. Application teams can evaluate utoo for their own environment. Installation and test timings in historical PRs reflect particular CI measurements; measure cold installs, cache hits, and the full pipeline in your project.
 

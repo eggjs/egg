@@ -27,7 +27,7 @@ export type ControllerType = (typeof ControllerType)[keyof typeof ControllerType
 
 export type HostType = string | string[];
 
-export type ControllerTypeLike = ControllerType | string;
+export type ControllerTypeLike = string;
 
 export const MethodType = {
   HTTP: 'HTTP',
@@ -40,7 +40,7 @@ export const MethodType = {
 } as const;
 export type MethodType = (typeof MethodType)[keyof typeof MethodType];
 
-export type MethodTypeLike = ControllerType | string;
+export type MethodTypeLike = string;
 
 export const HTTPMethodEnum = {
   GET: 'GET',

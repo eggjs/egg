@@ -57,10 +57,9 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown -c tsdown.config.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "cov": "vitest run --coverage",
+    "build": "vp pack",
+    "test": "vp test run",
+    "cov": "vp test run --coverage",
     "ci": "npm run cov"
   },
   "dependencies": {
@@ -96,7 +95,8 @@
     "rimraf": "catalog:",
     "runscript": "catalog:",
     "sdk-base": "catalog:",
-    "typescript": "catalog:compiler-api"
+    "typescript": "catalog:compiler-api",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@eggjs/mock": "workspace:*"

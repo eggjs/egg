@@ -40,9 +40,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "path-to-regexp": "catalog:"
   },

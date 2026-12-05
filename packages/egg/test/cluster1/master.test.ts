@@ -2,7 +2,7 @@ import { scheduler } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
 import coffee, { Coffee } from 'coffee';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import { type MockApplication, cluster, getFilepath } from '../utils.ts';
 
@@ -144,7 +144,7 @@ describe('test/cluster1/master.test.ts', () => {
     let app: Coffee;
     afterEach(() => {
       // make sure process exit
-      app && (app as any).proc.kill('SIGTERM');
+      if (app) (app as any).proc.kill('SIGTERM');
     });
 
     it('should not cause master die when agent start error', async () => {

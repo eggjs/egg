@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { afterEach, beforeEach, describe, it } from 'vitest';
+import { afterEach, beforeEach, describe, it } from 'vite-plus/test';
 
 import { LoaderUtil } from '../src/index.ts';
 

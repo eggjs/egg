@@ -1,7 +1,7 @@
 import dns from 'node:dns';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect, afterEach } from 'vitest';
+import { describe, it, afterAll, beforeAll, expect, afterEach } from 'vite-plus/test';
 
 import { getFixtures } from './utils.ts';
 
@@ -167,15 +167,15 @@ describe('ipExceptionList', () => {
 
     let count = 0;
     mm(app, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
     mm(app.agent, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
     mm(ctx, 'curl', async (_url: string, options: any) => {
-      options.checkAddress('10.1.1.1') && count++;
+      if (options.checkAddress('10.1.1.1')) count++;
       return { data: 'response' };
     });
 

@@ -51,7 +51,8 @@ export async function ctxLifecycleMiddleware(ctx: Context, next: Next): Promise<
     try {
       await next();
     } finally {
-      doDestroy();
+      // Stream cleanup waits for close, which can only happen after the middleware returns.
+      void doDestroy();
     }
   });
 }

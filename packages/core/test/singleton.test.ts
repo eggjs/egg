@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { scheduler } from 'node:timers/promises';
 
-import { describe, it, afterEach } from 'vitest';
+import { describe, it, afterEach } from 'vite-plus/test';
 
 import { Singleton } from '../src/singleton.js';
 
@@ -43,7 +43,7 @@ describe('test/singleton.test.ts', () => {
           app,
           create,
         });
-        singleton.init();
+        assert.equal(singleton.init(), undefined);
         assert(app.dataService instanceof DataService);
         assert.equal(app.dataService.config.foo, 'bar');
         assert.equal(typeof app.dataService.createInstance, 'function');
@@ -64,7 +64,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
       assert(app.dataService instanceof Singleton);
       assert.equal(app.dataService.get('first').config.foo, 'bar1');
       assert.equal(app.dataService.get('second').config.foo, 'bar2');
@@ -87,7 +87,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
       assert(app.dataService instanceof DataService);
       assert.equal(app.dataService.config.foo, 'bar');
       assert.equal(app.dataService.config.foo1, 'bar1');
@@ -113,7 +113,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
       assert(app.dataService instanceof Singleton);
       assert(app.dataService.get('first').config.foo === 'bar1');
       assert(app.dataService.getSingletonInstance('first').config.foo === 'bar1');
@@ -139,7 +139,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
       assert(app.dataService === singleton);
       assert(app.dataService instanceof Singleton);
       app.dataService = app.dataService.createInstance({ foo1: 'bar1' });
@@ -169,7 +169,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
       const dataService = await app.dataService.createInstanceAsync({
         foo1: 'bar1',
       });
@@ -199,7 +199,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
 
       const dataService = await app.dataService.createInstanceAsync({
         foo1: 'bar1',
@@ -240,7 +240,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
 
       assert(!app.dataService.createInstance);
       assert(!app.dataService.createInstanceAsync);
@@ -270,7 +270,7 @@ describe('test/singleton.test.ts', () => {
         app,
         create,
       });
-      singleton.init();
+      assert.equal(singleton.init(), undefined);
 
       assert(success);
     });

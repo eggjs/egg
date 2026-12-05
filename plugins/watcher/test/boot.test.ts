@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 import type { EggApplicationCore } from 'egg';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { Boot } from '../src/lib/boot.ts';
 

@@ -46,7 +46,7 @@ export class HttpMCPClient extends Client {
     this.clientInfo = clientInfo;
   }
   async #buildSSESTransport() {
-    const self = this;
+    const getRequestInit = () => this.options.transportOptions?.requestInit;
     this.logger.info('subscribe config %j use vip: %s', this.url);
     const url = new URL(this.url);
     const requestInit: { headers: Record<string, string> } = {
@@ -54,22 +54,22 @@ export class HttpMCPClient extends Client {
     };
     const fetchRequestInit = {
       get headers() {
-        return mergeHeaders(self.options.transportOptions?.requestInit?.headers, requestInit.headers as HeadersInit);
+        return mergeHeaders(getRequestInit()?.headers, requestInit.headers as HeadersInit);
       },
     };
     const transportRequestInit: SSEClientTransportOptions = {
       authProvider: this.options.transportOptions?.authProvider,
       fetch: this.#fetch as any,
       eventSourceInit: {
-        async fetch(url, requestInit) {
+        fetch: async (url, requestInit) => {
           const headers = mergeHeaders(requestInit.headers, fetchRequestInit.headers);
           requestInit.headers = headers as any;
-          return await self.#fetch(url, requestInit);
+          return await this.#fetch(url, requestInit);
         },
       },
       get requestInit() {
         return {
-          ...self.options.transportOptions?.requestInit,
+          ...getRequestInit(),
           get headers() {
             return fetchRequestInit.headers;
           },
@@ -79,7 +79,7 @@ export class HttpMCPClient extends Client {
     this.#transport = new SSEClientTransport(url, transportRequestInit);
   }
   async #buildStreamableHTTPTransport() {
-    const self = this;
+    const getRequestInit = () => this.options.transportOptions?.requestInit;
     this.logger.info('subscribe config %j use vip: %s', this.url);
     const url = new URL(this.url);
     const requestInit: { headers: Record<string, string> } = {
@@ -87,7 +87,7 @@ export class HttpMCPClient extends Client {
     };
     const fetchRequestInit = {
       get headers() {
-        return mergeHeaders(self.options.transportOptions?.requestInit?.headers, requestInit.headers as HeadersInit);
+        return mergeHeaders(getRequestInit()?.headers, requestInit.headers as HeadersInit);
       },
     };
     const transportRequestInit: StreamableHTTPClientTransportOptions = {
@@ -95,7 +95,7 @@ export class HttpMCPClient extends Client {
       fetch: this.#fetch as any,
       get requestInit() {
         return {
-          ...self.options.transportOptions?.requestInit,
+          ...getRequestInit(),
           get headers() {
             return fetchRequestInit.headers;
           },

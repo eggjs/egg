@@ -25,8 +25,8 @@ npm install --global utoo@latest
 # 2. Install all dependencies - takes ~63 seconds. NEVER CANCEL. Set timeout to 120+ seconds.
 ut install
 
-# 3. Run lint to check code quality across all packages - takes ~2 seconds
-ut run lint
+# 3. Check formatting, lint rules, and types across all packages
+ut run check
 
 # 4. Build all packages when validating build output - takes ~14 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
 ut run build
@@ -40,7 +40,7 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 
 ### Key Packages (all in `packages/` directory)
 
-- **`packages/egg/`** - Main Eggjs framework (TypeScript, uses tsdown for builds)
+- **`packages/egg/`** - Main Eggjs framework (TypeScript, uses `vp pack` for builds)
 - **`packages/core/`** - Core plugin framework
 - **`packages/utils/`** - Utility functions
 - **`packages/mock/`** - Testing utilities
@@ -64,12 +64,11 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 ### Testing Commands
 
 - `ut run test` - **Run all tests (~2 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
-- `ut run test:cov` - **Run tests with coverage (~2 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
 - `ut run ci` - **Run tests with coverage (~2.1 minutes). NEVER CANCEL. Set timeout to 180+ seconds.**
 
-### Linting Commands
+### Code Checks
 
-- `ut run lint` - Run oxlint across all packages (~2 seconds)
+- `ut run check` - Check formatting, lint rules, and types with `vp check`
 
 ### Documentation Commands
 
@@ -111,8 +110,8 @@ ut --filter=site run dev
 **Always perform these validation steps after making changes:**
 
 ```bash
-# 1. Run lint to check code quality across all packages
-ut run lint
+# 1. Check formatting, lint rules, and types across all packages
+ut run check
 
 # 2. Run tests from a clean tree (some failures are expected in fresh environment)
 ut run test
@@ -128,7 +127,7 @@ ut run site:dev
 
 - **All packages use Vitest for testing** - this is the standard test runner
 - Test files follow pattern: `test/**/*.test.ts`
-- Use `import { describe, it } from 'vitest'` for test functions
+- Use `import { describe, it } from 'vite-plus/test'` for test functions
 - Use Node.js built-in `assert` module for assertions
 - Create test fixtures in `packages/egg/test/fixtures/apps/` for scenario testing
 
@@ -161,8 +160,8 @@ ut run site:dev
 ## Working with TypeScript
 
 - All packages use strict TypeScript mode
-- Uses tsdown for unbundled ESM builds (preserves file structure)
-- Each package has `tsdown.config.ts` for build configuration
+- Uses `vp pack` for unbundled ESM builds (preserves file structure)
+- The root `vite.config.ts` sets shared build options. Packages can override them in their own `vite.config.ts`.
 - **All sub-project tsconfig.json files MUST extend from root:** `"extends": "../../tsconfig.json"`
 - Root tsconfig.json includes all packages in `references` array
 
@@ -205,7 +204,7 @@ ut run site:dev
 - `package.json` / `.utoo.toml` - Workspace patterns and catalog configuration
 - `package.json` - Root monorepo scripts and devDependencies
 - `packages/egg/package.json` - Main framework package configuration
-- `packages/egg/tsdown.config.ts` - Build configuration
+- `packages/egg/vite.config.ts` - Egg build and test configuration
 - `packages/egg/src/config/plugin.ts` - Built-in plugin configurations
 - `packages/egg/src/config/config.default.ts` - Default framework configuration
 
@@ -226,7 +225,7 @@ ut run site:dev
 
 After making changes, always verify:
 
-1. **Linting Passes**: `ut run lint` shows no new errors
+1. **Code checks pass**: `ut run check` shows no errors
 2. **Tests Run From Clean Sources**: `ut run test` executes without stale build artifacts interfering
 3. **Documentation Loads**: `ut run site:dev` starts successfully and the printed VitePress URL responds
 4. **Build Success When Relevant**: `ut run build` completes without errors

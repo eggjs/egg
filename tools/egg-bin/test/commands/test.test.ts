@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import coffee from '../coffee.ts';
 import { getFixtures, getRootDirname } from '../helper.ts';

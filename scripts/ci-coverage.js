@@ -8,6 +8,7 @@ export function validateShards(reports) {
   const first = reports[0];
   assert.equal(reports.length, first.shard.count, 'A coverage shard is missing');
   const indices = new Set();
+  /** @type {Set<string>} */
   const files = new Set();
   for (const report of reports) {
     assert.equal(report.success, true, 'A coverage shard failed');

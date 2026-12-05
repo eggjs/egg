@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { TeggScope, type TeggScopeBag } from '../src/index.ts';
 

@@ -37,9 +37,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/tegg-types": "workspace:*",
     "@eggjs/utils": "workspace:*",

@@ -7,11 +7,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { generateUtooToml } from '../gen-utoo-catalog.mjs';
+import { workspacePackages } from '../pack.ts';
 import { getCatalogs, getPublishablePackages, getWorkspaceVersionMap, resolveWorkspaceProtocols } from '../utils.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
-test('native configuration resolves every workspace dependency without pnpm metadata', async () => {
+await test('native configuration resolves every workspace dependency without pnpm metadata', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.ok(manifest.workspaces.length > 0);
   assert.equal(generateUtooToml(root), fs.readFileSync(path.join(root, '.utoo.toml'), 'utf8'));
@@ -28,7 +29,20 @@ test('native configuration resolves every workspace dependency without pnpm meta
   assert.ok(count > 0, 'must validate real workspace manifests');
 });
 
-test('release helpers resolve native default/named catalogs and discover private workspaces', () => {
+await test('Vite+ packs each library with its workspace settings', async () => {
+  const configs = await workspacePackages();
+  const packages = new Map(configs.map((config) => [config.name, config]));
+  assert.equal(packages.size, configs.length);
+  assert.equal(packages.get('@eggjs/scripts').entry, 'src/**/*.ts');
+  assert.equal(packages.get('@eggjs/cluster').entry.agent_worker, 'src/agent_worker.ts');
+  assert.equal(packages.get('egg').copy[0].from, 'src/config/favicon.png');
+  assert.equal(packages.get('@eggjs/module-test-util').unbundle, true);
+  for (const name of ['@eggjs/skills', '@eggjs/tsconfig', 'site', 'helloworld-tegg']) {
+    assert.equal(packages.has(name), false, name);
+  }
+});
+
+await test('release helpers resolve native default/named catalogs and discover private workspaces', () => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'egg-workspace-'));
   try {
     fs.mkdirSync(path.join(fixture, 'packages/public'), { recursive: true });
@@ -70,13 +84,12 @@ test('release helpers resolve native default/named catalogs and discover private
   }
 });
 
-test('workspace tsc commands resolve to TypeScript 7, including local bin directories', async () => {
+await test('workspace tsc commands resolve to TypeScript 7, including local bin directories', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const directories = [root];
   for (const pattern of manifest.workspaces) {
-    for await (const file of glob(`${pattern}/package.json`, { cwd: root })) {
-      const pkg = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-      if (pkg.scripts?.typecheck?.startsWith('tsc ')) directories.push(path.dirname(path.join(root, file)));
+    for await (const file of glob(`${pattern}/tsconfig.json`, { cwd: root })) {
+      directories.push(path.dirname(path.join(root, file)));
     }
   }
   for (const cwd of directories) {

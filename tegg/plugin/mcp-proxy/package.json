@@ -48,9 +48,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/controller-plugin": "workspace:*",
     "@eggjs/core-decorator": "workspace:*",

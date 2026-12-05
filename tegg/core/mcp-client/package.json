@@ -43,9 +43,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/core-decorator": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
@@ -56,7 +53,7 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
+    "vite-plus": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

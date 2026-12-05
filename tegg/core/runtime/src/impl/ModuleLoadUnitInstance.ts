@@ -103,7 +103,7 @@ export class ModuleLoadUnitInstance implements LoadUnitInstance {
     return protoObjMap.get(name)!;
   }
 
-  static createModuleLoadUnitInstance(ctx: LoadUnitInstanceLifecycleContext): LoadUnitInstance {
+  static createModuleLoadUnitInstance(this: void, ctx: LoadUnitInstanceLifecycleContext): LoadUnitInstance {
     return new ModuleLoadUnitInstance(ctx.loadUnit);
   }
 }

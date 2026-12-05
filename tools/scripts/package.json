@@ -48,8 +48,7 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --bail 1 --no-file-parallelism",
+    "test": "vp test run --bail 1 --no-file-parallelism",
     "cov": "ut run test -- --coverage",
     "ci": "ut run cov"
   },
@@ -68,10 +67,9 @@
     "detect-port": "catalog:",
     "egg": "workspace:*",
     "mm": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
     "urllib": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "oclif": {
     "additionalHelpFlags": [

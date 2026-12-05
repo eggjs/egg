@@ -87,7 +87,7 @@ export class InnerObjectLoadUnitInstance extends ModuleLoadUnitInstance {
     }
   }
 
-  static createInnerObjectLoadUnitInstance(ctx: LoadUnitInstanceLifecycleContext): LoadUnitInstance {
+  static createInnerObjectLoadUnitInstance(this: void, ctx: LoadUnitInstanceLifecycleContext): LoadUnitInstance {
     return new InnerObjectLoadUnitInstance(ctx.loadUnit);
   }
 }

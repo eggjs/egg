@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import type { EggContainerFactory } from '@eggjs/tegg-runtime';
 import type { AdviceContext, ControllerAdviceContext, EggProtoImplClass } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { executeControllerAdvices } from '../src/lib/ControllerAdvice.ts';
 

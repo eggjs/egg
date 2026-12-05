@@ -6,7 +6,7 @@ import { scheduler } from 'node:timers/promises';
 import { mm } from '@eggjs/mock';
 import assertFile from 'assert-file';
 import { readJSONSync } from 'utility';
-import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vite-plus/test';
 
 import { createApp, cluster, getFilepath, type MockApplication } from './utils.ts';
 
@@ -320,15 +320,13 @@ describe('test/egg.test.ts', { concurrent: false }, () => {
     afterEach(() => app.close());
 
     it('should close all listeners', async () => {
-      let index = process.listeners('unhandledRejection').indexOf(app._unhandledRejectionHandler);
-      assert(index !== -1);
-      index = process.listeners('unhandledRejection').indexOf(app.agent._unhandledRejectionHandler);
-      assert(index !== -1);
+      const before = process.listeners('unhandledRejection');
+      assert(before.some((fn) => fn === app._unhandledRejectionHandler));
+      assert(before.some((fn) => fn === app.agent._unhandledRejectionHandler));
       await app.close();
-      index = process.listeners('unhandledRejection').indexOf(app._unhandledRejectionHandler);
-      assert(index === -1);
-      index = process.listeners('unhandledRejection').indexOf(app.agent._unhandledRejectionHandler);
-      assert(index === -1);
+      const after = process.listeners('unhandledRejection');
+      assert(!after.some((fn) => fn === app._unhandledRejectionHandler));
+      assert(!after.some((fn) => fn === app.agent._unhandledRejectionHandler));
     });
 
     it('should emit close event before exit', async () => {

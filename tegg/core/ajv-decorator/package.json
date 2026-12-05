@@ -37,9 +37,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "ajv": "catalog:",
     "typebox": "catalog:"

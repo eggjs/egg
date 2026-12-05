@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import mm from '@eggjs/mock';
 import type { Context } from 'egg';
-import { it, TestRunner, vi } from 'vitest';
-import type { RunnerTestFile } from 'vitest';
+import { it, TestRunner, vi } from 'vite-plus/test';
+import type { RunnerTestFile } from 'vite-plus/test';
 
 import { configureTeggRunner } from '../src/index.ts';
 import TeggVitestRunner from '../src/runner.ts';

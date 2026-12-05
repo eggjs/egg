@@ -115,11 +115,11 @@ export class AspectExecutor {
     const functions: Array<Middleware<InternalAdviceContext>> = [];
     for (const aspectAdvice of this.aspectAdviceList) {
       const advice = ctx.that[aspectAdvice.name];
-      const fn = advice.around;
+      const fn = advice.around?.bind(advice);
       if (fn) {
         functions.push(async (ctx: InternalAdviceContext, next: () => Promise<any>) => {
           const fnCtx = ctx.createCallContext(aspectAdvice.adviceParams);
-          return await fn.call(advice, fnCtx, next);
+          return await fn(fnCtx, next);
         });
       }
     }

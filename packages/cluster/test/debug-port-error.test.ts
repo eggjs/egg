@@ -3,7 +3,7 @@ import { EventEmitter, once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
-import { describe, it, vi } from 'vitest';
+import { describe, it, vi } from 'vite-plus/test';
 
 import { startAppWorker } from '../src/worker_protocol/app.ts';
 

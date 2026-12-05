@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 
 import { QualifierUtil } from '@eggjs/core-decorator';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 describe('index.test.ts', () => {
   it('should success', async () => {

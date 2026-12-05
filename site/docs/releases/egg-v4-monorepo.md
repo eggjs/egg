@@ -80,8 +80,7 @@ ut install
 
 # Check source behavior and types first
 ut run test
-ut run typecheck
-ut run lint
+ut run check
 
 # Then verify the release build
 ut run build

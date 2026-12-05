@@ -26,7 +26,7 @@ export class EggObjectFactoryObject implements EggObject {
     return this.#objFactory;
   }
 
-  static async createObject(name: EggObjectName, proto: EggPrototype): Promise<EggObjectFactoryObject> {
+  static async createObject(this: void, name: EggObjectName, proto: EggPrototype): Promise<EggObjectFactoryObject> {
     return new EggObjectFactoryObject(name, proto as EggObjectFactoryPrototype);
   }
 

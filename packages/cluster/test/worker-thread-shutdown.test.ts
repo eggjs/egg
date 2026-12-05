@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { AgentThreadUtils } from '../src/utils/mode/impl/worker_threads/agent.ts';
 import { AppThreadUtils } from '../src/utils/mode/impl/worker_threads/app.ts';

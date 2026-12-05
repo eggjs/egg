@@ -268,7 +268,7 @@ docker compose -f docker-compose.yml up -d
 Run the plugin unit tests from the monorepo root
 
 ```bash
-ut execute vitest run plugins/redis/test/redis.test.ts --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000
+ut execute vp test run plugins/redis/test/redis.test.ts --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000
 ```
 
 Stop test redis service

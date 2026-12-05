@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import coffee from 'coffee';
-import { describe, it, beforeAll, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
 import { EggLoggers } from '../../../src/index.ts';
 import { sleep, rimraf } from '../../utils.ts';

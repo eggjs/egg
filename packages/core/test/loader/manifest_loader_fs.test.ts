@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { ManifestLoaderFS, RealLoaderFS, type LoaderFSGlobOptions } from '@eggjs/loader-fs';
 import { setBundleModuleLoader } from '@eggjs/utils';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { ManifestStore, type StartupManifest } from '../../src/loader/manifest.ts';
 

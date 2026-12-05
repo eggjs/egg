@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { ManifestLoaderFS, RealLoaderFS, type LoaderFS, type LoaderFSGlobOptions } from '@eggjs/loader-fs';
 import { TeggScope } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { ModuleLoader } from '../src/impl/ModuleLoader.ts';
 

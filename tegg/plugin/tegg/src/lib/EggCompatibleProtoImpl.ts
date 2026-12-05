@@ -72,7 +72,7 @@ export class EggCompatibleProtoImpl implements EggPrototype {
     return MetadataUtil.getMetaData(metadataKey, this.clazz);
   }
 
-  static create(ctx: EggPrototypeLifecycleContext): EggPrototype {
+  static create(this: void, ctx: EggPrototypeLifecycleContext): EggPrototype {
     const { clazz, loadUnit } = ctx;
     const name = ctx.prototypeInfo.name;
     const id = IdenticalUtil.createProtoId(loadUnit.id, name);

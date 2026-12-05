@@ -75,7 +75,7 @@ export class InnerObjectLoadUnitBuilder {
       );
       const protoGraphNode = new GraphNode<ProtoNode, ProtoDependencyMeta>(new ProtoNode(descriptor));
       if (!this.#protoGraph.addVertex(protoGraphNode)) {
-        throw new Error(`duplicate inner object proto: ${protoGraphNode.val}`);
+        throw new Error(`duplicate inner object proto: ${String(protoGraphNode.val)}`);
       }
     }
   }
@@ -176,7 +176,7 @@ export class InnerObjectLoadUnitBuilder {
     for (const descriptor of InnerObjectLoadUnitBuilder.#providedDescriptors(options.innerObjects)) {
       const node = new GraphNode<ProtoNode, ProtoDependencyMeta>(new ProtoNode(descriptor));
       if (!this.#protoGraph.addVertex(node)) {
-        throw new Error(`duplicate provided inner object: ${node.val}`);
+        throw new Error(`duplicate provided inner object: ${String(node.val)}`);
       }
     }
     const protos = this.#buildProtoGraph();

@@ -2,7 +2,7 @@ import assert from 'node:assert';
 
 import type { AgentMessage, CreateRunInput, StreamEvent } from '@eggjs/tegg-types/agent-runtime';
 import { AgentObjectType, RunStatus } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { AgentRuntime } from '../src/AgentRuntime.ts';
 import type { AgentExecutor, AgentRuntimeOptions } from '../src/AgentRuntime.ts';

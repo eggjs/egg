@@ -50,7 +50,8 @@ export class GraphNode<T extends GraphNodeObj, M extends EdgeMeta = EdgeMeta> {
   }
 
   toString(): string {
-    return this.val.toString();
+    const value: { toString(): string } = this.val;
+    return value.toString();
   }
 }
 
@@ -81,7 +82,7 @@ export class GraphPath<T extends GraphNodeObj, M extends EdgeMeta = EdgeMeta> {
       } else if (p.length) {
         msg += ' -> ';
       }
-      msg += c.node.val.toString();
+      msg += c.node.toString();
       p.push(msg);
       return p;
     }, new Array<string>());

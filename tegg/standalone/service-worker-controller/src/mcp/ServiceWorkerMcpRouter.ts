@@ -249,7 +249,6 @@ export class ServiceWorkerMcpRouter implements McpRouter {
   /** Mount the built-in stateless Streamable HTTP routes. */
   #mountStreamable(reg: McpServerRegistration, name?: string): void {
     const router = this.fetchRouter;
-    const postRouterFunc = router.post;
     const initHandler = async (ctx: ServiceWorkerFetchContext) => {
       const request = ctx.event.request;
       const parsedBody = await this.#readJsonRpcBody(request);
@@ -274,7 +273,7 @@ export class ServiceWorkerMcpRouter implements McpRouter {
     const basePath = `/mcp${name ? `/${name}` : ''}`;
     const paths = [`${basePath}/stream`, basePath];
     for (const path of paths) {
-      Reflect.apply(postRouterFunc, router, ['mcpStatelessStreamInit', path, initHandler]);
+      router.post('mcpStatelessStreamInit', path, initHandler);
     }
 
     const notAllowedHandler = async (ctx: ServiceWorkerFetchContext) => {
@@ -295,11 +294,9 @@ export class ServiceWorkerMcpRouter implements McpRouter {
         },
       );
     };
-    const getRouterFunc = router.get;
-    const delRouterFunc = router.del;
     for (const path of paths) {
-      Reflect.apply(getRouterFunc, router, ['mcpStatelessStreamNotAllowed', path, notAllowedHandler]);
-      Reflect.apply(delRouterFunc, router, ['mcpStatelessStreamNotAllowed', path, notAllowedHandler]);
+      router.get('mcpStatelessStreamNotAllowed', path, notAllowedHandler);
+      router.del('mcpStatelessStreamNotAllowed', path, notAllowedHandler);
     }
   }
 

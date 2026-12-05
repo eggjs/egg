@@ -3,7 +3,7 @@ import { mock } from 'node:test';
 
 import { EggLoadUnitType, type LoadUnit } from '@eggjs/metadata';
 import { InnerObjectLoadUnitBuilder, LoadUnitInstanceFactory, type LoadUnitInstance } from '@eggjs/tegg-runtime';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { ModuleHandler } from '../../src/lib/ModuleHandler.ts';
 

@@ -1,5 +1,5 @@
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect, vi } from 'vitest';
+import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { getFixtures, getLogContent, contains } from './utils.ts';
 

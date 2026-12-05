@@ -105,9 +105,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/ip": "catalog:",
     "@eggjs/path-matching": "workspace:*",

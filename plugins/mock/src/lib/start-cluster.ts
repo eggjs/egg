@@ -28,4 +28,4 @@ async function main() {
   await startCluster(options);
 }
 
-main();
+await main();

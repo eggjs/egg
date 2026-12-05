@@ -117,7 +117,7 @@ export class EggPrototypeFactory {
     return protos?.filter((proto) => proto.verifyQualifiers(qualifiers)) || [];
   }
 
-  private static formatPrototype(proto: EggPrototype): string {
+  private static formatPrototype(this: void, proto: EggPrototype): string {
     return (
       `${String(proto.name)}@${proto.loadUnitId}` +
       ` define:${String(proto.defineModuleName ?? proto.getQualifier(DefineModuleQualifierAttribute))}` +

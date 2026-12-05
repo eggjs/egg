@@ -27,7 +27,7 @@ export function eggEventContextFactory(
       this.id = identicalUtil.createContextId((context.tracer as { traceId: string } | undefined)?.traceId);
     }
 
-    static createContextFactory(app: Application): ContextCreator {
+    static createContextFactory(this: void, app: Application): ContextCreator {
       return (): TEggContext => {
         const eggCtx = app.createAnonymousContext();
         return new EggEventContext(eggCtx);

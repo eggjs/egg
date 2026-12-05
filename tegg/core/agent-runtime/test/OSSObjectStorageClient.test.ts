@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 
 import type { OSSObject } from 'oss-client';
-import { describe, it, beforeEach } from 'vitest';
+import { describe, it, beforeEach } from 'vite-plus/test';
 
 import { OSSObjectStorageClient } from '../src/OSSObjectStorageClient.ts';
 

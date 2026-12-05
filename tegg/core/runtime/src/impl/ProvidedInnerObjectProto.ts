@@ -90,7 +90,7 @@ export class ProvidedInnerObjectProto implements EggPrototype {
     return this.qualifiers.find((t) => t.attribute === attribute)?.value;
   }
 
-  static create(ctx: EggPrototypeLifecycleContext): EggPrototype {
+  static create(this: void, ctx: EggPrototypeLifecycleContext): EggPrototype {
     // The descriptor rides the standard EggPrototypeLifecycleContext, whose
     // `clazz` slot carries the provided-instance factory (see the builder).
     const { clazz, loadUnit } = ctx;
@@ -151,7 +151,7 @@ export class ProvidedInnerObject implements EggObject {
     return;
   }
 
-  static async createObject(name: EggObjectName, proto: EggPrototype): Promise<ProvidedInnerObject> {
+  static async createObject(this: void, name: EggObjectName, proto: EggPrototype): Promise<ProvidedInnerObject> {
     return new ProvidedInnerObject(name, proto as ProvidedInnerObjectProto);
   }
 }

@@ -23,7 +23,7 @@ async function fixture(t) {
 
 const protocols = { versionMap: { egg: '4.1.2' }, catalogs: { default: { typescript: '^5.9.3' }, named: {} } };
 
-test('checks the published tarball and restores the source manifest', async (t) => {
+await test('checks the published tarball and restores the source manifest', async (t) => {
   const f = await fixture(t);
   await checkPackage(f.manifestPath, {
     protocols,
@@ -44,7 +44,7 @@ test('checks the published tarball and restores the source manifest', async (t) 
   await assert.rejects(fs.access(f.tarballPath), { code: 'ENOENT' });
 });
 
-test('a failed pack restores the manifest and removes a partial tarball', async (t) => {
+await test('a failed pack restores the manifest and removes a partial tarball', async (t) => {
   const f = await fixture(t);
   let staged;
   await assert.rejects(
@@ -62,7 +62,7 @@ test('a failed pack restores the manifest and removes a partial tarball', async 
   await assert.rejects(fs.access(staged), { code: 'ENOENT' });
 });
 
-test('leaves an existing source tarball untouched', async (t) => {
+await test('leaves an existing source tarball untouched', async (t) => {
   const f = await fixture(t);
   await fs.writeFile(f.tarballPath, 'existing');
   await checkPackage(f.manifestPath, {
@@ -74,7 +74,7 @@ test('leaves an existing source tarball untouched', async (t) => {
   assert.equal(await fs.readFile(f.tarballPath, 'utf8'), 'existing');
 });
 
-test('propagates validation failure and removes the staged package', async (t) => {
+await test('propagates validation failure and removes the staged package', async (t) => {
   const f = await fixture(t);
   let staged;
   await assert.rejects(

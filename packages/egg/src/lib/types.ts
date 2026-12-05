@@ -2,7 +2,7 @@ import type { Socket, LookupFunction } from 'node:net';
 
 import type { FileLoaderOptions, EggAppConfig as EggCoreAppConfig, EggAppInfo } from '@eggjs/core';
 import type { EggLoggerOptions, EggLoggersOptions } from 'egg-logger';
-import type { PartialDeep } from 'type-fest';
+import type { LiteralUnion, PartialDeep } from 'type-fest';
 import type { Dispatcher } from 'urllib';
 import type { RequestOptions as HttpClientRequestOptions } from 'urllib';
 
@@ -26,7 +26,7 @@ export interface ClientErrorResponse {
 }
 
 /** egg env type */
-export type EggEnvType = 'local' | 'unittest' | 'prod' | string;
+export type EggEnvType = LiteralUnion<'local' | 'unittest' | 'prod', string>;
 
 /** logger config of egg */
 export interface EggLoggerConfig extends Omit<EggLoggersOptions, 'type'> {

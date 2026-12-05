@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { afterAll, afterEach, beforeAll, describe, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it } from 'vite-plus/test';
 
 import { AopService } from './fixtures/apps/module-plugin-app/modules/plugin-module/AopService.ts';
 import { HelloService } from './fixtures/apps/module-plugin-app/modules/plugin-module/HelloService.ts';

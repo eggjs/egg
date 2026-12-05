@@ -47,9 +47,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "debounce": "catalog:",
     "multimatch": "catalog:",

@@ -15,7 +15,7 @@ import {
   AgentConflictError,
   AgentTimeoutError,
 } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { AgentRuntime } from '../src/AgentRuntime.ts';
 import type { AgentExecutor, AgentRuntimeOptions } from '../src/AgentRuntime.ts';
@@ -293,7 +293,7 @@ describe('test/AgentRuntime.test.ts', () => {
 
     it('should not throw when store.updateRun fails in catch block', async () => {
       executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
-        throw new Error('exec failed');
+        yield Promise.reject(new Error('exec failed'));
       };
 
       let callCount = 0;
@@ -574,7 +574,7 @@ describe('test/AgentRuntime.test.ts', () => {
 
     it('should emit error event when execRun throws', async () => {
       executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
-        throw new Error('model unavailable');
+        yield Promise.reject(new Error('model unavailable'));
       };
 
       const writer = new MockSSEWriter();
@@ -974,7 +974,7 @@ describe('test/AgentRuntime.test.ts', () => {
       await assert.rejects(
         () => runtime.cancelRun(result.id),
         (err: unknown) => {
-          assert(err instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${err}`);
+          assert(err instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${String(err)}`);
           return true;
         },
       );
@@ -1040,7 +1040,7 @@ describe('test/AgentRuntime.test.ts', () => {
       resolveGate();
 
       await assert.rejects(cancelPromise, (err: unknown) => {
-        assert(err instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${err}`);
+        assert(err instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${String(err)}`);
         return true;
       });
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { PrototypeUtil } from '@eggjs/core-decorator';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { ModuleDescriptorDumper } from '../src/index.js';
 import type { ModuleDescriptor } from '../src/index.js';

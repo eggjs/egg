@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { validateShards } from '../ci-coverage.js';
-import { checkResults, createPlan } from '../ci-plan.js';
+import { checkResults, createPlan, parseFilePages } from '../ci-plan.js';
 
 const pr = { pull_request: { labels: [] } };
 
@@ -32,6 +32,15 @@ await test('merge queue, branch pushes, manual runs and full PRs retain the comp
   }
 });
 
+await test('planning checks both names of renamed files across GitHub API pages', () => {
+  const first = ['README.md', 'site/docs/line\nbreak.md'];
+  const second = ['site/docs/moved.md', 'packages/egg/src/moved.ts'];
+  const files = parseFilePages(`${JSON.stringify(first)}\n${JSON.stringify(second)}\n`);
+  assert.deepEqual(files, [...first, ...second]);
+  assert.equal(createPlan('pull_request', pr, files).tests, true);
+  assert.deepEqual(parseFilePages(''), []);
+});
+
 await test('only known documentation changes can skip tests', () => {
   assert.equal(createPlan('pull_request', pr, ['README.md', 'site/docs/index.md']).tests, false);
   assert.equal(
@@ -48,7 +57,7 @@ await test('only known documentation changes can skip tests', () => {
     [],
     ['site/package.json'],
     ['unknown'],
-    ['README.md', 'vitest.config.ts'],
+    ['README.md', 'vite.config.ts'],
     Array(3000).fill('README.md'),
   ]) {
     assert.equal(createPlan('pull_request', pr, files).tests, true);

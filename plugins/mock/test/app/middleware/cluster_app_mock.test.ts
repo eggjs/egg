@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../../../src/index.ts';
 import { getFixtures } from '../../helper.ts';
@@ -41,6 +41,19 @@ describe('test/app/middleware/cluster_app_mock.test.ts', () => {
         success: false,
         error: 'method "not_exists_method" not exists on app',
       });
+  });
+
+  it('waits for the app method and reports an asynchronous failure', async () => {
+    mm(app, 'foo', async () => {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      throw new Error('mock failed');
+    });
+    await app
+      .httpRequest()
+      .post('/__egg_mock_call_function')
+      .send({ method: 'foo', args: [] })
+      .expect(500)
+      .expect({ success: false, error: 'mock failed' });
   });
 
   it('should recover error instance', async () => {

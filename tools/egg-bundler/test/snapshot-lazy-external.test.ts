@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import {
   DEFAULT_SNAPSHOT_LAZY_MODULES,
@@ -369,7 +369,7 @@ describe('snapshot lazy-external', () => {
       expect(sandbox.fetch).toBe(fakeUndici.fetch);
       expect(undiciLoads).toBe(1);
       expect(sandbox.Headers).toBe(fakeUndici.Headers);
-      void sandbox.Request;
+      expect(sandbox.Request).toBe(fakeUndici.Request);
       expect(undiciLoads).toBe(1); // cached
       expect(sandbox.Blob).toBe(fakeBuffer.Blob);
       expect(sandbox.File).toBe(fakeBuffer.File);
@@ -380,7 +380,7 @@ describe('snapshot lazy-external', () => {
       const FakeHeaders = class Headers {};
       sandbox.__RUNTIME_REQUIRE = (id: string) => {
         if (id === 'undici') {
-          void sandbox.Headers; // re-entrant access mid-load -> getSource() is undefined
+          expect(sandbox.Headers).toBeUndefined(); // Re-entrant access while undici is loading.
           return { fetch: () => 'F', Headers: FakeHeaders };
         }
         return undefined;

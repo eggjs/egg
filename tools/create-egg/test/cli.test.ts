@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { SyncOptions, SyncResult } from 'execa';
 import { execaCommandSync } from 'execa';
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test } from 'vite-plus/test';
 
 const SRC_PATH = path.join(import.meta.dirname, '../src');
 const CLI_PATH = path.join(SRC_PATH, 'cli.ts');

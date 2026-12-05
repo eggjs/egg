@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ModuleDescriptorDumper } from '@eggjs/metadata';
 import { EggLoadUnitType } from '@eggjs/tegg-types';
 import type { ModuleReference } from '@eggjs/tegg-types';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { LoaderFactory } from '../src/index.ts';
 

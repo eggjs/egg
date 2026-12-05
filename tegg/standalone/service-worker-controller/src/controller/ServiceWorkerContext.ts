@@ -16,6 +16,6 @@ export abstract class BaseServiceWorkerContextImpl<Event, Response> implements S
     this.#response = response;
   }
 
-  abstract get body(): any | undefined;
+  abstract get body(): any;
   abstract set body(body: any);
 }

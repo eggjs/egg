@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 import { TableModel } from '@eggjs/dal-decorator';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { CodeGenerator } from '../src/CodeGenerator.js';
 import { Foo } from './fixtures/modules/generate_codes/Foo.js';
@@ -16,8 +16,8 @@ const execFileAsync = promisify(execFile);
 
 describe('test/CodeGenerator.test.ts', () => {
   it('should configure templates as build assets', async () => {
-    const config = (await import(new URL('../tsdown.config.ts', import.meta.url).href)).default as any;
-    assert.deepEqual(config.copy, [
+    const config = (await import(new URL('../vite.config.ts', import.meta.url).href)).default as any;
+    assert.deepEqual(config.pack.copy, [
       {
         from: 'src/templates',
         to: 'dist/templates',

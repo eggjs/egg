@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { resolveLeoricSnapshotCompatibility } from '../src/compat/leoric/index.ts';
 import { PackRunner } from '../src/lib/PackRunner.ts';

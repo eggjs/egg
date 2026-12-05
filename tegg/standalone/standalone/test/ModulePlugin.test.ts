@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { EggPrototypeNotFound } from '@eggjs/metadata';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { main } from '../src/index.ts';
 import { FooLoadUnitHook } from './fixtures/load-unit-lifecycle-proto/FooLoadUnitHook.ts';

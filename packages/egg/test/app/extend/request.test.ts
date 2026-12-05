@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 
 import urllib from 'urllib';
-import { describe, it, beforeAll, afterAll, afterEach, beforeEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach, beforeEach } from 'vite-plus/test';
 
 import { createApp, type MockApplication, restore, mm } from '../../utils.ts';
 
@@ -192,9 +192,8 @@ describe('test/app/extend/request.test.ts', () => {
 
     describe('this.query[key] => String', () => {
       function expectQuery(querystring: any, query: any) {
-        mm(req, 'querystring', querystring);
+        req.querystring = querystring;
         assert.deepEqual(req.query, query);
-        mm.restore();
       }
 
       it('should get string value', () => {
@@ -224,9 +223,8 @@ describe('test/app/extend/request.test.ts', () => {
 
     describe('this.queries[key] => Array', () => {
       function expectQueries(querystring: any, query: any) {
-        mm(req, 'querystring', querystring);
+        req.querystring = querystring;
         assert.deepEqual(req.queries, query);
-        mm.restore();
       }
 
       it('should get array value', () => {

@@ -17,7 +17,7 @@ class ControllerAdviceInvocationContext<TContext> implements ControllerAdviceCon
     this.args = args;
   }
 
-  get(key: PropertyKey): any | undefined {
+  get(key: PropertyKey): any {
     return this.#state.get(key);
   }
 

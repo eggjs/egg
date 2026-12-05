@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
 
 import Bundle from '../../src/commands/bundle.ts';
 import { getFixtures } from '../helper.ts';

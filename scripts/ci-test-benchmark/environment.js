@@ -7,7 +7,7 @@ import { readJsonIfExists, readTextIfExists } from './fs.js';
 export async function collectEnvironment(command) {
   const [packageJson, vitestConfig, execution] = await Promise.all([
     readJsonIfExists(path.resolve(process.cwd(), 'package.json')),
-    readVitestConfigDefaults(path.resolve(process.cwd(), 'vitest.config.ts')),
+    readVitestConfigDefaults(path.resolve(process.cwd(), 'vite.config.ts')),
     process.env.CI_TEST_REPORT === '1'
       ? readJsonIfExists(path.resolve(process.cwd(), 'benchmark/ci-test/ci-run/execution.json'))
       : null,

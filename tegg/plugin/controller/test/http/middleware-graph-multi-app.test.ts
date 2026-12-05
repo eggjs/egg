@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GlobalGraph } from '@eggjs/metadata';
 import { mm } from '@eggjs/mock';
 import type { InjectObjectDescriptor, ProtoDescriptor } from '@eggjs/tegg-types';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { getFixtures } from '../utils.ts';
 

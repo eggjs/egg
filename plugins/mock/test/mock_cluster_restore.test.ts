@@ -2,7 +2,7 @@
 // import fs from 'node:fs';
 // import { scheduler } from 'node:timers/promises';
 
-import { describe, it, beforeAll, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
 import { getFixtures } from './helper.ts';
@@ -37,7 +37,7 @@ describe('cluster mock restore', () => {
         hello: 'egg mock session data',
       });
 
-    mm.restore();
+    await mm.restore();
     await app.httpRequest().get('/session').expect({});
   });
 });

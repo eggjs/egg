@@ -85,9 +85,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit --project tsconfig.typecheck.json"
-  },
   "dependencies": {
     "@eggjs/core-decorator": "workspace:*",
     "@eggjs/tegg-common-util": "workspace:*",
@@ -101,7 +98,7 @@
     "@eggjs/controller-decorator": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
+    "vite-plus": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

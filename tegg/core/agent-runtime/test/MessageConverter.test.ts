@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 
 import type { AgentMessage, InputMessage, SDKResultMessage } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { MessageConverter } from '../src/MessageConverter.ts';
 

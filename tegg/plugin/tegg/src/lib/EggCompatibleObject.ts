@@ -43,7 +43,7 @@ export class EggCompatibleObject implements EggObject {
     return;
   }
 
-  static async createObject(name: EggObjectName, proto: EggPrototype): Promise<EggCompatibleObject> {
+  static async createObject(this: void, name: EggObjectName, proto: EggPrototype): Promise<EggCompatibleObject> {
     return new EggCompatibleObject(name, proto as EggCompatibleProtoImpl);
   }
 }

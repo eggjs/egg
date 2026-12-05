@@ -202,11 +202,8 @@ export class ClusterApplication extends Coffee {
 
   // mock app.router.pathFor(name) api
   get router(): { pathFor: (url: string) => any } {
-    const self = this;
     return {
-      pathFor(url: string): any {
-        return self._callFunctionOnAppWorker('pathFor', [url], 'router', true);
-      },
+      pathFor: (url) => this._callFunctionOnAppWorker('pathFor', [url], 'router', true),
     };
   }
 
@@ -259,7 +256,7 @@ export class ClusterApplication extends Coffee {
     return supertestRequest(this);
   }
 
-  _callFunctionOnAppWorker(method: string, args: any[] = [], property: any = undefined, needResult = false): any {
+  _callFunctionOnAppWorker(method: string, args: any[] = [], property?: any, needResult = false): any {
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       if (typeof arg === 'function') {

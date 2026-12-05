@@ -18,7 +18,7 @@ import {
 const root = path.resolve(import.meta.dirname, '../..');
 const workflow = yaml.load(fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8'));
 
-test('release guard requires an allowed branch and its full branch ref', () => {
+await test('release guard requires an allowed branch and its full branch ref', () => {
   const guard = workflow.jobs.release.steps[0];
   assert.equal(guard.env.DISPATCH_REF, '${{ github.ref }}');
   const defaultBranch = workflow.on.workflow_dispatch.inputs.branch.default;
@@ -42,7 +42,7 @@ test('release guard requires an allowed branch and its full branch ref', () => {
   }
 });
 
-test('projected stable patch accepts old RC manifests without weakening real publish guards', () => {
+await test('projected stable patch accepts old RC manifests without weakening real publish guards', () => {
   const packages = [
     { name: 'egg', version: '4.1.2-rc.0' },
     { name: '@eggjs/core', version: '6.2.0' },
@@ -75,7 +75,7 @@ test('projected stable patch accepts old RC manifests without weakening real pub
   assertPublishTag(prerelease.packages, 'rc');
 });
 
-test('package names reject shell metacharacters and validate the current publish set', () => {
+await test('package names reject shell metacharacters and validate the current publish set', () => {
   for (const name of ['egg', '@eggjs/core']) assert.equal(isValidNpmPackageName(name), true);
   for (const name of ['egg$(touch injected)', 'egg;echo x', 'UPPER', '', '@scope/', 'a'.repeat(215)])
     assert.equal(isValidNpmPackageName(name), false);
@@ -86,7 +86,7 @@ test('package names reject shell metacharacters and validate the current publish
   );
 });
 
-test('publish preview packs projected manifests and dependencies, restores bytes, rejects real projection', () => {
+await test('publish preview packs projected manifests and dependencies, restores bytes, rejects real projection', () => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'egg-release-'));
   try {
     fs.mkdirSync(path.join(fixture, 'scripts'));
@@ -135,7 +135,7 @@ test('publish preview packs projected manifests and dependencies, restores bytes
   }
 });
 
-test('version commit message and tag are passed as git argv', () => {
+await test('version commit message and tag are passed as git argv', () => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'egg-version-'));
   try {
     fs.mkdirSync(path.join(fixture, 'scripts'));

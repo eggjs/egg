@@ -44,9 +44,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/mock": "workspace:*"
   },
@@ -56,7 +53,7 @@
     "egg": "workspace:*",
     "tsx": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "vitest": "^5.0.1"

@@ -61,7 +61,7 @@ standalone/    # 1 standalone package - standalone runtime without Egg.js
 ### Build & Clean
 
 ```bash
-ut run build               # Build all packages including tegg (runs build in all workspaces)
+ut run build               # Build all packages including tegg with vp pack
 ut run clean-dist          # Clean all build artifacts including tegg (removes dist, tsbuildinfo)
 ```
 
@@ -70,27 +70,22 @@ ut run clean-dist          # Clean all build artifacts including tegg (removes d
 All tegg packages use **Vitest** for testing and are integrated with the main Egg.js monorepo test suite.
 
 ```bash
-ut run test                # Run vitest tests for all packages (from monorepo root)
-ut run test:cov            # Run tests with coverage
-ut run ci                  # Full CI: vitest with coverage and bail on first failure
+ut run test                # Run the Vitest suite with vp test
+ut run ci                  # Run the Vitest suite with coverage
 ```
 
-Run tegg tests from clean sources, not immediately after `pnpm run build`. If
+Run tegg tests from clean sources before `ut run build`. If
 local tests fail with `duplicate proto` after a build, remove stale `dist/`
 directories outside fixtures as described in the root `AGENTS.md` Local CI
 section, then re-run tests.
 
-**Note:** Tests are configured in the monorepo root `vitest.config.ts` which includes all tegg packages (`tegg/core/*`, `tegg/plugin/*`, `tegg/standalone/*`).
+The `test.projects` list in the root `vite.config.ts` includes all tegg packages (`tegg/core/*`, `tegg/plugin/*`, `tegg/standalone/*`).
 
 ### Type Checking & Linting
 
 ```bash
-ut run typecheck           # Clean and type check all workspaces (including tegg)
-ut run lint                # Run oxlint with type-aware checking on all packages
-ut run fmtcheck            # Check code formatting with oxfmt
+ut run check               # Check formatting, lint rules, and types with vp check
 ```
-
-**Note:** oxlint automatically runs with `--type-aware` flag for enhanced TypeScript checking.
 
 ### Version Management
 
@@ -116,13 +111,12 @@ ut run version:rc          # Bump prerelease rc version
 # Install dependencies
 ut install              # Install all dependencies from native utoo configuration
 
-# Type check specific packages
-ut run typecheck                    # Type check all packages
-ut --filter @eggjs/tegg-runtime run typecheck
+# Check a specific package
+ut run check -- tegg/core/runtime
 
 # Build specific packages
-ut --filter @eggjs/metadata run build
-ut --filter @eggjs/tegg-runtime run build
+ut run build -- --filter @eggjs/metadata
+ut run build -- --filter @eggjs/tegg-runtime
 
 # Clean specific package
 node -e "require('node:fs').rmSync('tegg/core/runtime/dist', { recursive: true, force: true })"
@@ -391,7 +385,7 @@ plus a method call, with no per-access trap or bound-function allocation.
 2. Define `eggPlugin` in `package.json` with dependencies
 3. Create `app.ts` for initialization
 4. Add tests using Vitest and `@eggjs/mock`
-5. Tests will be automatically discovered by the root `vitest.config.ts`
+5. The root `vite.config.ts` automatically discovers the tests.
 
 ### Working with TypeScript
 

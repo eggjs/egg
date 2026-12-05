@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { importModule, importResolve, setSnapshotModuleLoader } from '../src/import.ts';
 import { getFilepath } from './helper.ts';

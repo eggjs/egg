@@ -48,20 +48,14 @@ the help of [git](https://git-scm.com/download/) and work on that.
 
 ### Install Dependencies
 
-You can install all the dependencies listed in `package.json` with `npm`:
+Use the Node.js version in [`.node-version`](.node-version). Install utoo and run `ut install` from the repository root.
 
 ```bash
-npm i
+npm install --global utoo@latest
+ut install
 ```
 
-If there's something wrong related to dependencies happening during the installation,
-you can temporarily solve it by adding `--legacy-peer-deps` when your npm version >= 7.X:
-
-```bash
-npm i --legacy-peer-deps
-```
-
-Then you can submit a PR directly in the "Issues" list to notify the author in time.
+The workspace includes Vite+. Run `ut run test` before `ut run build` so Vitest only loads source files. The build uses `vp pack` to generate library packages.
 
 ### Pull Request Guide
 
@@ -72,7 +66,7 @@ If you are a developer of egg repo and you are willing to contribute, feel free 
 $ git checkout -b branch-name
 
 # Run the test after you finish your modification. Add new test cases or change old ones if you feel necessary
-$ npm test
+$ ut run test
 
 # If your modification pass the tests, congradulations it's time to push your work back to us. Notice that the commit message should be wirtten in the following format.
 $ git add . # git add -u to delete files
@@ -91,7 +85,7 @@ No one can garantee how much will be remembered about certain PR after some time
 
 ### Style Guide
 
-Eslint can help to identify styling issues that may exist in your code. Your code is required to pass the test from eslint. Run the test locally by `$ npm run lint`.
+Run `ut run check` to check formatting, lint rules, and types. Use `ut run fmt` to format files. The Vite+ rules are in the root `vite.config.ts`.
 
 ### Commit Message Format
 

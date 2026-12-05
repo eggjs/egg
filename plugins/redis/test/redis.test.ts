@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { detectPort } from 'detect-port';
-import { describe, it, beforeAll, afterAll, afterEach, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach, expect } from 'vite-plus/test';
 
 import { resolveTypeScriptCompiler } from '../../../scripts/test/resolve-typescript.mjs';
 

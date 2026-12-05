@@ -32,11 +32,11 @@ Egg 把 Vitest、[VitePress](https://github.com/eggjs/egg/blob/a11a6d5046c445307
 ```bash
 ut install
 ut run test
-ut run typecheck
+ut run check
 ut run build
 ```
 
-这些命令对应独立的检查目标。test 验证运行行为，typecheck 负责类型，build 验证发布产物。源码测试无需先构建；遗留 dist 可能造成重复扫描，根 pretest 会先清理产物，因此把构建放在检查之后更省事。根 lint 使用 oxlint，格式化使用 oxfmt；分别执行可以更快定位失败层次。正式发布仍由脚本调用 npm publish，期间处理 workspace 与 catalog 版本，并应用 publishConfig；发布步骤与依赖安装独立执行。
+`ut run test` 验证运行行为，`ut run check` 使用 Vite+ 统一检查格式、代码规范和类型，最后运行 `ut run build` 验证发布产物。根目录的 `pretest` 脚本会清理遗留的 `dist` 目录，避免测试同时加载源码和编译产物。正式发布仍由脚本调用 `npm publish`，期间处理 workspace 与 catalog 版本，并应用 `publishConfig`。发布步骤与依赖安装独立执行。
 
 普通 Egg 应用可以继续使用既有包管理器和 npm scripts。工具链演进带来的收益主要是降低整个仓库的重复安装与跨包验证成本，应用是否同步采用 utoo，可以依据团队环境另行决定。历史 PR 中的安装和测试耗时属于特定 CI 测量，评估自己的项目时仍应测量冷安装、缓存命中和完整流水线。
 

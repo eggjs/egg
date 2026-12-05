@@ -10,7 +10,7 @@ import { TeggScope } from '@eggjs/tegg-types';
 import { type ModuleConfig, ModuleConfigs, ModuleDescriptorDumper } from '@eggjs/tegg/helper';
 import { importResolve } from '@eggjs/utils';
 import { mm } from 'mm';
-import { describe, it, afterEach, beforeEach } from 'vitest';
+import { describe, it, afterEach, beforeEach } from 'vite-plus/test';
 
 import { main, StandaloneContext, StandaloneApp, preLoad, appMain } from '../src/index.ts';
 import { crosscutAdviceParams, pointcutAdviceParams } from './fixtures/aop-module/Hello.ts';

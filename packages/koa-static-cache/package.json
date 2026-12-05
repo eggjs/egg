@@ -39,9 +39,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/compressible": "^3.0.0",
     "fs-readdir-recursive": "^1.1.0",

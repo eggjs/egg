@@ -2,7 +2,7 @@ import { exec as childProcessExec } from 'node:child_process';
 import { promisify } from 'node:util';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { beforeAll, afterAll, describe, expect, it } from 'vite-plus/test';
 
 import escapeShellArg from '../../../src/lib/helper/escapeShellArg.ts';
 import { getFixtures } from '../../utils.ts';

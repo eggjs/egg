@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
 import type { TeggManifest } from '@eggjs/tegg-types';
-import { describe, it, afterEach, afterAll, beforeAll } from 'vitest';
+import { describe, it, afterEach, afterAll, beforeAll } from 'vite-plus/test';
 
 import { getAppBaseDir } from './utils.ts';
 
@@ -50,8 +50,9 @@ describe('plugin/tegg/test/ManifestCollection.test.ts', () => {
         .sort((a: string, b: string) => a.localeCompare(b));
       assert.deepStrictEqual(manifestRefNames, appRefNames);
 
-      const appPackages = app.moduleReferences.map((r: any) => r.package).sort();
-      const manifestPackages = teggExt.moduleReferences.map((r) => r.package).sort();
+      const comparePackages = (a = '', b = '') => a.localeCompare(b);
+      const appPackages = app.moduleReferences.map((r) => r.package).sort(comparePackages);
+      const manifestPackages = teggExt.moduleReferences.map((r) => r.package).sort(comparePackages);
       assert.deepStrictEqual(manifestPackages, appPackages);
     });
 

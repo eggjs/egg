@@ -88,9 +88,7 @@ export class Scheduler {
   async start(): Promise<void> {
     debug('start');
     if (this.closed) return;
-    for (const instance of this.#strategyInstanceMap.values()) {
-      instance.start();
-    }
+    await Promise.all(Array.from(this.#strategyInstanceMap.values(), (instance) => instance.start()));
   }
 
   async close(): Promise<void> {

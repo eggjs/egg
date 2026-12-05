@@ -12,7 +12,7 @@ import {
 import { TeggScope } from '@eggjs/tegg-types';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 import { ServiceWorkerApp } from '../src/index.ts';
 import { MCP_MW_CALLS } from './fixtures/hello-app/mcpMiddlewareRecorder.ts';
@@ -260,24 +260,20 @@ describe('standalone/service-worker/test/MCP.test.ts transport selection', () =>
     const fakeProvider: McpTransportProvider = {
       mount(context: McpServerMountContext) {
         seen.push(context.serverName);
-        Reflect.apply(context.router.post, context.router, [
-          'fakeTransport',
-          `${context.basePath}/stream`,
-          async (ctx: ServiceWorkerFetchContext) => {
-            const denied = await context.authenticate(ctx.event.request);
-            if (denied) {
-              ctx.response = denied;
-              return;
-            }
-            const helper = await context.createServerHelper();
-            ctx.response = Response.json({
-              via: 'fake',
-              server: context.serverName ?? 'default',
-              tools: context.registration.tools.length,
-              hasServer: Boolean(helper.server),
-            });
-          },
-        ]);
+        context.router.post('fakeTransport', `${context.basePath}/stream`, async (ctx: ServiceWorkerFetchContext) => {
+          const denied = await context.authenticate(ctx.event.request);
+          if (denied) {
+            ctx.response = denied;
+            return;
+          }
+          const helper = await context.createServerHelper();
+          ctx.response = Response.json({
+            via: 'fake',
+            server: context.serverName ?? 'default',
+            tools: context.registration.tools.length,
+            hasServer: Boolean(helper.server),
+          });
+        });
       },
     };
 

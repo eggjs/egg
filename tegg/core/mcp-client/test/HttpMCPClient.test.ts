@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import { describe, it, beforeAll } from 'vitest';
+import { describe, it, beforeAll } from 'vite-plus/test';
 
 describe('test/HttpMCPClient.test.ts', () => {
   let HttpMCPClient: any;

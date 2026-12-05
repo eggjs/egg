@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { afterEach, beforeEach, describe, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
   gracefulExit: vi.fn(),

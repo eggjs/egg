@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import coffee from 'coffee';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import { importModule, importResolve, setBundleModuleLoader } from '../src/import.ts';
 import { getFilepath } from './helper.ts';

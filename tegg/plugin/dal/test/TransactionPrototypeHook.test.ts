@@ -1,6 +1,6 @@
 import { ModuleConfigs } from '@eggjs/tegg-common-util';
 import { Transactional } from '@eggjs/transaction-decorator';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { TransactionPrototypeHook } from '../src/lib/TransactionPrototypeHook.ts';
 

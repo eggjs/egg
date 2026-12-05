@@ -4,9 +4,8 @@ import {
   type ObjectInitTypeLike,
   type QualifierInfo,
 } from '../../core-decorator/index.ts';
-import { type ProtoDescriptorType } from '../enum/index.ts';
 
-export type ProtoDescriptorTypeLike = ProtoDescriptorType | string;
+export type ProtoDescriptorTypeLike = string;
 
 export interface InjectObjectDescriptor {
   refName: PropertyKey;

@@ -36,9 +36,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@clack/prompts": "catalog:",
     "cross-spawn": "catalog:",

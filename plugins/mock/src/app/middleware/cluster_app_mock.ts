@@ -94,9 +94,8 @@ export default (): MiddlewareFunc => {
     // @ts-expect-error dynamic property
     const fn = target[method];
     try {
-      Promise.resolve(fn.call(target, ...args)).then((result) => {
-        ctx.body = needResult ? { success: true, result } : { success: true };
-      });
+      const result = await fn.call(target, ...args);
+      ctx.body = needResult ? { success: true, result } : { success: true };
     } catch (err: any) {
       ctx.status = 500;
       ctx.body = { success: false, error: err.message };

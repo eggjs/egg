@@ -38,7 +38,6 @@
     "access": "public"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
     "bench": "cd bench && make"
   },
   "dependencies": {

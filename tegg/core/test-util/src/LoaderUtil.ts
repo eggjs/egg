@@ -37,7 +37,7 @@ export class LoaderUtil {
     return clazz;
   }
 
-  static buildModuleNode(
+  static async buildModuleNode(
     modulePath: string,
     clazzList: EggProtoImplClass[],
     multiInstanceClazzList: {
@@ -46,13 +46,13 @@ export class LoaderUtil {
       moduleName: string;
     }[],
     optional = false,
-  ): GlobalModuleNode {
+  ): Promise<GlobalModuleNode> {
     const builder = GlobalModuleNodeBuilder.create(modulePath, optional);
     for (const clazz of clazzList) {
       builder.addClazz(clazz);
     }
     for (const { clazz, unitPath, moduleName } of multiInstanceClazzList) {
-      builder.addMultiInstanceClazz(clazz, moduleName, unitPath);
+      await builder.addMultiInstanceClazz(clazz, moduleName, unitPath);
     }
     return builder.build();
   }

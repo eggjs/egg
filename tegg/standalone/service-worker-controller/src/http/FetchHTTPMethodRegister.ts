@@ -72,7 +72,7 @@ export class FetchHTTPMethodRegister extends HTTPMethodRegister {
           }
           default:
             throw new Error(
-              `unsupported param type ${param.type} in method ${methodRegister.controllerMeta.controllerName}.${String(methodMeta.name)} under the service worker runtime`,
+              `unsupported param type ${String(param.type)} in method ${methodRegister.controllerMeta.controllerName}.${String(methodMeta.name)} under the service worker runtime`,
             );
         }
       }

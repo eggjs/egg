@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 import path from 'path';
 
 import mm from '@eggjs/mock';
-import { describe, beforeAll, afterAll, it } from 'vitest';
+import { describe, beforeAll, afterAll, it } from 'vite-plus/test';
 
 import { configureTeggRunner } from '../src/index.ts';
 import { HelloService } from './fixtures/apps/demo-app/modules/demo-module/HelloService.ts';

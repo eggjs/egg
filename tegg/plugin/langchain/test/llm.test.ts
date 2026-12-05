@@ -4,7 +4,7 @@ import path from 'path';
 
 import mm from '@eggjs/mock';
 import { Tracer } from '@eggjs/tracer/lib/tracer';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 
@@ -28,7 +28,7 @@ describe('plugin/langchain/test/llm.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   // app boot exceeds vitest's default 10s hook timeout on slow Windows CI

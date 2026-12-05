@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import * as utils from '../../../src/lib/core/utils.ts';
 
@@ -61,11 +61,13 @@ describe('test/lib/core/utils.test.js', () => {
         },
       };
       utils.convertObject(obj);
-      assert.equal(obj.function$, '<Function a>');
-      assert.equal(obj.arrowFunction$, '<Function arrowFunction$>');
-      assert.equal(obj.anonymousFunction$, '<Function anonymousFunction$>');
-      assert.equal(obj.generatorFunction$, '<GeneratorFunction a>');
-      assert.equal(obj.asyncFunction$, '<AsyncFunction a>');
+      assert.deepEqual(obj, {
+        function$: '<Function a>',
+        arrowFunction$: '<Function arrowFunction$>',
+        anonymousFunction$: '<Function anonymousFunction$>',
+        generatorFunction$: '<GeneratorFunction a>',
+        asyncFunction$: '<AsyncFunction a>',
+      });
     });
 
     it('should convert error', () => {
@@ -200,9 +202,9 @@ describe('test/lib/core/utils.test.js', () => {
           return { value: 42 };
         },
       });
-      (proxy as any).value;
-      (proxy as any).value;
-      (proxy as any).value;
+      for (let i = 0; i < 3; i++) {
+        assert.equal(proxy.value, 42);
+      }
       assert.equal(callCount, 1);
     });
 
@@ -303,8 +305,8 @@ describe('test/lib/core/utils.test.js', () => {
         createReal: () => new Counter(),
       });
 
-      // Methods should be bound to the real object, so private fields work
-      const { increment, getCount } = proxy;
+      const increment = Reflect.get(proxy, 'increment');
+      const getCount = Reflect.get(proxy, 'getCount');
       increment();
       increment();
       assert.equal(getCount(), 2);
@@ -357,7 +359,7 @@ describe('test/lib/core/utils.test.js', () => {
 
     it('should return stable function references via boundFnCache', () => {
       class Svc {
-        run() {
+        run(this: void) {
           return 'ok';
         }
       }

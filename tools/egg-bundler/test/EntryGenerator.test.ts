@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { StartupManifest } from '@eggjs/core';
 import { execaNode } from 'execa';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { EntryGenerator, type GeneratedEntries, type GeneratedEntry } from '../src/lib/EntryGenerator.ts';
 import type { ManifestLoader } from '../src/lib/ManifestLoader.ts';

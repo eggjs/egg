@@ -3,6 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+export function parseFilePages(output) {
+  return output
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .flatMap((page) => JSON.parse(page));
+}
+
 export function createPlan(eventName, event, files = []) {
   const profile =
     eventName === 'pull_request' && !event.pull_request.labels.some((label) => label.name === 'ci:full')
@@ -43,21 +50,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     let files = [];
     if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
-      // The API returns PR changes against the merge base, including renames and deletions.
-      // Failure stops planning; incomplete or empty results select the full test workload.
+      // Keep patches out of the subprocess buffer. Encode each page as one JSON
+      // line so renamed files and paths that contain newlines stay intact.
       const output = execFileSync(
         'gh',
         [
           'api',
           '--paginate',
-          '--slurp',
+          '--jq',
+          '[.[] | .filename, (.previous_filename // empty)] | @json',
           `repos/${process.env.GITHUB_REPOSITORY}/pulls/${event.number}/files?per_page=100`,
         ],
-        { encoding: 'utf8' },
+        { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
       );
-      files = JSON.parse(output)
-        .flat()
-        .flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]));
+      files = parseFilePages(output);
     }
     const plan = createPlan(process.env.GITHUB_EVENT_NAME, event, files);
     for (const [key, value] of Object.entries(plan)) {

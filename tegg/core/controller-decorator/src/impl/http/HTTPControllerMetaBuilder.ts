@@ -71,7 +71,7 @@ export class HTTPControllerMetaBuilder {
     return metadata;
   }
 
-  static create(clazz: EggProtoImplClass): HTTPControllerMetaBuilder {
+  static create(this: void, clazz: EggProtoImplClass): HTTPControllerMetaBuilder {
     return new HTTPControllerMetaBuilder(clazz);
   }
 }

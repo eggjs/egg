@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { beforeAll, afterAll, it, describe } from 'vitest';
+import { beforeAll, afterAll, it, describe } from 'vite-plus/test';
 
 import { getFilepath } from './utils.ts';
 

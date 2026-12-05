@@ -697,7 +697,7 @@ export class EggLoader {
     // catch error when result.sequence is empty
     if (result.sequence.length === 0) {
       const err = new Error(
-        `sequencify plugins has problem, missing: [${result.missingTasks}], recursive: [${result.recursiveDependencies}]`,
+        `sequencify plugins has problem, missing: [${result.missingTasks.join(',')}], recursive: [${result.recursiveDependencies.join(',')}]`,
       );
       // find plugins which is required by the missing plugin
       for (const missName of result.missingTasks) {
@@ -707,7 +707,7 @@ export class EggLoader {
             requires.push(name);
           }
         }
-        err.message += `\n\t>> Plugin [${missName}] is disabled or missed, but is required by [${requires}]`;
+        err.message += `\n\t>> Plugin [${missName}] is disabled or missed, but is required by [${requires.join(',')}]`;
       }
 
       err.name = 'PluginSequencifyError';
@@ -742,7 +742,8 @@ export class EggLoader {
     //   - monitor required by [rpcClient]
     //   - diamond required by [rpcClient]
     if (implicitEnabledPlugins.length > 0) {
-      let message = implicitEnabledPlugins.map((name) => `  - ${name} required by [${requireMap[name]}]`).join('\n');
+      const describePlugin = (name: string) => `  - ${name} required by [${requireMap[name]?.join(',')}]`;
+      let message = implicitEnabledPlugins.map(describePlugin).join('\n');
       this.options.logger.info(`Following plugins will be enabled implicitly.\n${message}`);
 
       // should warn when the plugin is disabled by app
@@ -750,7 +751,7 @@ export class EggLoader {
         (name) => appPlugins[name] && appPlugins[name].enable === false,
       );
       if (disabledPlugins.length > 0) {
-        message = disabledPlugins.map((name) => `  - ${name} required by [${requireMap[name]}]`).join('\n');
+        message = disabledPlugins.map(describePlugin).join('\n');
         this.options.logger.warn(
           `Following plugins will be enabled implicitly that is disabled by application.\n${message}`,
         );
@@ -1305,11 +1306,12 @@ export class EggLoader {
           descriptor = {
             ...descriptor,
           };
+          // Copy accessors without binding them to the original prototype.
           if (!descriptor.set && originalDescriptor.set) {
-            descriptor.set = originalDescriptor.set;
+            descriptor.set = Reflect.get(originalDescriptor, 'set');
           }
           if (!descriptor.get && originalDescriptor.get) {
-            descriptor.get = originalDescriptor.get;
+            descriptor.get = Reflect.get(originalDescriptor, 'get');
           }
         }
         Object.defineProperty(proto, property, descriptor);

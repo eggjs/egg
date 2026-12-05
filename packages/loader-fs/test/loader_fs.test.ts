@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import globby from 'globby';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { RealLoaderFS } from '../src/index.ts';
 

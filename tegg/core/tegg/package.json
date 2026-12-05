@@ -55,9 +55,6 @@
     },
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@eggjs/agent-runtime": "workspace:*",
     "@eggjs/ajv-decorator": "workspace:*",

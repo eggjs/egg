@@ -86,7 +86,7 @@ export interface EggLoggersConfig {
   customLogger?: Record<string, EggLoggerOptions>;
 }
 
-export function normalizeLevel(level?: LoggerLevel | number | string): number | undefined {
+export function normalizeLevel(level?: number | string): number | undefined {
   if (typeof level === 'number') return level;
   if (typeof level === 'string' && level) {
     return levels[level.toUpperCase()];
@@ -94,17 +94,25 @@ export function normalizeLevel(level?: LoggerLevel | number | string): number | 
   return undefined;
 }
 
+interface LogContext {
+  userId?: string | number;
+  tracer?: { traceId?: string };
+  performanceStarttime?: number;
+  starttime?: number;
+  ip?: string;
+  method?: string;
+  url?: string;
+}
+
 export function defaultContextPaddingMessage(ctx: Record<string, unknown>): string {
-  const userId = ctx.userId || '-';
-  const tracer = ctx.tracer as Record<string, unknown> | undefined;
-  const traceId = tracer?.traceId || '-';
+  const { userId, tracer, performanceStarttime, starttime, ip, method, url }: LogContext = ctx;
   let use = 0;
-  if (ctx.performanceStarttime) {
-    use = Math.floor((performance.now() - (ctx.performanceStarttime as number)) * 1000) / 1000;
-  } else if (ctx.starttime) {
-    use = Date.now() - (ctx.starttime as number);
+  if (performanceStarttime) {
+    use = Math.floor((performance.now() - performanceStarttime) * 1000) / 1000;
+  } else if (starttime) {
+    use = Date.now() - starttime;
   }
-  return '[' + userId + '/' + (ctx.ip as string) + '/' + traceId + '/' + use + 'ms ' + ctx.method + ' ' + ctx.url + ']';
+  return `[${userId || '-'}/${ip}/${tracer?.traceId || '-'}/${use}ms ${method} ${url}]`;
 }
 
 export function defaultFormatter(meta: LoggerMeta): string {

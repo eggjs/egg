@@ -7,7 +7,7 @@ import {
   AgentErrorCode,
   InvalidRunStateTransitionError,
 } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { RunBuilder } from '../src/RunBuilder.ts';
 import type { RunUsage } from '../src/RunBuilder.ts';

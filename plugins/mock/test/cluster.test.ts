@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 
 import { detectPort } from 'detect-port';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
 import { getFixtures } from './helper.ts';
@@ -189,8 +189,8 @@ describe.skipIf(process.platform === 'win32' || process.version.startsWith('v20.
       let app2: MockApplication;
       afterEach(() => {
         const promises: Promise<void>[] = [];
-        app1 && promises.push(app1.close());
-        app2 && promises.push(app2.close());
+        if (app1) promises.push(app1.close());
+        if (app2) promises.push(app2.close());
         return Promise.all(promises);
       });
 
