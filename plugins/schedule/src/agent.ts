@@ -15,12 +15,14 @@ export default class Boot implements ILifecycleBoot {
     this.#agent = agent;
   }
 
-  async configDidLoad(): Promise<void> {
+  configDidLoad(): void {
     // register built-in strategy
     this.#agent.schedule.use('worker', WorkerStrategy);
     this.#agent.schedule.use('all', AllStrategy);
+  }
 
-    // wait for other plugin to register custom strategy
+  async didLoad(): Promise<void> {
+    // Load schedules after plugins register their strategies and before the agent is ready.
     await this.#agent.schedule.init();
 
     // dispatch job finish event to strategy
@@ -28,7 +30,7 @@ export default class Boot implements ILifecycleBoot {
       // get job info from worker
       this.#agent.schedule.onJobFinish(info);
     });
-    debug('configDidLoad');
+    debug('didLoad');
   }
 
   async serverDidReady(): Promise<void> {
