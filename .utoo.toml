@@ -9,7 +9,7 @@
 "@eggjs/rds" = "^1.5.0"
 "@eggjs/redis" = "^3.0.0"
 "@eggjs/scripts" = "^4.0.0"
-"@fengmk2/ps-tree" = "^2.0.1"
+"@fengmk2/ps-tree" = "^2.0.2"
 "@koa/cors" = "^5.0.0"
 "@oclif/core" = "^4.2.0"
 "@oxc-node/core" = "^0.1.0"
