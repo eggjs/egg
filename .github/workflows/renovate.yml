@@ -1,0 +1,25 @@
+name: Update Node.js 27
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  renovate:
+    if: github.repository == 'eggjs/egg'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
+        with:
+          token: ${{ github.token }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ENABLED_MANAGERS: nodenv
+          RENOVATE_INCLUDE_PATHS: .github/node-27/.node-version
+          RENOVATE_BRANCH_PREFIX: renovate-node27/
+          RENOVATE_FORCE: '{"dependencyDashboard":{"enabled":false,"title":"Node.js 27 updates"}}'

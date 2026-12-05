@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Include prereleases until Node.js 27 reaches stable.
-  NODE_27_VERSION: '^27.0.0-0'
-
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,6 +28,7 @@ jobs:
       tests: ${{ steps.plan.outputs.tests }}
       profile: ${{ steps.plan.outputs.profile }}
       coverage-node: ${{ steps.node.outputs.node-version }}
+      node-27: ${{ steps.plan.outputs.node-27 }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
@@ -47,7 +44,9 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci-plan.js
+        run: |
+          node scripts/ci-plan.js
+          echo "node-27=$(cat .github/node-27/.node-version)" >> "$GITHUB_OUTPUT"
 
   typecheck:
     runs-on: ubuntu-latest
@@ -251,7 +250,7 @@ jobs:
             with:
               node-version: >-
                 ${{ matrix.coverage && needs.plan.outputs.coverage-node ||
-                    matrix.node == '27' && env.NODE_27_VERSION || matrix.node }}
+                    matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -436,7 +435,7 @@ jobs:
             id: node
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node == '27' && env.NODE_27_VERSION || matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -541,7 +540,7 @@ jobs:
             id: node
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node == '27' && env.NODE_27_VERSION || matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
           - name: Restore utoo package store
@@ -627,7 +626,7 @@ jobs:
           - name: Set up Node.js
             uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
             with:
-              node-version: ${{ matrix.node == '27' && env.NODE_27_VERSION || matrix.node }}
+              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
               check-latest: true
 
       - name: Install dependencies
