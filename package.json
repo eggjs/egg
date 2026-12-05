@@ -94,7 +94,7 @@
     "tegg/standalone/*"
   ],
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@0.0.0-commit.3e2a190c9a45a5ff9ec220e7c226c98eee96d001",
     "vitest": "5.1.2"
   }
 }
