@@ -365,13 +365,12 @@ describe('test/stop.test.ts', () => {
       killer.debug();
       killer.expect('code', 0);
 
-      // await killer.end();
-      // Poll until the app has fully exited (master exits last, after workers/agent),
-      // instead of a fixed delay. On Windows the signal is not handled, so settle fixed.
+      // The mock master logs before process.exit() runs the agent's exit handler.
+      // Windows does not handle SIGTERM, so it has no agent exit log to wait for.
       if (isWindows) {
         await scheduler.wait(waitTime);
       } else {
-        await waitFor(() => app.stdout, /\[master] exit with code:0/);
+        await waitFor(() => app.stdout, /\[agent_worker] exit with code:0/);
       }
 
       // make sure is kill not auto exist

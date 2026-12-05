@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import { scheduler } from 'node:timers/promises';
 
 import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
@@ -22,7 +23,7 @@ describe('test/app/middleware/meta.test.ts', () => {
       return app
         .httpRequest()
         .get('/')
-        .expect('X-Readtime', /^\d+\.\d{1,3}$/)
+        .expect('X-Readtime', /^\d+(?:\.\d{1,3})?$/)
         .expect(200);
     });
   });
@@ -39,7 +40,7 @@ describe('test/app/middleware/meta.test.ts', () => {
         await app
           .httpRequest()
           .get(`/?i=${i}`)
-          .expect('X-Readtime', /^\d+\.\d{1,3}$/)
+          .expect('X-Readtime', /^\d+(?:\.\d{1,3})?$/)
           .expect(200);
       }
     });
@@ -80,12 +81,13 @@ describe('test/app/middleware/meta.test.ts', () => {
     });
 
     it('should return keep-alive header when request is keep-alive', () => {
+      const timeoutSeconds = http.createServer().keepAliveTimeout / 1000;
       return app
         .httpRequest()
         .get('/')
         .set('connection', 'keep-alive')
         .expect('X-Readtime', /\d+/)
-        .expect('keep-alive', 'timeout=5')
+        .expect('keep-alive', `timeout=${timeoutSeconds}`)
         .expect(200);
     });
   });

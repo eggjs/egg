@@ -22,9 +22,9 @@ export function createPlan(eventName, event, files = []) {
     files.every((file) => file.endsWith('.md') || file.startsWith('site/docs/') || file.startsWith('site/public/'));
   const include = [];
   for (const os of ['ubuntu-latest', 'macos-latest', 'windows-latest']) {
-    for (const node of ['22', '24', '26']) {
+    for (const node of ['22', '24', '26', '27']) {
       if (profile === 'pr' && os !== 'ubuntu-latest' && node !== '24') continue;
-      const shardTotal = profile === 'pr' && !(os === 'ubuntu-latest' && node === '26') ? 2 : 1;
+      const shardTotal = profile === 'pr' && (node === '22' || node === '24') ? 2 : 1;
       for (let shardIndex = 1; shardIndex <= shardTotal; shardIndex++) {
         include.push({ os, node, coverage: os === 'ubuntu-latest' && node === '24', shardIndex, shardTotal });
       }
