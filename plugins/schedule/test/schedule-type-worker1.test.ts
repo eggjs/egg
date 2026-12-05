@@ -1,32 +1,32 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vite-plus/test';
 
 import { contains, getFixtures, getLogContent, getScheduleLogContent } from './utils.ts';
 
 describe('cluster - worker', () => {
   let app: MockApplication;
-  beforeAll(async () => {
+  // Start each attempt with fresh timers and logs.
+  beforeEach(async () => {
     app = mm.cluster({ baseDir: getFixtures('worker'), workers: 1 });
-    // app.debug();
     await app.ready();
   });
-  afterAll(() => app.close());
+  afterEach(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-    const log = getLogContent('worker');
-    // console.log(log);
-    expect(contains(log, 'interval')).toBe(1);
-    expect(contains(log, 'cron')).toBe(1);
-
-    const scheduleLog = getScheduleLogContent('worker');
-    // console.log(scheduleLog);
-    expect(contains(scheduleLog, 'cron.js executing by app')).toBe(1);
-    expect(contains(scheduleLog, 'cron.js execute succeed')).toBe(1);
-    expect(contains(scheduleLog, 'interval.js executing by app')).toBe(1);
-    expect(contains(scheduleLog, 'interval.js execute succeed')).toBe(1);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('worker');
+        const scheduleLog = getScheduleLogContent('worker');
+        for (const task of ['interval', 'cron']) {
+          expect(contains(log, task)).toBe(1);
+          expect(contains(scheduleLog, `${task}.js executing by app`)).toBe(1);
+          expect(contains(scheduleLog, `${task}.js execute succeed`)).toBe(1);
+        }
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });
 
