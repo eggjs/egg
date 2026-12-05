@@ -29,7 +29,7 @@
 "@types/escape-html" = "^1.0.4"
 "@types/express" = "^5.0.0"
 "@types/extend" = "^3.0.4"
-"@types/fresh" = "^0.5.2"
+"@types/fresh" = "^0.5.3"
 "@types/fs-readdir-recursive" = "^1.1.3"
 "@types/http-errors" = "^2.0.4"
 "@types/ini" = "^4.1.1"
