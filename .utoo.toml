@@ -44,7 +44,7 @@
 "@types/methods" = "^1.1.4"
 "@types/mime-types" = "^3.0.0"
 "@types/mocha" = "^10.0.10"
-"@types/mustache" = "^4.2.5"
+"@types/mustache" = "^4.2.6"
 "@types/node" = "^24.10.2"
 "@types/nunjucks" = "^3.2.6"
 "@types/on-finished" = "^2.3.4"
