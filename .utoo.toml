@@ -37,7 +37,7 @@
 "@types/js-yaml" = "^4.0.9"
 "@types/koa-bodyparser" = "^4.3.12"
 "@types/koa-compose" = "^3.2.9"
-"@types/koa-range" = "^0.3.5"
+"@types/koa-range" = "^0.3.6"
 "@types/koa__cors" = "^5.0.1"
 "@types/lodash" = "^4.17.28"
 "@types/lodash.snakecase" = "^4.1.9"
