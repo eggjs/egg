@@ -55,7 +55,7 @@
 "@types/stack-trace" = "^0.0.33"
 "@types/statuses" = "^2.0.5"
 "@types/superagent" = "^8.1.11"
-"@types/type-is" = "^1.6.6"
+"@types/type-is" = "^1.6.7"
 "@types/urijs" = "^1.19.26"
 "@types/vary" = "^1.1.3"
 "@typescript/native" = "npm:typescript@^7.0.2"
