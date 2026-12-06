@@ -54,7 +54,7 @@
 "@types/sqlstring" = "^2.3.2"
 "@types/stack-trace" = "^0.0.33"
 "@types/statuses" = "^2.0.5"
-"@types/superagent" = "^8.1.9"
+"@types/superagent" = "^8.1.11"
 "@types/type-is" = "^1.6.6"
 "@types/urijs" = "^1.19.25"
 "@types/vary" = "^1.1.3"
