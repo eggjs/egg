@@ -39,7 +39,7 @@
 "@types/koa-compose" = "^3.2.9"
 "@types/koa-range" = "^0.3.5"
 "@types/koa__cors" = "^5.0.1"
-"@types/lodash" = "^4.17.20"
+"@types/lodash" = "^4.17.28"
 "@types/lodash.snakecase" = "^4.1.9"
 "@types/methods" = "^1.1.4"
 "@types/mime-types" = "^3.0.0"
