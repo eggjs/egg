@@ -84,7 +84,7 @@
 "circular-json-for-egg" = "^1.0.0"
 "cluster-client" = "^3.7.0"
 "cluster-reload" = "^2.0.0"
-"co-busboy" = "^2.0.1"
+"co-busboy" = "^2.0.2"
 "coffee" = "5"
 "common-tags" = "^1.8.2"
 "content-disposition" = "~1.0.0"
