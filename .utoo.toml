@@ -1,5 +1,9 @@
 # Native shared dependency versions. Workspace patterns are in package.json.
 
+# Temporary registry for voidzero-dev/vite-plus#3693. The bridge proxies other packages to npm.
+[values]
+registry = "https://registry-bridge.viteplus.dev/"
+
 [catalog]
 "@clack/prompts" = "^0.11.0"
 "@e18e/eslint-plugin" = "^0.8.1"
@@ -207,7 +211,7 @@
 "utility" = "^2.5.0"
 "utoo" = "^1"
 "vary" = "^1.1.2"
-"vite-plus" = "1.9.0"
+"vite-plus" = "0.0.0-commit.3e2a190c9a45a5ff9ec220e7c226c98eee96d001"
 "vitepress" = "2.0.0-alpha.15"
 "vitepress-plugin-llms" = "^1.10.0"
 "vitest" = "5.1.2"
