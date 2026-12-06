@@ -411,7 +411,7 @@ We also provide sequelize boilerplate that integrates the modules [egg-sequelize
 [sequelize]: http://docs.sequelizejs.com/
 [sequelize-cli]: https://github.com/sequelize/cli
 [egg-sequelize]: https://github.com/eggjs/egg-sequelize
-[migrations]: http://docs.sequelizejs.com/manual/tutorial/migrations.html
+[migrations]: https://sequelize.org/docs/v6/other-topics/migrations/
 [factory-girl]: https://github.com/aexmachina/factory-girl
 [eggjs/examples/sequelize]: https://github.com/eggjs/examples/tree/master/sequelize
 [egg-mysql]: https://github.com/eggjs/egg-mysql
