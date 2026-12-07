@@ -22,8 +22,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -45,6 +43,7 @@
     "./lib/EggContextImpl": "./src/lib/EggContextImpl.ts",
     "./lib/EggModuleLoader": "./src/lib/EggModuleLoader.ts",
     "./lib/EggQualifierProtoHook": "./src/lib/EggQualifierProtoHook.ts",
+    "./lib/install-tegg-loader-fs": "./src/lib/install-tegg-loader-fs.ts",
     "./lib/ModuleConfigLoader": "./src/lib/ModuleConfigLoader.ts",
     "./lib/ModuleHandler": "./src/lib/ModuleHandler.ts",
     "./lib/run_in_background": "./src/lib/run_in_background.ts",
@@ -73,6 +72,7 @@
       "./lib/EggContextImpl": "./dist/lib/EggContextImpl.js",
       "./lib/EggModuleLoader": "./dist/lib/EggModuleLoader.js",
       "./lib/EggQualifierProtoHook": "./dist/lib/EggQualifierProtoHook.js",
+      "./lib/install-tegg-loader-fs": "./dist/lib/install-tegg-loader-fs.js",
       "./lib/ModuleConfigLoader": "./dist/lib/ModuleConfigLoader.js",
       "./lib/ModuleHandler": "./dist/lib/ModuleHandler.js",
       "./lib/run_in_background": "./dist/lib/run_in_background.js",

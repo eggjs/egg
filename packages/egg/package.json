@@ -23,8 +23,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -70,6 +68,7 @@
     "./lib/loader/AgentWorkerLoader": "./src/lib/loader/AgentWorkerLoader.ts",
     "./lib/loader/AppWorkerLoader": "./src/lib/loader/AppWorkerLoader.ts",
     "./lib/loader/EggApplicationLoader": "./src/lib/loader/EggApplicationLoader.ts",
+    "./lib/snapshot": "./src/lib/snapshot.ts",
     "./lib/start": "./src/lib/start.ts",
     "./lib/types": "./src/lib/types.ts",
     "./lib/types.plugin": "./src/lib/types.plugin.ts",
@@ -124,6 +123,7 @@
       "./lib/loader/AgentWorkerLoader": "./dist/lib/loader/AgentWorkerLoader.js",
       "./lib/loader/AppWorkerLoader": "./dist/lib/loader/AppWorkerLoader.js",
       "./lib/loader/EggApplicationLoader": "./dist/lib/loader/EggApplicationLoader.js",
+      "./lib/snapshot": "./dist/lib/snapshot.js",
       "./lib/start": "./dist/lib/start.js",
       "./lib/types": "./dist/lib/types.js",
       "./lib/types.plugin": "./dist/lib/types.plugin.js",
