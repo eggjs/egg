@@ -16,12 +16,12 @@
 > HTTP assertions made easy via [superagent](http://github.com/ladjs/superagent). Maintained for [Forward Email](https://github.com/forwardemail) and [Lad](https://github.com/ladjs).
 > Forked for TypeScript friendly
 
-Document see [SuperTest](https://ladjs.github.io/superagent/)
+Document see [SuperTest](https://forwardemail.github.io/superagent/)
 
 ## About
 
 The motivation with this module is to provide a high-level abstraction for testing
-HTTP, while still allowing you to drop down to the [lower-level API](https://ladjs.github.io/superagent/) provided by superagent.
+HTTP, while still allowing you to drop down to the [lower-level API](https://forwardemail.github.io/superagent/) provided by superagent.
 
 ## Getting Started
 
