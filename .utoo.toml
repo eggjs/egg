@@ -127,7 +127,7 @@
 "humanize-ms" = "^2.0.0"
 "husky" = "^9.1.7"
 "iconv-lite" = "^0.6.3"
-"inflection" = "^3.0.0"
+"inflection" = "^3.0.2"
 "ini" = "^6.0.0"
 "ioredis" = "^5.4.2"
 "ioredis-mock" = "^8.13.1"
