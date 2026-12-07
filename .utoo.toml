@@ -179,7 +179,7 @@
 "publint" = "^0.3.25"
 "ready-callback" = "^4.0.0"
 "reflect-metadata" = "^0.2.2"
-"rimraf" = "^6.1.2"
+"rimraf" = "^6.1.4"
 "runscript" = "^2.0.1"
 "safe-timers" = "^1.1.0"
 "sdk-base" = "^5.0.1"
