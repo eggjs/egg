@@ -50,6 +50,14 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Authenticate Vite+ remote cache uploads with OIDC.
+    env:
+      # Experimental Vite+ remote cache: https://viteplus.dev/guide/remote-caching
+      # Pushes to main upload task results; every other run only reads them.
+      VP_REMOTE_CACHE_URL: https://egg-remote-cache.fengmk2.workers.dev/projects/egg
+      VP_REMOTE_CACHE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'read-write' || 'read' }}
 
     concurrency:
       group: typecheck-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}
@@ -105,16 +113,18 @@ jobs:
       - name: Check workspace and release tooling
         run: node --test scripts/test/workspace.test.js scripts/test/release.test.js
 
+      # `vp run --cache` caches these package.json scripts locally and in the remote cache.
       - name: Check formatting, lint rules, and types
-        run: ut run check
+        run: node_modules/.bin/vp run --cache check
 
-      # The builds write to separate output directories.
+      # The builds write to separate output directories. `vp pack` rewrites package
+      # manifests, so a fresh checkout never matches its cache key; keep it uncached.
       - parallel:
           - name: Run build
             run: ut run build
 
           - name: Run site build
-            run: ut run site:build
+            run: node_modules/.bin/vp run --cache site#build
 
   test:
     needs: plan
