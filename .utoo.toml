@@ -176,7 +176,7 @@
 "performance-ms" = "^1.1.0"
 "picocolors" = "^1.1.1"
 "pluralize" = "^8.0.0"
-"publint" = "^0.3.16"
+"publint" = "^0.3.25"
 "ready-callback" = "^4.0.0"
 "reflect-metadata" = "^0.2.2"
 "rimraf" = "^6.1.2"
