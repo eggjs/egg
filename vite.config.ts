@@ -14,6 +14,30 @@ const CI_VITEST_JSON = 'benchmark/ci-test/ci-run/vitest-results.json';
 
 export default defineConfig(async ({ command }) => ({
   pack: command === 'build' ? await workspacePackages() : [],
+  run: {
+    tasks: {
+      // CI runs the non-coverage test shards through `vp run test:ci`, so a shard
+      // whose inputs match a cached run replays it instead of running again.
+      // Keep the flags in sync with the `test` script.
+      'test:ci': {
+        command: 'vp test run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000',
+        cache: {
+          // vite-task fingerprints `node` by name only, so CI passes the exact
+          // Node.js version in CI_NODE_VERSION.
+          env: ['CI_NODE_VERSION', 'CI_TEST_REPORT', 'CI_COVERAGE_REPORT'],
+          // Tests read service, runner, and GitHub variables; pass them all through.
+          untrackedEnv: ['*'],
+          // tegg's module scan walks the framework through its `node_modules/egg` link and lists
+          // the test fixtures that egg's own tests write into (`.egg`, `logs`, `app/public`).
+          // vite-task records those writes under `packages/egg`, so the listings under the link
+          // would never match a fresh checkout. The tests read the same files through `packages/`.
+          input: [{ auto: true }, '!node_modules/*/test/**', '!node_modules/@*/*/test/**'],
+          // Restore only the reports that later CI steps read.
+          output: ['benchmark/ci-test/ci-run/**'],
+        },
+      },
+    },
+  },
   fmt: {
     printWidth: 120,
     singleQuote: true,

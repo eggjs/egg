@@ -125,10 +125,17 @@ jobs:
 
     name: Test (${{ matrix.os }}, ${{ matrix.node }}, ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write # Authenticate Vite+ remote cache uploads with OIDC.
     env:
       CI_TEST_REPORT: '1'
       CI_COVERAGE_REPORT: ${{ matrix.coverage && '1' || '0' }}
       CI_TEST_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+      # Experimental Vite+ remote cache: https://viteplus.dev/guide/remote-caching
+      # Pushes to main upload test results; every other run only reads them.
+      VP_REMOTE_CACHE_URL: https://egg-remote-cache.fengmk2.workers.dev/projects/egg
+      VP_REMOTE_CACHE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'read-write' || 'read' }}
 
     concurrency:
       group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
@@ -295,10 +302,23 @@ jobs:
         shell: bash
         run: ut run ci -- --shard="$CI_TEST_SHARD"
 
+      # A shard whose inputs, Node.js version, and --shard argument match a cached
+      # run replays its output and reports. Coverage shards stay uncached because
+      # the coverage job requires every shard to report the current commit.
       - name: Run tests
         if: ${{ !matrix.coverage }}
         shell: bash
-        run: ut run test -- --shard="$CI_TEST_SHARD"
+        env:
+          CI_NODE_VERSION: ${{ steps.node.outputs.node-version }}
+          # vite-task sets FORCE_COLOR=1 when it is unset, which colors log lines that tests match.
+          FORCE_COLOR: '0'
+        run: |
+          ut run pretest
+          node_modules/.bin/vp run test:ci --shard="$CI_TEST_SHARD"
+
+      - name: Show test cache result
+        if: ${{ !cancelled() && !matrix.coverage }}
+        run: node_modules/.bin/vp run --last-details
 
       - name: Report parallelism metrics
         if: always()
