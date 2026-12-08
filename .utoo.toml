@@ -87,7 +87,7 @@
 "co-busboy" = "^2.0.2"
 "coffee" = "5"
 "common-tags" = "^1.8.2"
-"content-disposition" = "~1.0.0"
+"content-disposition" = "~1.1.0"
 "content-type" = "^1.0.5"
 "cookie" = "^1.0.2"
 "cookie-parser" = "^1.4.7"
