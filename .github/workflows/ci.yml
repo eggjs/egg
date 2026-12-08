@@ -117,11 +117,10 @@ jobs:
       - name: Check formatting, lint rules, and types
         run: node_modules/.bin/vp run --cache check
 
-      # The builds write to separate output directories. `vp pack` rewrites package
-      # manifests, so a fresh checkout never matches its cache key; keep it uncached.
+      # The builds write to separate output directories.
       - parallel:
           - name: Run build
-            run: ut run build
+            run: node_modules/.bin/vp run --cache build
 
           - name: Run site build
             run: node_modules/.bin/vp run --cache site#build
