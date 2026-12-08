@@ -204,7 +204,7 @@
 "unplugin-unused" = "^0.5.4"
 "urijs" = "^1.19.11"
 "urllib" = "^4.8.2"
-"utility" = "^2.5.0"
+"utility" = "^2.5.1"
 "utoo" = "^1"
 "vary" = "^1.1.2"
 "vite-plus" = "1.9.0"
