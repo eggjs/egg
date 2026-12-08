@@ -7,9 +7,9 @@ const isWindowsCI = isCI && process.platform === 'win32';
 
 // In CI, emit a Vitest JSON report next to the benchmark harness so the
 // "Report parallelism metrics" step can summarize the real gating run.
-// execution.json records effective project options: file-based projects do not
-// inherit the root pool/isolate options. Keep this path in sync with the metrics step
-// in .github/workflows/ci.yml. Locally we keep the default reporter only.
+// execution.json records effective project options. Keep this path in sync with
+// the metrics step in .github/workflows/ci.yml. Locally we keep the default
+// reporter only.
 const CI_VITEST_JSON = 'benchmark/ci-test/ci-run/vitest-results.json';
 
 export default defineConfig(async ({ command }) => ({
@@ -90,8 +90,9 @@ export default defineConfig(async ({ command }) => ({
     },
   },
   test: {
-    pool: 'threads',
-    isolate: false,
+    // File-based `projects` do not inherit root `pool` or `isolate`, so every
+    // project runs in the default forks pool. The root `test` script passes
+    // `--no-isolate`, which Vitest applies to every project.
     reporters: [
       'default',
       ...(isCI ? [['json', { outputFile: CI_VITEST_JSON }] as ['json', { outputFile: string }]] : []),

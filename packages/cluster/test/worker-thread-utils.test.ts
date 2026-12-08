@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { beforeEach, describe, it, vi } from 'vite-plus/test';
+import { afterAll, beforeAll, beforeEach, describe, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
   errorOnGracefulMessage: false,
@@ -42,9 +42,22 @@ vi.mock('node:worker_threads', async () => {
   };
 });
 
-import { AgentThreadUtils } from '../src/utils/mode/impl/worker_threads/agent.ts';
-import { AppThreadUtils } from '../src/utils/mode/impl/worker_threads/app.ts';
 import { WORKER_THREAD_GRACEFUL_EXIT } from '../src/worker_protocol/worker-thread.ts';
+
+// Under `--no-isolate` (the root `test` script), modules that earlier test files
+// evaluated stay cached in this worker. Load the modules under test after a reset
+// so they bind the mocked `node:worker_threads`, and reset again at the end so
+// later files get the real modules.
+let AgentThreadUtils: typeof import('../src/utils/mode/impl/worker_threads/agent.ts').AgentThreadUtils;
+let AppThreadUtils: typeof import('../src/utils/mode/impl/worker_threads/app.ts').AppThreadUtils;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ AgentThreadUtils } = await import('../src/utils/mode/impl/worker_threads/agent.ts'));
+  ({ AppThreadUtils } = await import('../src/utils/mode/impl/worker_threads/app.ts'));
+});
+afterAll(() => {
+  vi.resetModules();
+});
 
 describe('test/worker-thread-utils.test.ts', () => {
   const dependencies = {
