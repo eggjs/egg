@@ -78,7 +78,7 @@
 "cache-content-type" = "^2.1.0"
 "camelcase" = "^9.0.0"
 "cfork" = "^2.0.0"
-"chalk" = "^5.4.1"
+"chalk" = "^5.6.2"
 "cheerio" = "^1.2.0"
 "ci-parallel-vars" = "^1.0.1"
 "circular-json-for-egg" = "^1.0.0"
