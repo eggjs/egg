@@ -186,7 +186,7 @@
 "semver" = "^7.7.3"
 "sendmessage" = "^3.0.2"
 "should-send-same-site-none" = "^2.0.5"
-"smol-toml" = "^1.9.0"
+"smol-toml" = "^1.9.1"
 "source-map-support" = "^0.5.21"
 "spy" = "^1.0.0"
 "sqlstring" = "^2.3.3"
