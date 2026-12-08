@@ -208,7 +208,7 @@
 "utoo" = "^1"
 "vary" = "^1.1.2"
 "vite-plus" = "1.9.0"
-"vitepress" = "2.0.0-alpha.15"
+"vitepress" = "2.0.0-alpha.21"
 "vitepress-plugin-llms" = "^1.10.0"
 "vitest" = "5.1.2"
 "xss" = "^1.0.15"
