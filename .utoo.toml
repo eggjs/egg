@@ -211,7 +211,7 @@
 "vitepress" = "2.0.0-alpha.15"
 "vitepress-plugin-llms" = "^1.10.0"
 "vitest" = "5.1.2"
-"xss" = "^1.0.15"
+"xss" = "^1.0.17"
 "ylru" = "^2.0.0"
 "zod" = "^3.24.1"
 
