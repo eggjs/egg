@@ -132,10 +132,9 @@ jobs:
       CI_TEST_REPORT: '1'
       CI_COVERAGE_REPORT: ${{ matrix.coverage && '1' || '0' }}
       CI_TEST_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-      # Experimental Vite+ remote cache: https://viteplus.dev/guide/remote-caching
-      # Pushes to main upload test results; every other run only reads them.
-      VP_REMOTE_CACHE_URL: https://egg-remote-cache.fengmk2.workers.dev/projects/egg
-      VP_REMOTE_CACHE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'read-write' || 'read' }}
+      # TRIAL, drop before review: a separate namespace that accepts this PR's uploads.
+      VP_REMOTE_CACHE_URL: https://egg-remote-cache.fengmk2.workers.dev/projects/egg-trial
+      VP_REMOTE_CACHE: read-write
 
     concurrency:
       group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
@@ -347,6 +346,23 @@ jobs:
 
       # Example tests do not write the main suite's report directory.
       - wait: test-results
+
+      # TRIAL, drop before review: replay the shard from the remote cache in a clean tree.
+      - name: Replay tests from the remote cache (trial)
+        if: ${{ success() && !matrix.coverage }}
+        shell: bash
+        env:
+          CI_NODE_VERSION: ${{ steps.node.outputs.node-version }}
+          FORCE_COLOR: '0'
+          VP_REMOTE_CACHE: read
+        run: |
+          git clean -fdxq -e node_modules
+          rm -rf node_modules/.vite/task-cache
+          start=$(date +%s)
+          node_modules/.bin/vp run test:ci --shard="$CI_TEST_SHARD" | tail -20
+          echo "replay took $(( $(date +%s) - start ))s"
+          node_modules/.bin/vp run --last-details
+          ls benchmark/ci-test/ci-run
 
       # One package-store writer per OS; typecheck owns Linux. Only shard 1 saves
       # each OS/Node compile cache. Other shards and tool jobs only restore caches.
