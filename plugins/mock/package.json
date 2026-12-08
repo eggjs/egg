@@ -17,12 +17,13 @@
     "url": "git+https://github.com/eggjs/egg.git",
     "directory": "plugins/mock"
   },
+  "bin": {
+    "mock": "./src/lib/start-cluster.ts"
+  },
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -59,6 +60,9 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "mock": "./dist/lib/start-cluster.js"
+    },
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",

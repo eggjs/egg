@@ -14,14 +14,12 @@
     "directory": "tools/create-egg"
   },
   "bin": {
-    "create-egg": "./dist/cli.js"
+    "create-egg": "./src/cli.ts"
   },
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -29,6 +27,9 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "create-egg": "./dist/cli.js"
+    },
     "exports": {
       ".": "./dist/index.js",
       "./cli": "./dist/cli.js",

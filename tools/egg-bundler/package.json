@@ -16,66 +16,34 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
-    },
-    "./lib/Bundler": {
-      "types": "./src/lib/Bundler.ts",
-      "import": "./src/lib/Bundler.ts"
-    },
-    "./lib/EntryGenerator": {
-      "types": "./src/lib/EntryGenerator.ts",
-      "import": "./src/lib/EntryGenerator.ts"
-    },
-    "./lib/ExternalsResolver": {
-      "types": "./src/lib/ExternalsResolver.ts",
-      "import": "./src/lib/ExternalsResolver.ts"
-    },
-    "./lib/ManifestLoader": {
-      "types": "./src/lib/ManifestLoader.ts",
-      "import": "./src/lib/ManifestLoader.ts"
-    },
-    "./lib/PackRunner": {
-      "types": "./src/lib/PackRunner.ts",
-      "import": "./src/lib/PackRunner.ts"
-    },
-    "./lib/StandaloneWorkerBundler": {
-      "types": "./src/lib/StandaloneWorkerBundler.ts",
-      "import": "./src/lib/StandaloneWorkerBundler.ts"
-    },
+    ".": "./src/index.ts",
+    "./compat/leoric": "./src/compat/leoric/index.ts",
+    "./lib/Bundler": "./src/lib/Bundler.ts",
+    "./lib/EntryGenerator": "./src/lib/EntryGenerator.ts",
+    "./lib/ExternalsResolver": "./src/lib/ExternalsResolver.ts",
+    "./lib/frameworkSpecifier": "./src/lib/frameworkSpecifier.ts",
+    "./lib/importMetaPatch": "./src/lib/importMetaPatch.ts",
+    "./lib/ManifestLoader": "./src/lib/ManifestLoader.ts",
+    "./lib/PackRunner": "./src/lib/PackRunner.ts",
+    "./lib/prelude": "./src/lib/prelude.ts",
+    "./lib/StandaloneWorkerBundler": "./src/lib/StandaloneWorkerBundler.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./lib/Bundler": {
-        "types": "./dist/lib/Bundler.d.ts",
-        "import": "./dist/lib/Bundler.js"
-      },
-      "./lib/EntryGenerator": {
-        "types": "./dist/lib/EntryGenerator.d.ts",
-        "import": "./dist/lib/EntryGenerator.js"
-      },
-      "./lib/ExternalsResolver": {
-        "types": "./dist/lib/ExternalsResolver.d.ts",
-        "import": "./dist/lib/ExternalsResolver.js"
-      },
-      "./lib/ManifestLoader": {
-        "types": "./dist/lib/ManifestLoader.d.ts",
-        "import": "./dist/lib/ManifestLoader.js"
-      },
-      "./lib/PackRunner": {
-        "types": "./dist/lib/PackRunner.d.ts",
-        "import": "./dist/lib/PackRunner.js"
-      },
+      ".": "./dist/index.js",
+      "./compat/leoric": "./dist/compat/leoric/index.js",
+      "./lib/Bundler": "./dist/lib/Bundler.js",
+      "./lib/EntryGenerator": "./dist/lib/EntryGenerator.js",
+      "./lib/ExternalsResolver": "./dist/lib/ExternalsResolver.js",
+      "./lib/frameworkSpecifier": "./dist/lib/frameworkSpecifier.js",
+      "./lib/importMetaPatch": "./dist/lib/importMetaPatch.js",
+      "./lib/ManifestLoader": "./dist/lib/ManifestLoader.js",
+      "./lib/PackRunner": "./dist/lib/PackRunner.js",
+      "./lib/prelude": "./dist/lib/prelude.js",
+      "./lib/StandaloneWorkerBundler": "./dist/lib/StandaloneWorkerBundler.js",
       "./package.json": "./package.json"
     },
     "access": "public"
