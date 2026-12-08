@@ -102,7 +102,7 @@
 "debounce" = "^3.0.0"
 "destroy" = "^1.0.4"
 "detect-port" = "^2.1.0"
-"egg-errors" = "^2.3.0"
+"egg-errors" = "^2.3.2"
 "egg-logger" = "^3.5.0"
 "egg-plugin-puml" = "^2.4.0"
 "egg-view-nunjucks" = "^2.3.0"
