@@ -107,7 +107,7 @@
 "egg-plugin-puml" = "^2.4.0"
 "egg-view-nunjucks" = "^2.3.0"
 "encodeurl" = "^2.0.3"
-"esbuild" = "^0.27.0"
+"esbuild" = "^0.28.2"
 "esbuild-register" = "^3.6.0"
 "escape-html" = "^1.0.3"
 "execa" = "^9.6.1"
