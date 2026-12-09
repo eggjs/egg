@@ -100,7 +100,7 @@
 "csrf" = "^3.1.0"
 "dayjs" = "^1.11.23"
 "debounce" = "^3.0.0"
-"destroy" = "^1.0.4"
+"destroy" = "^1.2.0"
 "detect-port" = "^2.1.0"
 "egg-errors" = "^2.3.2"
 "egg-logger" = "^3.5.0"
