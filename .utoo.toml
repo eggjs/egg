@@ -111,7 +111,7 @@
 "esbuild-register" = "^3.6.0"
 "escape-html" = "^1.0.3"
 "execa" = "^9.6.1"
-"express" = "^4.21.2"
+"express" = "^4.22.3"
 "extend" = "^3.0.2"
 "extend2" = "^4.0.0"
 "formstream" = "^1.5.3"
