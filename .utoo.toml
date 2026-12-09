@@ -92,7 +92,7 @@
 "cookie" = "^1.1.1"
 "cookie-parser" = "^1.4.7"
 "cookies" = "^0.9.2"
-"cpy" = "^12.0.0"
+"cpy" = "^12.1.0"
 "cpy-cli" = "^6.0.0"
 "cron-parser" = "^4.9.0"
 "cross-env" = "^10.0.0"
