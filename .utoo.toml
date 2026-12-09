@@ -95,7 +95,7 @@
 "cpy" = "^12.1.0"
 "cpy-cli" = "^6.0.0"
 "cron-parser" = "^4.9.0"
-"cross-env" = "^10.0.0"
+"cross-env" = "^10.1.0"
 "cross-spawn" = "^7.0.6"
 "csrf" = "^3.1.0"
 "dayjs" = "^1.11.23"
