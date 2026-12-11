@@ -1,4 +1,5 @@
 import { deepStrictEqual } from 'node:assert';
+import { once } from 'node:events';
 import { STATUS_CODES } from 'node:http';
 import type { Server, AddressInfo } from 'node:net';
 import { Server as HttpsServer } from 'node:tls';
@@ -22,10 +23,32 @@ export interface ExpectHeader {
   value: string | number | RegExp;
 }
 
+type ListenServer = Server & {
+  _listen2?: (address: string, port: number, addressType: number) => void;
+};
+
+/**
+ * Listen on the loopback address that the request targets. On macOS a
+ * wildcard listen can get a port that another process holds on 127.0.0.1,
+ * and the request then reaches that process.
+ */
+function listenOnLoopback(server: ListenServer): void {
+  // listen(0, '127.0.0.1') looks up the host and binds on a later tick, but
+  // callers read address() and the URL right after request(app).get().
+  // _listen2() is the step of listen() that binds, and it binds right away.
+  if (typeof server._listen2 === 'function') {
+    server._listen2('127.0.0.1', 0, 4);
+  } else {
+    server.listen(0);
+  }
+}
+
 export class Test extends Request {
   app: TestApplication;
   _server: Server;
   _asserts: AssertFunction[] = [];
+  // Set when the server that this test started failed to listen
+  #listenError?: Promise<unknown[]>;
 
   /**
    * Initialize a new `Test` with the given `app`,
@@ -47,13 +70,18 @@ export class Test extends Request {
    * @private
    */
   protected serverAddress(app: Server, path: string): string {
-    const addr = app.address();
-    if (!addr) {
-      this._server = app.listen(0);
+    const protocol = app instanceof HttpsServer ? 'https' : 'http';
+    if (!app.address()) {
+      listenOnLoopback(app);
+      this._server = app;
     }
-    const port = (app.address() as AddressInfo).port;
-    const protocol = app instanceof HttpsServer || this._server instanceof HttpsServer ? 'https' : 'http';
-    return `${protocol}://127.0.0.1:${port}${path}`;
+    const addr = app.address() as AddressInfo | null;
+    if (!addr) {
+      // Node emits the listen error on the next tick, end() reports it
+      this.#listenError = once(app, 'error');
+      return `${protocol}://127.0.0.1${path}`;
+    }
+    return `${protocol}://127.0.0.1:${addr.port}${path}`;
   }
 
   /**
@@ -186,6 +214,12 @@ export class Test extends Request {
    * the server is listening.
    */
   end(fn: CallbackFunction): this {
+    const listenError = this.#listenError;
+    if (listenError) {
+      void listenError.then(([err]) => this.assert(err as Error, undefined as unknown as Response, fn));
+      return this;
+    }
+
     const server = this._server;
 
     super.end((err, res) => {

@@ -1,5 +1,5 @@
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll } from 'vite-plus/test';
+import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
 import { getFixtures } from './utils.ts';
 
@@ -21,6 +21,10 @@ describe('test/safe_redirect.test.ts', () => {
     await app.close();
     await app2.close();
   });
+
+  // Tests mock process.env.NODE_ENV, restore it so later test files in the
+  // same worker do not boot their apps with serverEnv "prod".
+  afterEach(mm.restore);
 
   it('should redirect to / when url is in white list', async () => {
     await app
