@@ -136,7 +136,7 @@
 "js-beautify" = "^1.15.4"
 "js-yaml" = "^4.3.3"
 "jsonp-body" = "^2.0.0"
-"keygrip" = "^1.0.2"
+"keygrip" = "^1.1.0"
 "koa-bodyparser" = "^4.4.1"
 "koa-compose" = "^4.1.0"
 "koa-onerror" = "^5.0.1"
