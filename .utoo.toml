@@ -146,7 +146,7 @@
 "koa-static" = "^5.0.0"
 "leoric" = "^2.16.0"
 "lint-staged" = "^16.2.7"
-"lodash" = "^4.17.21"
+"lodash" = "^4.18.1"
 "lodash.snakecase" = "^4.1.1"
 "marked" = "^17.0.6"
 "matcher" = "^4.0.0"
