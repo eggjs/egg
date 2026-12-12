@@ -183,7 +183,7 @@
 "runscript" = "^2.0.1"
 "safe-timers" = "^1.1.0"
 "sdk-base" = "^5.0.1"
-"semver" = "^7.7.3"
+"semver" = "^7.8.6"
 "sendmessage" = "^3.0.2"
 "should-send-same-site-none" = "^2.0.5"
 "smol-toml" = "^1.9.1"
