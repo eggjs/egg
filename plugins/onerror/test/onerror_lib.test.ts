@@ -7,7 +7,12 @@ import { onerror, type OnerrorError, type OnerrorOptions } from '../src/lib/oner
 interface TestContext {
   app: TestApp;
   req: { resumed: boolean; resume: () => void };
-  res: { end: (body: unknown) => void; removeHeader: (name: string) => void; getHeaders: () => Record<string, string> };
+  res: {
+    end: (body: unknown) => void;
+    removeHeader: (name: string) => void;
+    getHeaders: () => Record<string, string>;
+    getHeaderNames?: () => string[];
+  };
   response: { header: Record<string, string> };
   writable: boolean;
   headerSent: boolean;
@@ -117,6 +122,21 @@ describe('lib/onerror.ts', () => {
     assert.deepEqual(ctx.acceptArgs, ['html', 'text', 'json', 'js']);
     assert.equal(app.emitted[0][0], 'error');
     assert.equal(app.emitted[0][1], err);
+  });
+
+  it('clears headers by name without reading their values and keeps cookies', () => {
+    const app = createApp();
+    const ctx = createContext(app, 'text');
+    ctx.res.getHeaderNames = () => ['x-old', 'Set-Cookie', 'cache-control'];
+    ctx.response = {
+      get header(): never {
+        throw new Error('unexpected access to response.header');
+      },
+    };
+
+    callOnerror(app, ctx, makeError(500));
+
+    assert.deepEqual(ctx.removedHeaders, ['x-old', 'cache-control']);
   });
 
   it('does not pass undefined headers into ctx.set', () => {

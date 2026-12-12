@@ -155,8 +155,10 @@ function escapeHtml(value: string): string {
 }
 
 function clearResponseHeaders(ctx: any): void {
-  const headers = ctx.response?.header ?? ctx.response?.headers ?? ctx.res.getHeaders?.() ?? {};
-  for (const name of Object.keys(headers)) {
+  const names =
+    ctx.res.getHeaderNames?.() ??
+    Object.keys(ctx.response?.header ?? ctx.response?.headers ?? ctx.res.getHeaders?.() ?? {});
+  for (const name of names) {
     if (name.toLowerCase() === 'set-cookie') continue;
     ctx.res.removeHeader(name);
   }
