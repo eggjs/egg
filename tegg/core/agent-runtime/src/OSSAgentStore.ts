@@ -349,10 +349,11 @@ export class OSSAgentStore implements AgentStore {
 
   async updateRun(runId: string, updates: Partial<RunRecord>): Promise<void> {
     const run = await this.getRun(runId);
-    const safeUpdates = { ...updates };
-    delete safeUpdates.id;
-    delete (safeUpdates as any).object;
-    Object.assign(run, safeUpdates);
+    if (Object.hasOwn(updates, 'id') || Object.hasOwn(updates, 'object')) {
+      const { id: _id, object: _object, ...safeUpdates } = updates;
+      updates = safeUpdates;
+    }
+    Object.assign(run, updates);
     await this.client.put(this.runKey(runId), JSON.stringify(run));
   }
 }
