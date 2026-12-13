@@ -12,7 +12,7 @@ export default defineConfig({
     ],
     unused: {
       level: 'warning',
-      ignore: ['@utoo/pack', 'egg', 'tsx', '@eggjs/core'],
+      ignore: ['@utoo/pack', 'egg', '@oxc-node/core', '@eggjs/core'],
     },
   },
   test: {

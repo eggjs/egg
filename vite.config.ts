@@ -133,23 +133,9 @@ export default defineConfig(async ({ command }) => ({
     env: {
       // disable tegg plugins by default on unittest, make test speed up
       DISABLE_TEGG_PLUGINS: 'true',
-      // Transpile runtime `import()` of .ts files (egg loader resolving
-      // fixtures/plugins/app code, and the workspace `src` exports under
-      // node_modules) with oxc-node — noticeably faster than tsx and it handles
-      // decorators correctly. Requires @oxc-node/core >= 0.1.0, which fixes the
-      // earlier "Cannot read properties of undefined (reading 'mode')" crash.
+      // Load TypeScript fixtures, plugins and workspace sources with decorator support.
       NODE_OPTIONS: '--import=@oxc-node/core/register',
     },
-    // poolOptions: {
-    //   forks: {
-    //     execArgv: [
-    //       // TODO: aop plugin required this flag, otherwise there will be a SyntaxError: Invalid or unexpected token
-    //       '--import=tsx/esm',
-    //       // TODO: TypeScript enum is not supported in strip-only mode
-    //       // '--experimental-transform-types',
-    //     ],
-    //   },
-    // },
     fsModuleCache: true,
   },
 }));

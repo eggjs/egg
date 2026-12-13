@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { StartupManifest } from '@eggjs/core';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ManifestLoader } from '../src/lib/ManifestLoader.ts';
 
@@ -179,6 +179,7 @@ export async function start(options) {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -427,7 +428,11 @@ describe('ManifestLoader', () => {
   });
 
   it('auto-generates a missing manifest and loads the exact generated data', async () => {
+    vi.stubEnv('NODE_OPTIONS', undefined);
     const { appDir, frameworkDir } = await createFrameworkFixture();
+    // The framework imports TypeScript through a .js specifier, as Egg packages do.
+    await fsp.writeFile(path.join(frameworkDir, 'src/types.ts'), 'export enum Stage { Ready }');
+    await fsp.appendFile(path.join(frameworkDir, 'src/index.js'), "import './types.js';\n");
     const manifestPath = path.join(appDir, '.egg/manifest.json');
     const expected = generatedManifest();
 
@@ -444,10 +449,25 @@ describe('ManifestLoader', () => {
     expect(written).toEqual(expected);
     expect(loaded).toEqual(expected);
     expect(loader.store.data).toBe(loaded);
+    const execArgv = JSON.parse(await fsp.readFile(path.join(appDir, 'exec-argv.json'), 'utf-8'));
+    expect(execArgv).toEqual([`--import=${import.meta.resolve('@oxc-node/core/register')}`]);
     await expect(fsp.readFile(path.join(appDir, 'closed.txt'), 'utf-8')).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(fsp.readFile(path.join(appDir, 'framework-entry.txt'), 'utf-8')).resolves.toBe(
       pathToFileURL(path.join(frameworkDir, 'src/index.js')).href,
     );
+  });
+
+  it.each([
+    { execArgv: ['--import', 'vite-plus/register'], nodeOptions: '' },
+    { execArgv: ['--import=@oxc-node/core/register'], nodeOptions: '' },
+    { execArgv: ['--no-warnings'], nodeOptions: `--import "${import.meta.resolve('@oxc-node/core/register')}"` },
+  ])('reuses a TypeScript loader from $execArgv or NODE_OPTIONS=$nodeOptions', async ({ execArgv, nodeOptions }) => {
+    vi.stubEnv('NODE_OPTIONS', nodeOptions);
+    const { appDir, frameworkDir } = await createFrameworkFixture();
+    const loader = new ManifestLoader({ baseDir: appDir, framework: frameworkDir, autoGenerate: true, execArgv });
+    await loader.load();
+    const childArgs = JSON.parse(await fsp.readFile(path.join(appDir, 'exec-argv.json'), 'utf-8'));
+    expect(childArgs).toEqual(execArgv);
   });
 
   it('includes the manifest path when JSON parsing fails', async () => {

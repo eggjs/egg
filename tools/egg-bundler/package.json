@@ -58,10 +58,10 @@
     "@eggjs/core": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
     "@eggjs/typings": "workspace:*",
+    "@oxc-node/core": "catalog:",
     "@utoo/pack": "catalog:",
     "execa": "catalog:",
-    "js-yaml": "catalog:",
-    "tsx": "catalog:"
+    "js-yaml": "catalog:"
   },
   "devDependencies": {
     "@eggjs/controller-plugin": "workspace:*",
