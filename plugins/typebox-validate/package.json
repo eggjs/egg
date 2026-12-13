@@ -60,8 +60,8 @@
     "@eggjs/mock": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "semver": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "verkit": "catalog:"
   },
   "peerDependencies": {
     "egg": "workspace:*"

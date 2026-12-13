@@ -1,7 +1,6 @@
 import type { Ajv2019 as Ajv } from 'ajv/dist/2019.js';
 import { defineConfigFactory, type EggConfigFactory } from 'egg';
-// @ts-expect-error - semver no types
-import { valid } from 'semver';
+import { isValid } from 'verkit';
 
 const config: EggConfigFactory = defineConfigFactory(() => {
   return {
@@ -30,7 +29,7 @@ const config: EggConfigFactory = defineConfigFactory(() => {
         });
         ajv.addFormat('semver', {
           type: 'string',
-          validate: (x) => valid(x) != null,
+          validate: isValid,
         });
       },
     },

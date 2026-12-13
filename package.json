@@ -60,12 +60,12 @@
     "js-yaml": "catalog:",
     "mocha": "catalog:",
     "publint": "catalog:",
-    "semver": "catalog:",
     "smol-toml": "catalog:",
     "typescript": "catalog:compiler-api",
     "unplugin-unused": "catalog:",
     "urllib": "catalog:",
     "utoo": "catalog:",
+    "verkit": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },

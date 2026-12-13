@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import semver from 'semver';
 import { parse } from 'smol-toml';
+import { increment, isPrerelease, tryParse } from 'verkit';
 
 // Dependency fields whose `workspace:` / `catalog:` specifiers must be resolved
 // before publishing with npm.
@@ -221,6 +221,22 @@ export function applyPublishConfigOverrides(manifest) {
   return overridden;
 }
 
+function parsePackageVersion({ name, version }) {
+  // verkit also accepts parsed versions, but package.json must contain a string.
+  const parsed = typeof version === 'string' ? tryParse(version) : null;
+  if (!parsed) throw new Error(`Invalid version for ${name}: ${version}`);
+  return parsed;
+}
+
+// Calculate every version before version.js writes any manifests.
+export function bumpPackageVersions(packages, versionType, prereleaseTag) {
+  return packages.map((pkg) => {
+    const version = increment(parsePackageVersion(pkg), versionType, { identifier: prereleaseTag });
+    if (!version) throw new Error(`Cannot bump version for ${pkg.name}: ${pkg.version}`);
+    return { ...pkg, version };
+  });
+}
+
 // Project the same versions as version.js without changing source manifests.
 // This option is only permitted during packing previews, never real publishing.
 export function projectPublishVersions(packages, versionMap, { dryRun, versionType, prereleaseTag = 'beta' }) {
@@ -230,21 +246,17 @@ export function projectPublishVersions(packages, versionMap, { dryRun, versionTy
     throw new Error(`Invalid version type: ${versionType}`);
   }
   if (!['alpha', 'beta', 'rc'].includes(prereleaseTag)) throw new Error(`Invalid prerelease tag: ${prereleaseTag}`);
+  const projected = bumpPackageVersions(packages, versionType, prereleaseTag);
   const projectedMap = { ...versionMap };
-  const projected = packages.map((pkg) => {
-    const version = semver.inc(pkg.version, versionType, prereleaseTag);
-    if (!version) throw new Error(`Invalid version for ${pkg.name}: ${pkg.version}`);
-    projectedMap[pkg.name] = version;
-    return { ...pkg, version };
-  });
+  for (const pkg of projected) projectedMap[pkg.name] = pkg.version;
   return { packages: projected, versionMap: projectedMap };
 }
 
 export function assertPublishTag(packages, tag) {
   for (const pkg of packages) {
     assertValidNpmPackageName(pkg.name);
-    if (!semver.valid(pkg.version)) throw new Error(`Invalid version for ${pkg.name}: ${pkg.version}`);
-    if (tag === 'latest' && semver.prerelease(pkg.version)) {
+    const version = parsePackageVersion(pkg);
+    if (tag === 'latest' && isPrerelease(version)) {
       throw new Error(`Refusing to publish prerelease ${pkg.name}@${pkg.version} to latest`);
     }
   }
