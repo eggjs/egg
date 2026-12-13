@@ -5,10 +5,9 @@ import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { glob } from 'glob';
-import moment from 'moment';
-import { describe, it, afterEach, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterEach, afterAll, beforeAll, beforeEach, expect, vi } from 'vite-plus/test';
 
-import { getFixtures } from './utils.ts';
+import { daysAgo, getFixtures } from './utils.ts';
 
 describe('rotate_by_day', () => {
   let app: MockApplication;
@@ -23,11 +22,18 @@ describe('rotate_by_day', () => {
     });
     return app.ready();
   });
+  // Daily rotation can run up to two minutes before midnight.
+  const date = '2024-02-29';
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2024-02-29T23:58:00'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   afterAll(() => app.close());
   afterEach(mm.restore);
 
   const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_file.ts');
-  const now = moment().startOf('date');
 
   it('should export app.LogRotator', () => {
     expect(app.LogRotator).toBeDefined();
@@ -61,7 +67,6 @@ describe('rotate_by_day', () => {
     }
 
     const logDir = app.config.logger.dir;
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
     // expect(fs.existsSync(path.join(logDir, `egg-web.log.${date}`))).toBe(true);
     // assert.equal(fs.existsSync(path.join(logDir, 'egg-web.log')), false);
     expect(fs.existsSync(path.join(logDir, `egg-agent.log.${date}`))).toBe(true);
@@ -81,7 +86,7 @@ describe('rotate_by_day', () => {
 
   it.skip('should error when rename to existed file', async () => {
     const file1 = path.join(app.config.logger.dir, 'foo1.log');
-    const file2 = path.join(app.config.logger.dir, `foo1.log.${now.clone().subtract(1, 'days').format('YYYY-MM-DD')}`);
+    const file2 = path.join(app.config.logger.dir, `foo1.log.${date}`);
     fs.writeFileSync(file1, 'foo');
     fs.writeFileSync(file2, 'foo');
     let msg = '';
@@ -108,45 +113,31 @@ describe('rotate_by_day', () => {
     mm(fsPromises, 'unlink', async () => {
       throw new Error('mock unlink error');
     });
-    fs.writeFileSync(
-      path.join(app.config.logger.dir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`),
-      'foo',
-    );
+    const file = path.join(app.config.logger.dir, `foo.log.${daysAgo(33)}`);
+    fs.writeFileSync(file, 'foo');
     await app.runSchedule(schedule);
-    expect(
-      fs.existsSync(
-        path.join(app.config.logger.dir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`),
-      ),
-    ).toBe(true);
+    expect(fs.existsSync(file)).toBe(true);
   });
 
   it('should mock readdir error', async () => {
     mm(fsPromises, 'readdir', async () => {
       throw new Error('mock readdir error');
     });
-    fs.writeFileSync(
-      path.join(app.config.logger.dir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`),
-      'foo',
-    );
+    const file = path.join(app.config.logger.dir, `foo.log.${daysAgo(33)}`);
+    fs.writeFileSync(file, 'foo');
     await app.runSchedule(schedule);
-    expect(
-      fs.existsSync(
-        path.join(app.config.logger.dir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`),
-      ),
-    ).toBe(true);
+    expect(fs.existsSync(file)).toBe(true);
   });
 
   it('should ignore logPath in filesRotateBySize', async () => {
     await app.runSchedule(schedule);
     const logDir = app.config.logger.dir;
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
     expect(fs.existsSync(path.join(logDir, `size.log.${date}`))).toBe(false);
   });
 
   it('should ignore logPath in filesRotateByHour', async () => {
     await app.runSchedule(schedule);
     const logDir = app.config.logger.dir;
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
     expect(fs.existsSync(path.join(logDir, `hour.log.${date}`))).toBe(false);
   });
 

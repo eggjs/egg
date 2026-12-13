@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import type { Application } from 'egg';
 import type { EggScheduleHandler } from 'egg/schedule';
-import moment from 'moment';
 import { exists } from 'utility';
 
 import { walkLoggerFile } from '../../lib/utils.ts';
@@ -47,17 +46,18 @@ async function removeExpiredLogFiles(logDir: string, maxDays: number, logger: Ap
   }
 
   const files = await fs.readdir(logDir);
-  const expiredDate = moment().subtract(maxDays, 'days').startOf('date');
+  const expiredDate = new Date();
+  expiredDate.setDate(expiredDate.getDate() - Math.round(maxDays));
+  expiredDate.setHours(0, 0, 0, 0);
   const names = files.filter((file) => {
     const name = path.extname(file).slice(1);
-    if (!/^\d{4}-\d{2}-\d{2}/.test(name)) {
+    const match = /^\d{4}-\d{2}-(\d{2})/.exec(name);
+    if (!match) {
       return false;
     }
-    const date = moment(name, 'YYYY-MM-DD').startOf('date');
-    if (!date.isValid()) {
-      return false;
-    }
-    return date.isBefore(expiredDate);
+    // Parse local midnight and reject dates that roll over into the next month.
+    const date = new Date(`${match[0]}T00:00:00`);
+    return date < expiredDate && date.getDate() === Number(match[1]);
   });
   if (names.length === 0) {
     return;

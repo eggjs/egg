@@ -1,8 +1,7 @@
 import path from 'node:path';
 import { debuglog } from 'node:util';
 
-import moment from 'moment';
-import { exists } from 'utility';
+import { exists, YYYYMMDD } from 'utility';
 
 import { LogRotator, type RotateFile } from './rotator.ts';
 
@@ -38,7 +37,9 @@ export class HourRotator extends LogRotator {
   _setFile(srcPath: string, files: Map<string, RotateFile>): void {
     if (!files.has(srcPath)) {
       const ext = this.app.config.logrotator.gzip === true ? '.gz' : '';
-      const targetPath = srcPath + moment().subtract(1, 'hours').format(`.YYYY-MM-DD${this.hourDelimiter}HH`) + ext;
+      const date = new Date(Date.now() - 3_600_000);
+      const hour = String(date.getHours()).padStart(2, '0');
+      const targetPath = `${srcPath}.${YYYYMMDD(date)}${this.hourDelimiter}${hour}${ext}`;
       debug('set file %s => %s', srcPath, targetPath);
       files.set(srcPath, { srcPath, targetPath });
     }

@@ -69,7 +69,6 @@
     "access": "public"
   },
   "dependencies": {
-    "moment": "catalog:",
     "utility": "catalog:"
   },
   "devDependencies": {
