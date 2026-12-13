@@ -196,7 +196,7 @@
 "typescript" = "^7.0.2"
 "unplugin-unused" = "^0.5.4"
 "urijs" = "^1.19.11"
-"urllib" = "^4.8.2"
+"urllib" = "^4.9.2"
 "utility" = "^2.5.1"
 "utoo" = "^1"
 "vary" = "^1.1.2"
