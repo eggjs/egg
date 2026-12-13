@@ -51,7 +51,6 @@
   "scripts": {
     "test": "vp test run",
     "build": "vp pack",
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

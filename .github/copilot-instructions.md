@@ -59,7 +59,6 @@ runs tests with `ut run ci`; it does not run `build` before tests.
 ### Build Commands
 
 - `ut run build` - **Build all packages (~14 seconds). NEVER CANCEL. Set timeout to 60+ seconds.**
-- `ut run clean-dist` - Clean all dist directories
 
 ### Testing Commands
 
