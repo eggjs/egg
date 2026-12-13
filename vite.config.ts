@@ -14,6 +14,9 @@ const CI_VITEST_JSON = 'benchmark/ci-test/ci-run/vitest-results.json';
 
 export default defineConfig(async ({ command }) => ({
   pack: command === 'build' ? await workspacePackages() : [],
+  staged: {
+    '*': 'vp check --fix',
+  },
   fmt: {
     printWidth: 120,
     singleQuote: true,
