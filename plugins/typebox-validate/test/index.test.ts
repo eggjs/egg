@@ -102,21 +102,23 @@ describe('test/index.test.ts', () => {
     expect(res.status).toBe(422);
   });
 
-  it('should POST 200 /:id custom format string semver', async () => {
-    let res = await app.httpRequest().post('/someId').send({
+  it.each(['1.0.0', '1.0.0-rc.1+build.42'])('should accept semver %s', async (version) => {
+    const res = await app.httpRequest().post('/someId').send({
       name: 'xiekw2010',
       description: 'desc  ',
       email: 'xiekw2010@gmail.com',
-      version: '1.0.0',
+      version,
     });
     expect(res.status).toBe(200);
     expect(res.body.same).toBe(true);
+  });
 
-    res = await app.httpRequest().post('/someId').send({
+  it.each(['a.b.c', '1.0.0-rc.01'])('should reject invalid semver %s', async (version) => {
+    const res = await app.httpRequest().post('/someId').send({
       name: 'xiekw2010',
       description: 'desc  ',
       email: 'xiekw2010@gmail.com',
-      version: 'a.b.c',
+      version,
     });
     expect(res.status).toBe(422);
   });

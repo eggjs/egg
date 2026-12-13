@@ -71,8 +71,35 @@ await test('projected stable patch accepts old RC manifests without weakening re
     versionType: 'prerelease',
     prereleaseTag: 'rc',
   });
+  assert.equal(prerelease.versionMap.egg, '4.1.2-rc.1');
+  assert.equal(prerelease.versionMap['@eggjs/core'], '6.2.1-rc.0');
   assert.throws(() => assertPublishTag(prerelease.packages, 'latest'), /prerelease/);
   assertPublishTag(prerelease.packages, 'rc');
+});
+
+await test('release previews use the requested tag and reset the counter for a new prerelease series', () => {
+  const packages = [{ name: 'egg', version: '4.1.2-beta.27' }];
+  for (const [versionType, prereleaseTag, expected] of [
+    ['prerelease', 'rc', '4.1.2-rc.0'],
+    ['prepatch', 'alpha', '4.1.3-alpha.0'],
+    ['preminor', 'beta', '4.2.0-beta.0'],
+    ['premajor', 'rc', '5.0.0-rc.0'],
+  ]) {
+    const projected = projectPublishVersions(packages, {}, { dryRun: true, versionType, prereleaseTag });
+    assert.equal(projected.packages[0].version, expected);
+    assert.equal(projected.versionMap.egg, expected);
+  }
+});
+
+await test('release previews and publishing reject invalid or non-string manifest versions', () => {
+  for (const version of [undefined, 123, { major: 4, minor: 1, patch: 2 }, '4.1', '4.1.2-rc.01']) {
+    const packages = [{ name: 'egg', version }];
+    assert.throws(
+      () => projectPublishVersions(packages, {}, { dryRun: true, versionType: 'patch' }),
+      /Invalid version for egg/,
+    );
+    assert.throws(() => assertPublishTag(packages, 'latest'), /Invalid version for egg/);
+  }
 });
 
 await test('package names reject shell metacharacters and validate the current publish set', () => {
@@ -135,7 +162,7 @@ await test('publish preview packs projected manifests and dependencies, restores
   }
 });
 
-await test('version commit message and tag are passed as git argv', () => {
+await test('version command validates all manifests before writing and passes Git arguments separately', () => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'egg-version-'));
   try {
     fs.mkdirSync(path.join(fixture, 'scripts'));
@@ -146,25 +173,28 @@ await test('version commit message and tag are passed as git argv', () => {
       fs.copyFileSync(path.join(root, 'scripts', file), path.join(fixture, 'scripts', file));
     fs.writeFileSync(
       path.join(fixture, 'package.json'),
-      '{"type":"module","version":"4.1.2-rc.0","workspaces":["packages/*"]}',
+      '{"type":"module","version":"4.1.2-rc.0","workspaces":["packages/*","plugins/*"]}',
     );
     fs.writeFileSync(path.join(fixture, '.utoo.toml'), '[catalog]\n');
-    fs.writeFileSync(path.join(fixture, 'packages/egg/package.json'), '{"name":"egg","version":"4.1.2-rc.0"}');
+    const manifestPath = path.join(fixture, 'packages/egg/package.json');
+    fs.writeFileSync(manifestPath, '{"name":"egg","version":"4.1.2-rc.0"}');
     fs.writeFileSync(
       path.join(fixture, 'bin/git'),
       `#!/usr/bin/env node\nimport fs from 'node:fs';\nfs.appendFileSync(process.env.RELEASE_RECORD, JSON.stringify(process.argv.slice(2))+'\\n');\n`,
       { mode: 0o755 },
     );
     const record = path.join(fixture, 'record');
-    const result = spawnSync(process.execPath, ['scripts/version.js', 'patch'], {
-      cwd: fixture,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${path.join(fixture, 'bin')}${path.delimiter}${process.env.PATH}`,
-        RELEASE_RECORD: record,
-      },
-    });
+    const run = () =>
+      spawnSync(process.execPath, ['scripts/version.js', 'patch'], {
+        cwd: fixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${path.join(fixture, 'bin')}${path.delimiter}${process.env.PATH}`,
+          RELEASE_RECORD: record,
+        },
+      });
+    const result = run();
     assert.equal(result.status, 0, result.stderr);
     const calls = fs
       .readFileSync(record, 'utf8')
@@ -177,6 +207,15 @@ await test('version commit message and tag are passed as git argv', () => {
       ['commit', '-m', 'chore(release): patch version bump\n\n- egg@4.1.2'],
       ['tag', 'v4.1.2'],
     ]);
+
+    const manifest = fs.readFileSync(manifestPath, 'utf8');
+    const invalidPath = path.join(fixture, 'plugins/invalid/package.json');
+    fs.mkdirSync(path.dirname(invalidPath), { recursive: true });
+    fs.writeFileSync(invalidPath, '{"name":"invalid","version":123}');
+    const failed = run();
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /Invalid version for invalid/);
+    assert.equal(fs.readFileSync(manifestPath, 'utf8'), manifest);
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
