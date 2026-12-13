@@ -62,7 +62,6 @@
     "publint": "catalog:",
     "semver": "catalog:",
     "smol-toml": "catalog:",
-    "tsx": "catalog:",
     "typescript": "catalog:compiler-api",
     "unplugin-unused": "catalog:",
     "urllib": "catalog:",

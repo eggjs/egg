@@ -49,7 +49,6 @@
     "@eggjs/core-decorator": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
