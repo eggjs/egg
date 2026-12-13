@@ -27,12 +27,16 @@ describe('test/csrf.test.ts', () => {
   afterEach(mm.restore);
 
   it('should throw when session disabled and useSession enabled', async () => {
+    const app = mm.app({ baseDir: getFixtures('apps/csrf-session-disable') });
     try {
-      const app = mm.app({ baseDir: getFixtures('apps/csrf-session-disable') });
       await app.ready();
       throw new Error('should not execute');
     } catch (err: any) {
       expect(err.message).toBe('csrf.useSession enabled, but session plugin is disabled');
+    } finally {
+      // Close the failed app so its agent, loggers and process listeners do
+      // not outlive this file.
+      await app.close();
     }
   });
 
@@ -283,6 +287,7 @@ describe('test/csrf.test.ts', () => {
     const app = mm.app({ baseDir: getFixtures('apps/csrf-ignorejson') });
     await app.ready();
     // will show deprecate message
+    await app.close();
   });
 
   it('should ignore json if ignoreJSON = true', async () => {

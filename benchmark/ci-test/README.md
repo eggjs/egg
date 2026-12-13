@@ -27,7 +27,7 @@ The default output directory is `benchmark/ci-test/<timestamp>`. Use `--output-d
 
 ## Parallelism metrics
 
-Tests run with `isolate: false` (full parallelism; the tegg `TeggScope` per-app isolation keeps concurrent multi-app boots safe). The report reconstructs the concurrency timeline from each file's Vitest interval (`min test start .. max test end`) and reports:
+The root `test` script runs Vitest with `--no-isolate` (file-based projects ignore the root `isolate` option; the tegg `TeggScope` per-app isolation keeps concurrent multi-app boots safe). The report reconstructs the concurrency timeline from each file's Vitest interval (`min test start .. max test end`) and reports:
 
 - **Execution window** — `max(end) - min(start)`, the wall-clock span of test execution.
 - **Busy time** — sum of per-file spans (the area under the concurrency curve).

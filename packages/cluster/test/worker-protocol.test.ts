@@ -4,10 +4,9 @@ import type { Server } from 'node:http';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 
-import { describe, it, vi, type MockInstance } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, it, vi, type MockInstance } from 'vite-plus/test';
 
 import { startAgentWorker } from '../src/worker_protocol/agent.ts';
-import { startAppWorker } from '../src/worker_protocol/app.ts';
 import { WORKER_THREAD_GRACEFUL_EXIT } from '../src/worker_protocol/worker-thread.ts';
 
 vi.mock('node:http', async (importOriginal) => {
@@ -32,6 +31,18 @@ vi.mock('node:http', async (importOriginal) => {
       return server;
     },
   };
+});
+
+// Under `--no-isolate` (the root `test` script), modules that earlier test files
+// evaluated stay cached in this worker. Load app.ts after a reset so it binds the
+// mocked `node:http`, and reset again at the end so later files get the real module.
+let startAppWorker: typeof import('../src/worker_protocol/app.ts').startAppWorker;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ startAppWorker } = await import('../src/worker_protocol/app.ts'));
+});
+afterAll(() => {
+  vi.resetModules();
 });
 
 describe('test/worker-protocol.test.ts', () => {
