@@ -59,7 +59,6 @@
   },
   "scripts": {
     "build": "vp pack",
-    "clean": "rimraf dist",
     "test": "vp test run"
   },
   "dependencies": {
@@ -76,7 +75,6 @@
     "@types/node": "catalog:",
     "coffee": "catalog:",
     "mm": "catalog:",
-    "rimraf": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

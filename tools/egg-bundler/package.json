@@ -51,7 +51,6 @@
   "scripts": {
     "test": "vp test run",
     "build": "vp pack",
-    "clean": "rimraf dist",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
@@ -72,7 +71,6 @@
     "@eggjs/tegg-plugin": "workspace:*",
     "@types/js-yaml": "catalog:",
     "@types/node": "catalog:",
-    "rimraf": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

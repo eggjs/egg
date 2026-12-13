@@ -58,11 +58,10 @@ standalone/    # 1 standalone package - standalone runtime without Egg.js
 
 **Note:** All commands below should be run from the **monorepo root** (`../egg`), not from the tegg directory.
 
-### Build & Clean
+### Build
 
 ```bash
 ut run build               # Build all packages including tegg with vp pack
-ut run clean-dist          # Clean all build artifacts including tegg (removes dist, tsbuildinfo)
 ```
 
 ### Testing

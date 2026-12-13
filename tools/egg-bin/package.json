@@ -90,7 +90,6 @@
     "esbuild": "catalog:",
     "esbuild-register": "catalog:",
     "npminstall": "catalog:",
-    "rimraf": "catalog:",
     "runscript": "catalog:",
     "sdk-base": "catalog:",
     "typescript": "catalog:compiler-api",
