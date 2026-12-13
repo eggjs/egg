@@ -260,11 +260,11 @@ export function staticCache(
     }
 
     ctx.type = file.type;
-    ctx.length = file.zipBuffer ? file.zipBuffer.length : file.length!;
     ctx.set('cache-control', file.cacheControl ?? 'public, max-age=' + file.maxAge);
     if (file.md5) ctx.set('content-md5', file.md5);
 
     if (ctx.method === 'HEAD') {
+      ctx.length = file.zipBuffer ? file.zipBuffer.length : file.length!;
       return;
     }
 
@@ -310,10 +310,10 @@ export function staticCache(
       });
     }
 
+    if (!shouldGzip) ctx.length = file.length!;
+    // Let Koa handle source errors and cleanup. Replacing the stream clears any upstream length.
     ctx.body = stream;
-    // enable gzip will remove content length
     if (shouldGzip) {
-      ctx.remove('content-length');
       ctx.set('content-encoding', 'gzip');
       ctx.body = stream.pipe(zlib.createGzip());
     }
