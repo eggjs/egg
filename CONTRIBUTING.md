@@ -57,6 +57,8 @@ ut install
 
 The workspace includes Vite+. Run `ut run test` before `ut run build` so Vitest only loads source files. The build uses `vp pack` to generate library packages.
 
+The root `pretest` script leaves existing `dist/` directories in place. If tegg tests report `duplicate proto` after a build, follow the [local cleanup instructions](AGENTS.md#local-ci) before retrying.
+
 ### Pull Request Guide
 
 If you are a developer of egg repo and you are willing to contribute, feel free to create a new branch, finish your modification and submit a PR. Egg group will review your work and merge it to master branch.
@@ -86,6 +88,8 @@ No one can garantee how much will be remembered about certain PR after some time
 ### Style Guide
 
 Run `ut run check` to check formatting, lint rules, and types. Use `ut run fmt` to format files. The Vite+ rules are in the root `vite.config.ts`.
+
+The Vite+ pre-commit hook runs `vp staged`. The root `staged` rule applies `vp check --fix` to staged files, so committing can change their contents.
 
 ### Commit Message Format
 
