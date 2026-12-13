@@ -152,7 +152,7 @@
 "methods" = "^1.1.2"
 "mime-types" = "^3.0.2"
 "mm" = "^4.0.2"
-"mocha" = "^11.7.5"
+"mocha" = "^11.8.0"
 "mri" = "^1.2.0"
 "multimatch" = "^7.0.0"
 "mustache" = "^4.2.0"
