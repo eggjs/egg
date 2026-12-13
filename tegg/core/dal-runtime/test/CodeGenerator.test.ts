@@ -5,9 +5,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-import { TableModel } from '@eggjs/dal-decorator';
+import { Column, ColumnType, Index, Table, TableModel, Templates } from '@eggjs/dal-decorator';
 import { describe, it } from 'vite-plus/test';
 
+import { BaseSqlMapGenerator } from '../src/BaseSqlMap.ts';
 import { CodeGenerator } from '../src/CodeGenerator.js';
 import { Foo } from './fixtures/modules/generate_codes/Foo.js';
 import { MultiPrimaryKey } from './fixtures/modules/generate_codes/MultiPrimaryKey.js';
@@ -19,7 +20,7 @@ describe('test/CodeGenerator.test.ts', () => {
     const config = (await import(new URL('../vite.config.ts', import.meta.url).href)).default as any;
     assert.deepEqual(config.pack.copy, [
       {
-        from: 'src/templates',
+        from: 'src/templates/*.njk',
         to: 'dist/templates',
       },
     ]);
@@ -74,6 +75,40 @@ assert.match(code, /class FooDAO extends BaseFooDAO/);
       cwd: repoDir,
       env,
     });
+  });
+
+  it('should preserve DAO method names and SQL map keys for acronyms, ordinals and Unicode', () => {
+    @Table()
+    @Index({ keys: ['OAuth2Token'] })
+    @Index({ keys: ['accountId', 'OAuth2Token'], name: 'idx_1st_party_v2' })
+    @Index({ keys: ['region_ΟΣ'] })
+    class Account {
+      @Column({ type: ColumnType.INT }, { primaryKey: true })
+      accountId: number;
+
+      @Column({ type: ColumnType.VARCHAR, length: 100 })
+      OAuth2Token: string;
+
+      @Column({ type: ColumnType.VARCHAR, length: 20 })
+      region_ΟΣ: string;
+    }
+
+    const table = TableModel.build(Account);
+    const generator = new CodeGenerator({ moduleDir: __dirname, moduleName: 'dal' });
+    const code = generator.genCode(Templates.BASE_DAO, path.join(__dirname, 'BaseAccountDAO.ts'), table);
+    const sqlMap = new BaseSqlMapGenerator(table, console).load();
+
+    for (const name of [
+      'findByAccountId',
+      'findByOAuth2Token',
+      'findOneByOAuth2Token',
+      'findByIdx1stPartyV2',
+      'findOneByIdx1stPartyV2',
+      'findByRegionΟς',
+    ]) {
+      assert(code.includes(`public async ${name}(`), `Missing DAO method ${name}`);
+      assert(sqlMap[name], `Missing SQL map key ${name}`);
+    }
   });
 
   it('BaseDao should work', async () => {

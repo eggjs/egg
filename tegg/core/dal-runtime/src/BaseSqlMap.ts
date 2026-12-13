@@ -1,8 +1,8 @@
 import { TableModel } from '@eggjs/dal-decorator';
 import { ColumnType, IndexType, SqlType, type SqlMap } from '@eggjs/tegg-types';
 import type { Logger, GenerateSqlMap } from '@eggjs/tegg-types';
-import _ from 'lodash';
 
+import { pascalCase, upperFirst } from './naming.ts';
 import { TemplateUtil } from './TemplateUtil.ts';
 
 export class BaseSqlMapGenerator {
@@ -37,7 +37,7 @@ export class BaseSqlMapGenerator {
     if (primary.keys.length === 1) {
       result.push({
         type: SqlType.SELECT,
-        name: `findBy${_.upperFirst(primary.keys[0].propertyName)}`,
+        name: `findBy${upperFirst(primary.keys[0].propertyName)}`,
         sql,
       });
     }
@@ -66,7 +66,7 @@ export class BaseSqlMapGenerator {
         })
         .join(' AND ');
 
-      const tempName = _.upperFirst(_.camelCase(index.keys.length === 1 ? index.keys[0].propertyName : index.name));
+      const tempName = pascalCase(index.keys.length === 1 ? index.keys[0].propertyName : index.name);
       sqlMaps.push({
         name: `findBy${tempName}`,
         type: SqlType.SELECT,

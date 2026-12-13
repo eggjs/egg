@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import snakeCase from 'es-toolkit/compat/snakeCase';
 import pluralize from 'pluralize';
 
 export class NameUtil {
@@ -7,8 +7,7 @@ export class NameUtil {
    * StudentScore -> student_scores
    */
   static getTableName(modelName: string): string {
-    const modelNames = pluralize(modelName);
-    return _.snakeCase(modelNames);
+    return snakeCase(pluralize(modelName));
   }
 
   /**
@@ -16,7 +15,7 @@ export class NameUtil {
    * userName -> user_name
    */
   static getAttributeName(propertyName: string): string {
-    return _.snakeCase(propertyName);
+    return snakeCase(propertyName);
   }
 
   /**

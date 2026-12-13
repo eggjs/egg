@@ -7,9 +7,9 @@ import { ColumnModel, TableModel } from '@eggjs/dal-decorator';
 import { Templates } from '@eggjs/tegg-types';
 import type { CodeGeneratorOptions } from '@eggjs/tegg-types';
 import js_beautify from 'js-beautify';
-import _ from 'lodash';
 import nunjucks, { type Environment } from 'nunjucks';
 
+import { camelCase, pascalCase } from './naming.ts';
 import { SqlGenerator } from './SqlGenerator.ts';
 import { TemplateUtil } from './TemplateUtil.ts';
 
@@ -38,8 +38,8 @@ export class CodeGenerator {
     this.njkEnv = nunjucks.configure(path.join(__dirname, './templates'), {
       autoescape: false,
     });
-    this.njkEnv.addFilter('pascalCase', (name) => _.upperFirst(_.camelCase(name)));
-    this.njkEnv.addFilter('camelCase', (name) => _.camelCase(name));
+    this.njkEnv.addFilter('pascalCase', pascalCase);
+    this.njkEnv.addFilter('camelCase', camelCase);
     this.njkEnv.addFilter('dbTypeToTSType', TemplateUtil.dbTypeToTsType);
   }
 

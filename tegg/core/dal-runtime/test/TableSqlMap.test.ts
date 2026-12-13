@@ -1,13 +1,25 @@
 import assert from 'node:assert';
 
-import { TableModel } from '@eggjs/dal-decorator';
+import { Column, ColumnType, Table, TableModel } from '@eggjs/dal-decorator';
 import { describe, it } from 'vite-plus/test';
 
+import { BaseSqlMapGenerator } from '../src/BaseSqlMap.ts';
 import { SqlMapLoader } from '../src/SqlMapLoader.ts';
 import { BaseFooDAO } from './fixtures/modules/dal/dal/dao/base/BaseFooDAO.js';
 import { Foo } from './fixtures/modules/dal/Foo.js';
 
 describe('test/TableSqlMap.test.ts', () => {
+  it('should preserve the case after the first letter of a primary key', () => {
+    @Table()
+    class Customer {
+      @Column({ type: ColumnType.INT }, { primaryKey: true })
+      customerID: number;
+    }
+
+    const generator = new BaseSqlMapGenerator(TableModel.build(Customer), console);
+    assert(generator.load().findByCustomerID);
+  });
+
   it('custom sql should work', () => {
     // const generator = new SqlGenerator();
     const fooModel = TableModel.build(Foo);

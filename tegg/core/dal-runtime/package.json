@@ -44,20 +44,22 @@
     "@eggjs/tegg-loader": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
     "js-beautify": "catalog:",
-    "lodash": "catalog:",
     "nunjucks": "catalog:",
     "sdk-base": "catalog:",
     "sqlstring": "catalog:"
   },
   "devDependencies": {
     "@types/js-beautify": "catalog:",
-    "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@types/nunjucks": "catalog:",
     "@types/sqlstring": "catalog:",
+    "es-toolkit": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
     "node": ">=22.18.0"
+  },
+  "inlinedDependencies": {
+    "es-toolkit": "1.54.0"
   }
 }

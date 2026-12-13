@@ -38,16 +38,18 @@
   "dependencies": {
     "@eggjs/core-decorator": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
-    "lodash": "catalog:",
     "pluralize": "catalog:"
   },
   "devDependencies": {
-    "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@types/pluralize": "catalog:",
+    "es-toolkit": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
     "node": ">=22.18.0"
+  },
+  "inlinedDependencies": {
+    "es-toolkit": "1.54.0"
   }
 }
