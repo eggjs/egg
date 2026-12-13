@@ -32,7 +32,7 @@
     "example:dev:typescript": "ut run dev --workspace helloworld-typescript",
     "example:dev:tegg": "ut run dev --workspace helloworld-tegg",
     "example:test:all": "ut run test --workspace 'helloworld-*' --if-present",
-    "prepare": "husky",
+    "prepare": "vp config --no-agent",
     "version:patch": "node scripts/version.js patch",
     "version:minor": "node scripts/version.js minor",
     "version:major": "node scripts/version.js major",
@@ -57,9 +57,7 @@
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "c8": "catalog:",
-    "husky": "catalog:",
     "js-yaml": "catalog:",
-    "lint-staged": "catalog:",
     "mocha": "catalog:",
     "publint": "catalog:",
     "semver": "catalog:",
@@ -71,9 +69,6 @@
     "utoo": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
-  },
-  "lint-staged": {
-    "*": "vp check --fix"
   },
   "engines": {
     "node": ">=22.18.0"

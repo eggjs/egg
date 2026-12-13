@@ -11,7 +11,7 @@ run
 .DS_Store
 .tmp
 .egg
-.husky/_
+.vite-hooks/_
 
 # CI test benchmark run outputs (keep benchmark/ci-test/README.md)
 benchmark/ci-test/*/
