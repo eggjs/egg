@@ -2,8 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { debuglog } from 'node:util';
 
-import moment from 'moment';
-import { exists } from 'utility';
+import { exists, YYYYMMDD } from 'utility';
 
 import { LogRotator, type RotateFile, type RotatorOptions } from './rotator.ts';
 import { walkLoggerFile } from './utils.ts';
@@ -84,8 +83,9 @@ export class DayRotator extends LogRotator {
 
     if (!files.has(srcPath)) {
       const ext = this.app.config.logrotator.gzip === true ? '.gz' : '';
-      // allow 2 minutes deviation
-      const targetPath = srcPath + moment().subtract(23, 'hours').subtract(58, 'minutes').format('.YYYY-MM-DD') + ext;
+      // Allow rotation to start up to two minutes before midnight.
+      const date = new Date(Date.now() - (24 * 60 - 2) * 60_000);
+      const targetPath = `${srcPath}.${YYYYMMDD(date)}${ext}`;
       debug('set file %s => %s', srcPath, targetPath);
       files.set(srcPath, { srcPath, targetPath });
     }
