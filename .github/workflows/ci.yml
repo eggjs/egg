@@ -82,7 +82,7 @@ jobs:
 
           - name: Restore utoo package store
             id: package-store
-            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/utoo-store
               key: pkgstore-${{ runner.os }}-${{ steps.cache-key.outputs.hash }}
@@ -97,7 +97,7 @@ jobs:
       # This job is the sole Linux package-store writer, including docs-only PRs.
       - name: Save utoo package store
         if: ${{ steps.package-store.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/utoo-store
           key: ${{ steps.package-store.outputs.cache-primary-key }}
@@ -255,7 +255,7 @@ jobs:
 
           - name: Restore utoo package store
             id: package-store
-            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/utoo-store
               key: pkgstore-${{ runner.os }}-${{ steps.cache-key.outputs.hash }}
@@ -264,7 +264,7 @@ jobs:
 
       - name: Restore Node compile cache
         id: compile-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/node-compile-cache
           key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
@@ -333,13 +333,13 @@ jobs:
       - parallel:
           - name: Save utoo package store
             if: ${{ matrix.os != 'ubuntu-latest' && matrix.node == '24' && matrix.shardIndex == 1 && steps.package-store.outputs.cache-hit != 'true' }}
-            uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/utoo-store
               key: ${{ steps.package-store.outputs.cache-primary-key }}
           - name: Save Node compile cache
             if: ${{ matrix.shardIndex == 1 && steps.compile-cache.outputs.cache-hit != 'true' }}
-            uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/node-compile-cache
               key: ${{ steps.compile-cache.outputs.cache-primary-key }}
@@ -440,7 +440,7 @@ jobs:
 
           - name: Restore utoo package store
             id: package-store
-            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/utoo-store
               key: pkgstore-${{ runner.os }}-${{ steps.cache-key.outputs.hash }}
@@ -449,7 +449,7 @@ jobs:
 
       - name: Restore Node compile cache
         id: compile-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/node-compile-cache
           key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
@@ -545,7 +545,7 @@ jobs:
 
           - name: Restore utoo package store
             id: package-store
-            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
             with:
               path: ${{ runner.temp }}/utoo-store
               key: pkgstore-${{ runner.os }}-${{ steps.cache-key.outputs.hash }}
@@ -554,7 +554,7 @@ jobs:
 
       - name: Restore Node compile cache
         id: compile-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/node-compile-cache
           key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
