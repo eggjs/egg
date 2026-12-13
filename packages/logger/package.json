@@ -59,7 +59,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "clean": "rimraf dist",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "test": "vp test run"
   },
   "dependencies": {
@@ -76,7 +76,6 @@
     "@types/node": "catalog:",
     "coffee": "catalog:",
     "mm": "catalog:",
-    "rimraf": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
