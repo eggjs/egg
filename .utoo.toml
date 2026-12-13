@@ -203,7 +203,7 @@
 "verkit" = "^0.5.0"
 "vite-plus" = "1.10.0"
 "vitepress" = "2.0.0-alpha.21"
-"vitepress-plugin-llms" = "^1.10.0"
+"vitepress-plugin-llms" = "^1.15.0"
 "vitest" = "5.1.2"
 "xss" = "^1.0.17"
 "ylru" = "^2.0.0"
