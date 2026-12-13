@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { request } from '@eggjs/supertest';
 import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
@@ -5,6 +7,11 @@ import { createApp, getFilepath, type Application } from '../helper.js';
 
 describe('test/loader/context_loader.test.ts', () => {
   let app: Application;
+
+  function createContext() {
+    return Object.assign(Object.create(app.context), { app });
+  }
+
   beforeAll(() => {
     app = createApp('context-loader');
     return app.loader.loadAll();
@@ -71,5 +78,35 @@ describe('test/loader/context_loader.test.ts', () => {
 
   it('should load file with service', () => {
     return request(app.callback()).get('/BaseContextClass/service').expect('user:post').expect(200);
+  });
+
+  it('shares service getters but keeps instances and their contexts separate', () => {
+    const first = createContext();
+    const second = createContext();
+    const user = Object.getOwnPropertyDescriptor(first.service, 'user');
+    assert.ok(user);
+    assert.deepEqual(user, Object.getOwnPropertyDescriptor(second.service, 'user'));
+    assert.equal(user.enumerable, false);
+    assert.equal(user.configurable, false);
+    assert.equal(first.service._cache.size, 0);
+
+    const firstUser = first.service.user;
+    assert.equal(first.service.user, firstUser);
+    assert.notEqual(firstUser, second.service.user);
+    assert.equal(firstUser.ctx, first);
+    assert.equal(second.service.user.ctx, second);
+  });
+
+  it('uses a replacement service only in new loaders', () => {
+    const original = app.serviceClasses.user;
+    const first = createContext().service;
+    try {
+      app.serviceClasses.user = app.serviceClasses.post;
+      const second = createContext().service;
+      assert.ok(first.user instanceof original);
+      assert.ok(second.user instanceof app.serviceClasses.post);
+    } finally {
+      app.serviceClasses.user = original;
+    }
   });
 });

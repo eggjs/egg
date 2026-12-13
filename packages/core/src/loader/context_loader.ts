@@ -7,6 +7,28 @@ import { FileLoader, EXPORTS, type FileLoaderOptions } from './file_loader.ts';
 
 const CLASS_LOADER = Symbol('classLoader');
 
+interface LoaderDescriptor {
+  source: unknown;
+  get(this: ClassLoader): any;
+}
+
+// Each directory owns its getter definitions. Only the loader instance holds request state.
+const directoryDescriptors = new WeakMap<object, Map<string, LoaderDescriptor>>();
+
+function createDescriptor(property: string, source: unknown): LoaderDescriptor {
+  return {
+    source,
+    get(this: ClassLoader) {
+      let instance = this._cache.get(property);
+      if (!instance) {
+        instance = getInstance(source, this._ctx);
+        this._cache.set(property, instance);
+      }
+      return instance;
+    },
+  };
+}
+
 export interface ClassLoaderOptions {
   ctx: Context;
   properties: any;
@@ -21,22 +43,21 @@ export class ClassLoader {
     const properties = options.properties;
     this._ctx = options.ctx;
 
-    for (const property in properties) {
-      this.#defineProperty(property, properties[property]);
+    let descriptors = directoryDescriptors.get(properties);
+    if (!descriptors) {
+      descriptors = new Map();
+      if (!isPrimitive(properties)) directoryDescriptors.set(properties, descriptors);
     }
-  }
 
-  #defineProperty(property: string, values: any): void {
-    Object.defineProperty(this, property, {
-      get() {
-        let instance: any = this._cache.get(property);
-        if (!instance) {
-          instance = getInstance(values, this._ctx);
-          this._cache.set(property, instance);
-        }
-        return instance;
-      },
-    });
+    for (const property in properties) {
+      const source = properties[property];
+      let descriptor = descriptors.get(property);
+      if (!descriptor || !Object.is(descriptor.source, source)) {
+        descriptor = createDescriptor(property, source);
+        descriptors.set(property, descriptor);
+      }
+      Object.defineProperty(this, property, descriptor);
+    }
   }
 }
 
