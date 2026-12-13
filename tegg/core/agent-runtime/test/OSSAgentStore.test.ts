@@ -277,18 +277,18 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.deepStrictEqual(fetched.usage, { promptTokens: 10, completionTokens: 5, totalTokens: 15 });
     });
 
-    it('should not allow overwriting id or object via updateRun', async () => {
-      const run = await store.createRun([{ role: 'user', content: 'Hello' }]);
-      await store.updateRun(run.id, {
-        id: 'run_hacked',
-        object: 'thread' as never,
-        status: 'completed',
-      });
-      const fetched = await store.getRun(run.id);
-      assert.equal(fetched.id, run.id);
-      assert.equal(fetched.object, 'thread.run');
-      assert.equal(fetched.status, 'completed');
-    });
+    it.each([{ id: 'run_hacked' }, { object: 'thread' as never }, { id: 'run_hacked', object: 'thread' as never }])(
+      'should ignore protected fields in frozen run updates %j',
+      async (fields) => {
+        const run = await store.createRun([{ role: 'user', content: 'Hello' }]);
+        const updates = Object.freeze({ ...fields, status: 'completed' });
+        await store.updateRun(run.id, updates);
+        const fetched = await store.getRun(run.id);
+        assert.equal(fetched.id, run.id);
+        assert.equal(fetched.object, 'thread.run');
+        assert.equal(fetched.status, 'completed');
+      },
+    );
   });
 
   describe('recent run id', () => {
