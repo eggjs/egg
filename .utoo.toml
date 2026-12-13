@@ -194,7 +194,7 @@
 "type-is" = "^2.0.0"
 "typebox" = "^1.0.65"
 "typescript" = "^7.0.2"
-"unplugin-unused" = "^0.5.4"
+"unplugin-unused" = "^0.6.0"
 "urijs" = "^1.19.11"
 "urllib" = "^4.9.2"
 "utility" = "^2.5.1"
