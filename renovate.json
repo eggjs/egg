@@ -12,12 +12,6 @@
       "matchDepTypes": ["path-to-regexp1"],
       "matchPackageNames": ["path-to-regexp"],
       "allowedVersions": "1.x"
-    },
-    {
-      "matchFileNames": [".utoo.toml"],
-      "matchDepTypes": ["compiler-api"],
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "5.x"
     }
   ],
   "customManagers": [
