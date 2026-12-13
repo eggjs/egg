@@ -193,7 +193,7 @@
 "stack-trace" = "^0.0.10"
 "statuses" = "^2.0.2"
 "stream-wormhole" = "^2.0.1"
-"superagent" = "^10.0.0"
+"superagent" = "^10.4.2"
 "terminal-link" = "^5.0.0"
 "tsconfig-paths" = "^4.2.0"
 "tsx" = "4.23.15"
