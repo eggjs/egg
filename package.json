@@ -72,7 +72,7 @@
     "node": ">=22.18.0"
   },
   "optionalDependencies": {
-    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.0.28"
+    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.1.14"
   },
   "workspaces": [
     "packages/*",
