@@ -191,7 +191,7 @@
 "terminal-link" = "^5.0.0"
 "tsconfig-paths" = "^4.2.0"
 "type-fest" = "^5.10.0"
-"type-is" = "^2.0.0"
+"type-is" = "^2.1.0"
 "typebox" = "^1.4.9"
 "typescript" = "^7.0.2"
 "unplugin-unused" = "^0.6.0"
