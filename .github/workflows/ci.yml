@@ -152,7 +152,7 @@ jobs:
       - name: Start Redis (MacOS or Linux)
         background: true
         if: ${{ matrix.os == 'macos-latest' || matrix.os == 'ubuntu-latest' }}
-        uses: shogo82148/actions-setup-redis@cff708d63a30aebc0bfaa7276fb709d173f36cb6 # v1.45.0
+        uses: shogo82148/actions-setup-redis@6271850858c90683f669ba2e66eb4bd2100c5d99 # v1.66.0
         with:
           redis-version: '7'
           auto-start: 'true'
