@@ -378,7 +378,7 @@ jobs:
       - name: Merge coverage
         run: node_modules/.bin/vp test --merge-reports=benchmark/ci-test/blobs --coverage
       - name: Code Coverage
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
           fail_ci_if_error: true
@@ -481,7 +481,7 @@ jobs:
 
       - name: Code Coverage
         if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
 
@@ -593,7 +593,7 @@ jobs:
 
       - name: Code Coverage
         if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
 
