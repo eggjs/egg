@@ -39,7 +39,7 @@
     "@eggjs/bin": "beta",
     "@eggjs/mock": "beta",
     "@eggjs/tsconfig": "beta",
-    "@oxc-node/core": "^0.1.0",
+    "@oxc-node/core": "^1.0.0",
     "@types/node": "24",
     "@vitest/coverage-v8": "^5.0.1",
     "cross-env": "10",
