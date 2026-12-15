@@ -141,7 +141,7 @@
 "mri" = "^1.2.0"
 "multimatch" = "^7.0.0"
 "mustache" = "^4.2.0"
-"mysql2" = "^3.26.6"
+"mysql2" = "^3.26.7"
 "nanoid" = "^5.1.16"
 "node-homedir" = "^2.0.0"
 "npminstall" = "^7.12.0"
