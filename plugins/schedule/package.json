@@ -75,7 +75,6 @@
     "utility": "catalog:"
   },
   "devDependencies": {
-    "@eggjs/bin": "workspace:*",
     "@eggjs/mock": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
     "@types/safe-timers": "catalog:",

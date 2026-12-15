@@ -123,14 +123,12 @@
     "@types/escape-html": "catalog:",
     "@types/extend": "catalog:",
     "@types/koa-compose": "catalog:",
-    "@types/mocha": "catalog:",
     "@types/node": "catalog:",
     "@types/type-is": "catalog:",
     "beautify-benchmark": "catalog:",
     "benchmark": "catalog:",
     "egg": "workspace:*",
     "egg-view-nunjucks": "catalog:",
-    "spy": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

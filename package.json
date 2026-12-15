@@ -55,7 +55,6 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
-    "c8": "catalog:",
     "js-yaml": "catalog:",
     "mocha": "catalog:",
     "publint": "catalog:",

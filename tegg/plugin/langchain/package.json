@@ -82,8 +82,6 @@
     "@eggjs/controller-plugin": "workspace:*",
     "@eggjs/mcp-client-plugin": "workspace:*",
     "@eggjs/mock": "workspace:*",
-    "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/router": "workspace:*",
     "@eggjs/tegg-config": "workspace:*",
     "@eggjs/tegg-plugin": "workspace:*",
     "@eggjs/tracer": "workspace:*",
