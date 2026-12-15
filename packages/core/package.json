@@ -56,7 +56,6 @@
     "@eggjs/supertest": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
     "@types/js-yaml": "catalog:",
-    "await-event": "catalog:",
     "coffee": "catalog:",
     "gals": "catalog:",
     "js-yaml": "catalog:",

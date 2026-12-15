@@ -28,7 +28,7 @@ export default defineConfig({
     unused: {
       level: 'error',
       // @vitest/coverage-v8 is loaded by vitest at runtime as a coverage provider, not directly imported
-      ignore: ['utility', '@vitest/coverage-v8'],
+      ignore: ['@vitest/coverage-v8'],
     },
     copy: [
       {

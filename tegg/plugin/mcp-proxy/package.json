@@ -61,15 +61,12 @@
     "sdk-base": "catalog:"
   },
   "devDependencies": {
-    "@eggjs/aop-runtime": "workspace:*",
-    "@eggjs/metadata": "workspace:*",
     "@eggjs/mock": "workspace:*",
     "@eggjs/tegg": "workspace:*",
     "@eggjs/tegg-config": "workspace:*",
     "@eggjs/tegg-plugin": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "eventsource": "^3.0.5",
     "typescript": "catalog:"
   },
   "peerDependencies": {

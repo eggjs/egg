@@ -69,8 +69,6 @@
     "utility": "catalog:"
   },
   "devDependencies": {
-    "@eggjs/koa": "workspace:*",
-    "@eggjs/supertest": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "coffee": "catalog:",

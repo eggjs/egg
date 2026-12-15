@@ -194,9 +194,7 @@
     "formstream": "catalog:",
     "koa-static": "catalog:",
     "mm": "catalog:",
-    "runscript": "catalog:",
     "sdk-base": "catalog:",
-    "spy": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
