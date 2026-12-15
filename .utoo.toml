@@ -7,7 +7,7 @@
 "@eggjs/rds" = "^1.5.0"
 "@fengmk2/ps-tree" = "^2.0.2"
 "@koa/cors" = "^5.0.0"
-"@oclif/core" = "^5.1.17"
+"@oclif/core" = "^5.1.18"
 "@oxc-node/core" = "^1.0.4"
 "@types/accepts" = "^1.3.7"
 "@types/body-parser" = "^2.2.0"
