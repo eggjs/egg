@@ -212,7 +212,7 @@ export class AgentRuntime {
     try {
       const notStarted = await this.startRun(run.id, rb);
       if (notStarted) {
-        return RunBuilder.fromRecord(notStarted).snapshot();
+        return RunBuilder.create(notStarted, threadId).snapshot();
       }
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
@@ -689,14 +689,15 @@ export class AgentRuntime {
 
   /**
    * Serialize read-check-write sequences on one run's status within this
-   * process. `AgentStore.updateRun` is an unconditional read-merge-write, so
+   * AgentRuntime instance. `AgentStore.updateRun` is an unconditional read-merge-write, so
    * the run task and cancelRun (with its commit watchdog) would otherwise act
    * on a stale read and overwrite each other's verdict. Each `fn` re-reads the
    * run and decides from the stored status.
    *
    * Never wait for the executor, the commit or a task's promise inside `fn`:
    * cancelRun waits for the task, and the task needs this lock to finish.
-   * Writers in other processes are not serialized.
+   * Writers that go through another AgentRuntime instance are not serialized,
+   * even when they share the store and run in this process.
    */
   private async runExclusiveStatusWrite<T>(runId: string, fn: () => Promise<T>): Promise<T> {
     const previous = this.runStatusWriteTails.get(runId) ?? Promise.resolve();

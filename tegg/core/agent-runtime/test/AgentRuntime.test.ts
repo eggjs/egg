@@ -1211,15 +1211,23 @@ describe('test/AgentRuntime.test.ts', () => {
       );
     }
 
-    function assertCancelOutcome(outcome: unknown, persisted: RunRecord): void {
-      if (outcome instanceof Error) {
-        assert(
-          outcome instanceof AgentTimeoutError || outcome instanceof AgentConflictError,
-          `unexpected cancelRun error: ${String(outcome)}`,
-        );
-        return;
+    function assertCancelReturned(outcome: unknown, status: RunStatus): void {
+      assert(!(outcome instanceof Error), `cancelRun threw: ${String(outcome)}`);
+      assert.equal((outcome as { status: RunStatus }).status, status);
+    }
+
+    // Fails with `message` when `checkpoint` is not reached in time, so a test
+    // cannot pass without reaching the ordering it names.
+    async function reach(checkpoint: Promise<void>, message: string): Promise<void> {
+      let timer: NodeJS.Timeout | undefined;
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = globalThis.setTimeout(() => reject(new Error(message)), 2000);
+      });
+      try {
+        await Promise.race([checkpoint, timeout]);
+      } finally {
+        clearTimeout(timer);
       }
-      assert.equal((outcome as { status: RunStatus }).status, persisted.status);
     }
 
     async function rebuild(client: MapStorageClient, options?: { cancelCommitTimeoutMs?: number }): Promise<void> {
@@ -1240,26 +1248,33 @@ describe('test/AgentRuntime.test.ts', () => {
       });
     }
 
-    // Holds cancelRun's first getRun until the run reaches `status` (or 300ms
-    // pass), then hands cancelRun the record it read before that.
+    // Holds cancelRun's first getRun until the run task has stored `status`,
+    // then hands cancelRun the record it read before that. cancelRun rejects
+    // if the run never stores `status`.
     function holdFirstGetRun(status: RunStatus, onHold: () => void): () => void {
       const origGetRun = store.getRun.bind(store);
+      const origUpdateRun = store.updateRun.bind(store);
+      let stored!: () => void;
+      const statusStored = new Promise<void>((resolve) => {
+        stored = resolve;
+      });
+      store.updateRun = async (runId: string, updates: Partial<RunRecord>) => {
+        await origUpdateRun(runId, updates);
+        if (updates.status === status) stored();
+      };
       let held = false;
       store.getRun = async (runId: string) => {
         const run = await origGetRun(runId);
         if (!held) {
           held = true;
           onHold();
-          const start = Date.now();
-          while (Date.now() - start < 300) {
-            if ((await origGetRun(runId)).status === status) break;
-            await setTimeout(5);
-          }
+          await reach(statusStored, `the run never stored ${status}`);
         }
         return run;
       };
       return () => {
         store.getRun = origGetRun;
+        store.updateRun = origUpdateRun;
       };
     }
 
@@ -1285,7 +1300,8 @@ describe('test/AgentRuntime.test.ts', () => {
       const persisted = await store.getRun(result.id);
       assertTerminalStatusIsFinal(history);
       assertSingleVerdict(persisted);
-      assertCancelOutcome(outcome, persisted);
+      assert.equal(persisted.status, RunStatus.Completed);
+      assertCancelReturned(outcome, RunStatus.Completed);
     });
 
     it('should not turn a run that fails during cancelRun into cancelled', async () => {
@@ -1314,7 +1330,8 @@ describe('test/AgentRuntime.test.ts', () => {
       const persisted = await store.getRun(result.id);
       assertTerminalStatusIsFinal(history);
       assertSingleVerdict(persisted);
-      assertCancelOutcome(outcome, persisted);
+      assert.equal(persisted.status, RunStatus.Failed);
+      assertCancelReturned(outcome, RunStatus.Failed);
     });
 
     it('should not overwrite the commit watchdog Failed with Completed while the run is completing', async () => {
@@ -1349,16 +1366,19 @@ describe('test/AgentRuntime.test.ts', () => {
       const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
       await waitForRunStatus(store, result.id, RunStatus.InProgress);
       resolveGate();
-      await Promise.race([completingSeen, setTimeout(300)]);
+      await reach(completingSeen, 'the run never issued its completed write');
 
       const outcome = await settle(runtime.cancelRun(result.id));
       await runtime.waitForPendingTasks();
       store.updateRun = origUpdateRun;
 
+      // cancelRun waits for the completion step to release the status lock,
+      // then finds the run completed, so the watchdog never runs.
       const persisted = await store.getRun(result.id);
       assertTerminalStatusIsFinal(history);
       assertSingleVerdict(persisted);
-      assertCancelOutcome(outcome, persisted);
+      assert.equal(persisted.status, RunStatus.Completed);
+      assertCancelReturned(outcome, RunStatus.Completed);
     });
 
     it('should not let a late in_progress write overwrite the commit watchdog Failed', async () => {
@@ -1395,7 +1415,9 @@ describe('test/AgentRuntime.test.ts', () => {
       const persisted = await store.getRun(result.id);
       assertTerminalStatusIsFinal(history);
       assertSingleVerdict(persisted);
-      assertCancelOutcome(outcome, persisted);
+      assert(outcome instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${String(outcome)}`);
+      assert.equal(persisted.status, RunStatus.Failed);
+      assert(persisted.failedAt != null, 'the watchdog must record failedAt');
     });
 
     // Another worker writes `updates` to the run right before the run task
@@ -1452,12 +1474,25 @@ describe('test/AgentRuntime.test.ts', () => {
       const client = new MapStorageClient();
       const history = recordRunStatusWrites(client);
       const state = await writeBeforeStart(client, { status: RunStatus.Failed, failedAt: 1 });
+      // A store may leave out the optional RunRecord.threadId.
+      const getRunWithThreadId = store.getRun.bind(store);
+      store.getRun = async (runId: string) => {
+        const run = { ...(await getRunWithThreadId(runId)) };
+        delete run.threadId;
+        return run;
+      };
 
-      const snapshot = await runtime.syncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      const thread = await runtime.createThread();
+
+      const snapshot = await runtime.syncRun({
+        threadId: thread.id,
+        input: { messages: [{ role: 'user', content: 'Hi' }] },
+      });
       state.restore();
 
       assert.equal(state.executed(), false, 'executor must not start');
       assert.equal(snapshot.status, RunStatus.Failed);
+      assert.equal(snapshot.threadId, thread.id);
       const persisted = await store.getRun(snapshot.id);
       assert.equal(persisted.status, RunStatus.Failed);
       assertTerminalStatusIsFinal(history);
