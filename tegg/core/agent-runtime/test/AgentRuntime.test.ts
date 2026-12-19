@@ -1165,6 +1165,327 @@ describe('test/AgentRuntime.test.ts', () => {
     });
   });
 
+  describe('run status races between the run task and cancelRun', () => {
+    const TERMINAL = new Set<RunStatus>([
+      RunStatus.Completed,
+      RunStatus.Failed,
+      RunStatus.Cancelled,
+      RunStatus.Expired,
+    ]);
+
+    // Records every status the store persists for a run, as [previous, next].
+    // MapStorageClient.put stores synchronously when no delay rule matches, so
+    // the shadow map stays in step with the stored record.
+    function recordRunStatusWrites(client: MapStorageClient): Array<[RunStatus | undefined, RunStatus]> {
+      const history: Array<[RunStatus | undefined, RunStatus]> = [];
+      const shadow = new Map<string, RunStatus>();
+      const origPut = client.put.bind(client);
+      client.put = async (key: string, value: string) => {
+        if (/runs\/[^/]+\.json$/.test(key)) {
+          const next = (JSON.parse(value) as RunRecord).status;
+          history.push([shadow.get(key), next]);
+          shadow.set(key, next);
+        }
+        return origPut(key, value);
+      };
+      return history;
+    }
+
+    function assertTerminalStatusIsFinal(history: Array<[RunStatus | undefined, RunStatus]>): void {
+      for (const [previous, next] of history) {
+        if (previous && TERMINAL.has(previous)) {
+          assert.equal(next, previous, `run left terminal status ${previous} for ${next}: ${JSON.stringify(history)}`);
+        }
+      }
+    }
+
+    function assertSingleVerdict(run: RunRecord): void {
+      const verdicts = [run.completedAt, run.failedAt, run.cancelledAt].filter((t) => t != null);
+      assert(verdicts.length <= 1, `run carries more than one verdict: ${JSON.stringify(run)}`);
+    }
+
+    async function settle(promise: Promise<unknown>): Promise<unknown> {
+      return promise.then(
+        (value) => value,
+        (err: unknown) => err,
+      );
+    }
+
+    function assertCancelOutcome(outcome: unknown, persisted: RunRecord): void {
+      if (outcome instanceof Error) {
+        assert(
+          outcome instanceof AgentTimeoutError || outcome instanceof AgentConflictError,
+          `unexpected cancelRun error: ${String(outcome)}`,
+        );
+        return;
+      }
+      assert.equal((outcome as { status: RunStatus }).status, persisted.status);
+    }
+
+    async function rebuild(client: MapStorageClient, options?: { cancelCommitTimeoutMs?: number }): Promise<void> {
+      await runtime.destroy();
+      store = new OSSAgentStore({ client });
+      runtime = new AgentRuntime({
+        executor,
+        store,
+        logger: {
+          info() {
+            /* noop */
+          },
+          error() {
+            /* noop */
+          },
+        } as unknown as AgentRuntimeOptions['logger'],
+        cancelCommitTimeoutMs: options?.cancelCommitTimeoutMs,
+      });
+    }
+
+    // Holds cancelRun's first getRun until the run reaches `status` (or 300ms
+    // pass), then hands cancelRun the record it read before that.
+    function holdFirstGetRun(status: RunStatus, onHold: () => void): () => void {
+      const origGetRun = store.getRun.bind(store);
+      let held = false;
+      store.getRun = async (runId: string) => {
+        const run = await origGetRun(runId);
+        if (!held) {
+          held = true;
+          onHold();
+          const start = Date.now();
+          while (Date.now() - start < 300) {
+            if ((await origGetRun(runId)).status === status) break;
+            await setTimeout(5);
+          }
+        }
+        return run;
+      };
+      return () => {
+        store.getRun = origGetRun;
+      };
+    }
+
+    it('should not turn a run that completes during cancelRun into cancelled', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const resolveRef: { resolve?: () => void } = {};
+      executor.execRun = createBlockingExecRun(resolveRef, [
+        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'done' }] } },
+        { type: 'result', subtype: 'success', usage: { input_tokens: 1, output_tokens: 1 } } as SDKResultMessage,
+      ]);
+      await rebuild(client);
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await waitForRunStatus(store, result.id, RunStatus.InProgress);
+
+      // cancelRun reads in_progress, then the run completes before cancelRun writes.
+      const restore = holdFirstGetRun(RunStatus.Completed, () => resolveRef.resolve!());
+      const outcome = await settle(runtime.cancelRun(result.id));
+      restore();
+      await runtime.waitForPendingTasks();
+
+      const persisted = await store.getRun(result.id);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+      assertCancelOutcome(outcome, persisted);
+    });
+
+    it('should not turn a run that fails during cancelRun into cancelled', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const resolveRef: { resolve?: () => void } = {};
+      executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
+        await new Promise<void>((resolve, reject) => {
+          resolveRef.resolve = resolve;
+          signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+        });
+        yield* [];
+        throw new Error('upstream stream terminated');
+      };
+      await rebuild(client);
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await waitForRunStatus(store, result.id, RunStatus.InProgress);
+
+      // cancelRun reads in_progress, then the run fails before cancelRun writes.
+      const restore = holdFirstGetRun(RunStatus.Failed, () => resolveRef.resolve!());
+      const outcome = await settle(runtime.cancelRun(result.id));
+      restore();
+      await runtime.waitForPendingTasks();
+
+      const persisted = await store.getRun(result.id);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+      assertCancelOutcome(outcome, persisted);
+    });
+
+    it('should not overwrite the commit watchdog Failed with Completed while the run is completing', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      let resolveGate!: () => void;
+      const gate = new Promise<void>((r) => {
+        resolveGate = r;
+      });
+      executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+        // Never commits and ignores the abort signal.
+        yield { type: 'system', subtype: 'init' } as AgentMessage;
+        await gate;
+      };
+      await rebuild(client, { cancelCommitTimeoutMs: 50 });
+
+      // The run's completed write is slow: it lands 150ms after it is issued,
+      // after the status check that follows the executor loop.
+      let completing!: () => void;
+      const completingSeen = new Promise<void>((r) => {
+        completing = r;
+      });
+      const origUpdateRun = store.updateRun.bind(store);
+      store.updateRun = async (runId: string, updates: Partial<RunRecord>) => {
+        if (updates.status === RunStatus.Completed) {
+          completing();
+          await setTimeout(150);
+        }
+        return origUpdateRun(runId, updates);
+      };
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await waitForRunStatus(store, result.id, RunStatus.InProgress);
+      resolveGate();
+      await Promise.race([completingSeen, setTimeout(300)]);
+
+      const outcome = await settle(runtime.cancelRun(result.id));
+      await runtime.waitForPendingTasks();
+      store.updateRun = origUpdateRun;
+
+      const persisted = await store.getRun(result.id);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+      assertCancelOutcome(outcome, persisted);
+    });
+
+    it('should not let a late in_progress write overwrite the commit watchdog Failed', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
+        if (signal?.aborted) throw new Error('aborted');
+        yield { type: 'system', subtype: 'init' } as AgentMessage;
+        await new Promise<void>((_resolve, reject) => {
+          if (signal?.aborted) {
+            reject(new Error('aborted'));
+            return;
+          }
+          signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+        });
+      };
+      await rebuild(client, { cancelCommitTimeoutMs: 50 });
+
+      // The run's in_progress write is slow: cancelRun reads the run while it
+      // is still queued, and the watchdog fires before the write lands.
+      const origUpdateRun = store.updateRun.bind(store);
+      store.updateRun = async (runId: string, updates: Partial<RunRecord>) => {
+        if (updates.status === RunStatus.InProgress) {
+          await setTimeout(150);
+        }
+        return origUpdateRun(runId, updates);
+      };
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      const outcome = await settle(runtime.cancelRun(result.id));
+      await runtime.waitForPendingTasks();
+      store.updateRun = origUpdateRun;
+
+      const persisted = await store.getRun(result.id);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+      assertCancelOutcome(outcome, persisted);
+    });
+
+    // Another worker writes `updates` to the run right before the run task
+    // reads it to move it from queued to in_progress.
+    async function writeBeforeStart(
+      client: MapStorageClient,
+      updates: Partial<RunRecord>,
+    ): Promise<{ executed: () => boolean; restore: () => void }> {
+      await rebuild(client);
+      let executed = false;
+      executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+        executed = true;
+        yield { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'ran' }] } };
+      };
+      const origGetRun = store.getRun.bind(store);
+      let written = false;
+      store.getRun = async (runId: string) => {
+        if (!written) {
+          written = true;
+          await store.updateRun(runId, updates);
+        }
+        return origGetRun(runId);
+      };
+      return {
+        executed: () => executed,
+        restore: () => {
+          store.getRun = origGetRun;
+        },
+      };
+    }
+
+    it('asyncRun: should not start a run another worker moved to cancelling first', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const state = await writeBeforeStart(client, { status: RunStatus.Cancelling });
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await runtime.waitForPendingTasks();
+      state.restore();
+
+      assert.equal(state.executed(), false, 'executor must not start');
+      assert.equal((await store.getRun(result.id)).status, RunStatus.Cancelling);
+
+      // cancelRun still finishes the cancel.
+      const cancelled = await runtime.cancelRun(result.id);
+      assert.equal(cancelled.status, RunStatus.Cancelled);
+      const persisted = await store.getRun(result.id);
+      assert.equal(persisted.status, RunStatus.Cancelled);
+      assert(!history.some(([, next]) => next === RunStatus.InProgress), JSON.stringify(history));
+      assertSingleVerdict(persisted);
+    });
+
+    it('syncRun: should return a failed status written before the run task started', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const state = await writeBeforeStart(client, { status: RunStatus.Failed, failedAt: 1 });
+
+      const snapshot = await runtime.syncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      state.restore();
+
+      assert.equal(state.executed(), false, 'executor must not start');
+      assert.equal(snapshot.status, RunStatus.Failed);
+      const persisted = await store.getRun(snapshot.id);
+      assert.equal(persisted.status, RunStatus.Failed);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+    });
+
+    it('streamRun: should end the stream with an error when the run left queued before it started', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const state = await writeBeforeStart(client, { status: RunStatus.Failed, failedAt: 1 });
+
+      const writer = new MockSSEWriter();
+      await runtime.streamRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } }, writer);
+      state.restore();
+
+      assert.equal(state.executed(), false, 'executor must not start');
+      assert(writer.closed);
+      const types = writer.events.map((e) => e.event);
+      assert.deepStrictEqual(types, ['run_created', 'error']);
+      const created = writer.events[0].data as StreamEvent;
+      const runId = (created.data as { runId: string }).runId;
+      const persisted = await store.getRun(runId);
+      assert.equal(persisted.status, RunStatus.Failed);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+    });
+  });
+
   describe('abort message persistence', () => {
     // Rationale: when an executor supports resuming from a session file
     // (e.g. Claude CLI session), aborts leave partial state in that session.

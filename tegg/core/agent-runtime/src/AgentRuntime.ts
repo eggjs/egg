@@ -11,6 +11,7 @@ import type {
   ThreadObject,
   ThreadObjectWithMessages,
   RunObject,
+  RunRecord,
   AgentMessage,
   AgentStore,
   StreamEvent,
@@ -96,22 +97,10 @@ export class AgentRuntime {
     RunStatus.Expired,
   ]);
 
-  // Statuses that must short-circuit the "write Completed" path in the
-  // execution loops. Covers a TOCTOU window where another actor (most
-  // notably cancelRun's commit-timeout watchdog, which writes Failed) sets
-  // a terminal state while this worker has just exited the for-await loop
-  // but hasn't yet written rb.complete(usage). Completed is intentionally
-  // excluded so the normal success path is not routed through here.
-  private static readonly POST_LOOP_TERMINAL_STATUSES = new Set<RunStatus>([
-    RunStatus.Cancelling,
-    RunStatus.Cancelled,
-    RunStatus.Failed,
-    RunStatus.Expired,
-  ]);
-
   private store: AgentStore;
   private runningTasks: Map<string, RunTaskState>;
   private runBuffers: Map<string, RunEventBuffer>;
+  private runStatusWriteTails: Map<string, Promise<void>>;
   private executor: AgentExecutor;
   private logger: EggLogger;
   private cancelCommitTimeoutMs: number;
@@ -126,6 +115,7 @@ export class AgentRuntime {
     this.cancelCommitTimeoutMs = options.cancelCommitTimeoutMs ?? DEFAULT_CANCEL_COMMIT_TIMEOUT_MS;
     this.runningTasks = new Map();
     this.runBuffers = new Map();
+    this.runStatusWriteTails = new Map();
   }
 
   async createThread(options?: CreateThreadOptions): Promise<ThreadObject> {
@@ -220,7 +210,10 @@ export class AgentRuntime {
       await this.persistPartialMessages(threadId, input, streamMessages);
     };
     try {
-      await this.store.updateRun(run.id, rb.start());
+      const notStarted = await this.startRun(run.id, rb);
+      if (notStarted) {
+        return RunBuilder.fromRecord(notStarted).snapshot();
+      }
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
@@ -233,28 +226,32 @@ export class AgentRuntime {
         await this.markCommittedIfNeeded(task, msg, streamMessages);
       }
 
-      // TOCTOU: another worker (e.g. cancelRun, or its commit-timeout
-      // watchdog which writes Failed) may have terminated this run while
-      // we were finishing the last iterator.next(). Respect the already-set
-      // terminal state instead of overwriting it with Completed.
-      const currentRun = await this.store.getRun(run.id);
-      if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+      // Check, append and complete as one critical section, so cancelRun or
+      // its commit watchdog cannot write between the check and the completed
+      // write. Another worker may also have moved the run out of in_progress
+      // while we finished the last iterator.next(); keep that status.
+      const notCompleted = await this.runExclusiveStatusWrite(run.id, async () => {
+        const currentRun = await this.store.getRun(run.id);
+        if (currentRun.status !== RunStatus.InProgress) return currentRun;
+
+        const usage = MessageConverter.extractUsage(streamMessages);
+
+        // Append input messages + stream messages to thread (excluding stream_event deltas)
+        await this.store.appendMessages(threadId, [
+          ...MessageConverter.toAgentMessages(input.input.messages),
+          ...MessageConverter.filterForStorage(streamMessages),
+        ]);
+        messagesPersisted = true;
+
+        await this.store.updateRun(run.id, rb.complete(usage));
+        return undefined;
+      });
+      if (notCompleted) {
         await persistPartialOnce();
         await this.finaliseAbortedRun(run.id);
         const latest = await this.store.getRun(run.id);
         return RunBuilder.fromRecord(latest).snapshot();
       }
-
-      const usage = MessageConverter.extractUsage(streamMessages);
-
-      // Append input messages + stream messages to thread (excluding stream_event deltas)
-      await this.store.appendMessages(threadId, [
-        ...MessageConverter.toAgentMessages(input.input.messages),
-        ...MessageConverter.filterForStorage(streamMessages),
-      ]);
-      messagesPersisted = true;
-
-      await this.store.updateRun(run.id, rb.complete(usage));
 
       return rb.snapshot();
     } catch (err: unknown) {
@@ -270,7 +267,7 @@ export class AgentRuntime {
       // No-op if the success path already appended (avoids duplicate history).
       await persistPartialOnce();
       try {
-        await this.store.updateRun(run.id, rb.fail(err as Error));
+        await this.failRun(run.id, err as Error);
       } catch (storeErr) {
         this.logger.error('[AgentRuntime] failed to update run status after syncRun error:', storeErr);
       }
@@ -317,7 +314,7 @@ export class AgentRuntime {
         await this.persistPartialMessages(threadId, input, streamMessages);
       };
       try {
-        await this.store.updateRun(run.id, rb.start());
+        if (await this.startRun(run.id, rb)) return;
 
         for await (const msg of this.executor.execRun(input, abortController.signal)) {
           if (abortController.signal.aborted) {
@@ -329,25 +326,28 @@ export class AgentRuntime {
           await this.markCommittedIfNeeded(task, msg, streamMessages);
         }
 
-        // TOCTOU: respect any terminal-ish status set by another worker
-        // (cancelRun, its commit-timeout watchdog which writes Failed, or
-        // an external expiration) instead of overwriting it with Completed.
-        const currentRun = await this.store.getRun(run.id);
-        if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+        // Check, append and complete under the status lock (see syncRun). Keep
+        // any status another actor set: cancelling, failed from the commit
+        // watchdog, or an external expiration.
+        const notCompleted = await this.runExclusiveStatusWrite(run.id, async () => {
+          const currentRun = await this.store.getRun(run.id);
+          if (currentRun.status !== RunStatus.InProgress) return currentRun;
+
+          const usage = MessageConverter.extractUsage(streamMessages);
+
+          // Append input messages + stream messages to thread (excluding stream_event deltas)
+          await this.store.appendMessages(threadId, [
+            ...MessageConverter.toAgentMessages(input.input.messages),
+            ...MessageConverter.filterForStorage(streamMessages),
+          ]);
+          messagesPersisted = true;
+
+          await this.store.updateRun(run.id, rb.complete(usage));
+          return undefined;
+        });
+        if (notCompleted) {
           await persistPartialOnce();
-          return;
         }
-
-        const usage = MessageConverter.extractUsage(streamMessages);
-
-        // Append input messages + stream messages to thread (excluding stream_event deltas)
-        await this.store.appendMessages(threadId, [
-          ...MessageConverter.toAgentMessages(input.input.messages),
-          ...MessageConverter.filterForStorage(streamMessages),
-        ]);
-        messagesPersisted = true;
-
-        await this.store.updateRun(run.id, rb.complete(usage));
       } catch (err: unknown) {
         if (!abortController.signal.aborted) {
           // Non-abort failure (e.g. upstream stream terminated mid-turn).
@@ -356,10 +356,7 @@ export class AgentRuntime {
           // path already appended (avoids duplicate history).
           await persistPartialOnce();
           try {
-            const currentRun = await this.store.getRun(run.id);
-            if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
-              await this.store.updateRun(run.id, rb.fail(err as Error));
-            }
+            await this.failRun(run.id, err as Error);
           } catch (storeErr) {
             this.logger.error('[AgentRuntime] failed to update run status after error:', storeErr);
           }
@@ -487,7 +484,11 @@ export class AgentRuntime {
       await this.persistPartialMessages(threadId, input, streamMessages);
     };
     try {
-      await this.store.updateRun(runId, rb.start());
+      const notStarted = await this.startRun(runId, rb);
+      if (notStarted) {
+        this.pushEvent(buffer, 'error', { message: notStarted.status, runId });
+        return;
+      }
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
@@ -506,24 +507,28 @@ export class AgentRuntime {
         await this.markCommittedIfNeeded(task, msg, streamMessages);
       }
 
-      // TOCTOU: respect any terminal-ish status set by another worker
-      // (cancelRun, its commit-timeout watchdog which writes Failed, or
-      // an external expiration) instead of overwriting it with Completed.
-      const currentRun = await this.store.getRun(runId);
-      if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+      // Check, append and complete under the status lock (see syncRun). Keep
+      // any status another actor set: cancelling, failed from the commit
+      // watchdog, or an external expiration.
+      const notCompleted = await this.runExclusiveStatusWrite(runId, async () => {
+        const currentRun = await this.store.getRun(runId);
+        if (currentRun.status !== RunStatus.InProgress) return currentRun;
+
+        // Persist to store (excluding stream_event deltas)
+        const usage = MessageConverter.extractUsage(streamMessages);
+        await this.store.appendMessages(threadId, [
+          ...MessageConverter.toAgentMessages(input.input.messages),
+          ...MessageConverter.filterForStorage(streamMessages),
+        ]);
+        messagesPersisted = true;
+        await this.store.updateRun(runId, rb.complete(usage));
+        return undefined;
+      });
+      if (notCompleted) {
         await persistPartialOnce();
-        this.pushEvent(buffer, 'error', { message: currentRun.status, runId });
+        this.pushEvent(buffer, 'error', { message: notCompleted.status, runId });
         return;
       }
-
-      // Persist to store (excluding stream_event deltas)
-      const usage = MessageConverter.extractUsage(streamMessages);
-      await this.store.appendMessages(threadId, [
-        ...MessageConverter.toAgentMessages(input.input.messages),
-        ...MessageConverter.filterForStorage(streamMessages),
-      ]);
-      messagesPersisted = true;
-      await this.store.updateRun(runId, rb.complete(usage));
 
       this.pushEvent(buffer, 'done', { result: 'success', runId });
     } catch (err: unknown) {
@@ -534,10 +539,7 @@ export class AgentRuntime {
         // already appended (avoids duplicate history).
         await persistPartialOnce();
         try {
-          const currentRun = await this.store.getRun(runId);
-          if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
-            await this.store.updateRun(runId, rb.fail(err as Error));
-          }
+          await this.failRun(runId, err as Error);
         } catch (storeErr) {
           this.logger.error('[AgentRuntime] failed to update run status after error:', storeErr);
         }
@@ -671,16 +673,77 @@ export class AgentRuntime {
    */
   private async finaliseAbortedRun(runId: string): Promise<void> {
     try {
-      const current = await this.store.getRun(runId);
-      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
-      if (current.status === RunStatus.Cancelling) return;
+      await this.runExclusiveStatusWrite(runId, async () => {
+        const current = await this.store.getRun(runId);
+        if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
+        if (current.status === RunStatus.Cancelling) return;
 
-      const rb = RunBuilder.fromRecord(current);
-      await this.store.updateRun(runId, rb.cancelling());
-      await this.store.updateRun(runId, rb.cancel());
+        const rb = RunBuilder.fromRecord(current);
+        await this.store.updateRun(runId, rb.cancelling());
+        await this.store.updateRun(runId, rb.cancel());
+      });
     } catch (err) {
       this.logger.error('[AgentRuntime] failed to finalise aborted run:', err);
     }
+  }
+
+  /**
+   * Serialize read-check-write sequences on one run's status within this
+   * process. `AgentStore.updateRun` is an unconditional read-merge-write, so
+   * the run task and cancelRun (with its commit watchdog) would otherwise act
+   * on a stale read and overwrite each other's verdict. Each `fn` re-reads the
+   * run and decides from the stored status.
+   *
+   * Never wait for the executor, the commit or a task's promise inside `fn`:
+   * cancelRun waits for the task, and the task needs this lock to finish.
+   * Writers in other processes are not serialized.
+   */
+  private async runExclusiveStatusWrite<T>(runId: string, fn: () => Promise<T>): Promise<T> {
+    const previous = this.runStatusWriteTails.get(runId) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = previous.then(() => current);
+    this.runStatusWriteTails.set(runId, tail);
+
+    await previous;
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (this.runStatusWriteTails.get(runId) === tail) {
+        this.runStatusWriteTails.delete(runId);
+      }
+    }
+  }
+
+  /**
+   * Move the run from queued to in_progress. Returns the stored record without
+   * writing when another actor has already moved the run out of queued
+   * (cancelRun wrote cancelling, or its watchdog wrote failed). That actor owns
+   * the run, so the caller must not start the executor.
+   */
+  private async startRun(runId: string, rb: RunBuilder): Promise<RunRecord | undefined> {
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.Queued) return current;
+      await this.store.updateRun(runId, rb.start());
+      return undefined;
+    });
+  }
+
+  /**
+   * Mark the run failed after a run task error. Skips the write once the run
+   * has left queued/in_progress: cancelRun owns a cancelling run, and a
+   * terminal status is final.
+   */
+  private async failRun(runId: string, err: Error): Promise<void> {
+    await this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.Queued && current.status !== RunStatus.InProgress) return;
+      await this.store.updateRun(runId, RunBuilder.fromRecord(current).fail(err));
+    });
   }
 
   private async *readEventsFromFile(filePath: string, afterSeq: number): AsyncGenerator<StreamEvent> {
@@ -788,7 +851,9 @@ export class AgentRuntime {
    * reports its session is safely committed to storage, and the task has
    * been aborted and the thread persisted, or (b) the commit watchdog times
    * out, in which case the run is marked `failed` (not `cancelled`) and
-   * AgentTimeoutError is thrown to the caller.
+   * AgentTimeoutError is thrown to the caller. A run that reaches a terminal
+   * status before cancelRun writes `cancelling` keeps it, and cancelRun
+   * returns that snapshot.
    *
    * The hold is there to guarantee that whatever user input the thread
    * records on abort is also present in the executor's own persistent
@@ -802,8 +867,17 @@ export class AgentRuntime {
       throw new AgentConflictError(`Cannot cancel run with status '${run.status}'`);
     }
 
-    const rb = RunBuilder.fromRecord(run);
-    await this.store.updateRun(runId, rb.cancelling());
+    // The run task may have finished since the read above: re-read under the
+    // status lock and return a terminal status as is.
+    const finished = await this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return current;
+      await this.store.updateRun(runId, RunBuilder.fromRecord(current).cancelling());
+      return undefined;
+    });
+    if (finished) {
+      return RunBuilder.fromRecord(finished).snapshot();
+    }
 
     const task = this.runningTasks.get(runId);
     if (task) {
@@ -826,7 +900,11 @@ export class AgentRuntime {
             this.cancelCommitTimeoutMs,
           );
           try {
-            await this.store.updateRun(runId, rb.fail(err as Error));
+            await this.runExclusiveStatusWrite(runId, async () => {
+              const current = await this.store.getRun(runId);
+              if (current.status !== RunStatus.Cancelling) return;
+              await this.store.updateRun(runId, RunBuilder.fromRecord(current).fail(err as Error));
+            });
           } catch (storeErr) {
             this.logger.error('[AgentRuntime] failed to mark run failed after cancel timeout:', storeErr);
           }
@@ -843,20 +921,24 @@ export class AgentRuntime {
       });
     }
 
-    const freshRun = await this.store.getRun(runId);
-    if (AgentRuntime.TERMINAL_RUN_STATUSES.has(freshRun.status)) {
-      return RunBuilder.fromRecord(freshRun).snapshot();
-    }
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const freshRun = await this.store.getRun(runId);
+      const rb = RunBuilder.fromRecord(freshRun);
+      // Only cancelling moves to cancelled; a terminal status stays.
+      if (freshRun.status !== RunStatus.Cancelling) {
+        return rb.snapshot();
+      }
 
-    try {
-      await this.store.updateRun(runId, rb.cancel());
-    } catch (err) {
-      this.logger.error('[AgentRuntime] failed to write cancelled state after cancelling:', err);
-      const fallback = await this.store.getRun(runId);
-      return RunBuilder.fromRecord(fallback).snapshot();
-    }
+      try {
+        await this.store.updateRun(runId, rb.cancel());
+      } catch (err) {
+        this.logger.error('[AgentRuntime] failed to write cancelled state after cancelling:', err);
+        const fallback = await this.store.getRun(runId);
+        return RunBuilder.fromRecord(fallback).snapshot();
+      }
 
-    return rb.snapshot();
+      return rb.snapshot();
+    });
   }
 
   async waitForPendingTasks(): Promise<void> {
