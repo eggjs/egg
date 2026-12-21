@@ -76,6 +76,41 @@ export default {
 }
 ```
 
+### 按页面拆分语言文件
+
+同一种语言可以拆成多个文件，和原有的 `zh-CN.json` 放在同一目录。加载器以文件名第一个点之前的部分识别语言。页面名只方便整理文件，翻译键的前缀由文件中的对象决定。
+
+`config/locale/zh-CN.orders.json`
+
+```json
+{
+  "orders": {
+    "title": "订单",
+    "welcome": "你好，{name}"
+  }
+}
+```
+
+`config/locale/zh-CN.profile.json`
+
+```json
+{
+  "profile": {
+    "title": "个人资料"
+  }
+}
+```
+
+当请求语言为 `zh-CN` 时：
+
+```ts
+ctx.__('orders.title'); // 订单
+ctx.__('profile.title'); // 个人资料
+ctx.__('orders.welcome', { name: 'Ada' }); // 你好，Ada
+```
+
+其他语言沿用相同的键，例如在 `en-US.orders.json` 中定义 `orders.title`。同一语言的文件会合并，避免在多个文件中重复定义同一个完整键。
+
 ## 使用 I18n 函数获取语言文本
 
 I18n 为你提供 `__` (Alias: `gettext`) 函数，让你可以轻松获得 locale 文件夹下面的多语言文本。
