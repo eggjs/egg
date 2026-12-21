@@ -64,7 +64,6 @@
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
-    "@eggjs/utils": "workspace:*",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

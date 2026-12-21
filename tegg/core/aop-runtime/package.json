@@ -48,7 +48,6 @@
   },
   "devDependencies": {
     "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/tegg-loader": "workspace:*",
     "@types/koa-compose": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

@@ -46,7 +46,6 @@
   },
   "devDependencies": {
     "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/tegg-loader": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   },

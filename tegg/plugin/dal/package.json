@@ -74,7 +74,6 @@
     "@eggjs/tracer": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "globby": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

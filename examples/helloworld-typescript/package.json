@@ -37,7 +37,6 @@
   },
   "dependencies": {
     "@eggjs/scripts": "workspace:",
-    "@eggjs/tracer": "workspace:*",
     "egg": "workspace:*"
   },
   "devDependencies": {
