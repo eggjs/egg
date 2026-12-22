@@ -94,6 +94,7 @@
     "@eggjs/tegg-types": "workspace:*",
     "@eggjs/tegg-websocket-runtime": "catalog:",
     "@modelcontextprotocol/sdk": "^1.23.0",
+    "@types/ws": "catalog:",
     "content-type": "catalog:",
     "globby": "catalog:",
     "koa-compose": "catalog:",
@@ -110,7 +111,6 @@
     "@eggjs/tracer": "workspace:*",
     "@types/koa-compose": "catalog:",
     "@types/node": "catalog:",
-    "@types/ws": "catalog:",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

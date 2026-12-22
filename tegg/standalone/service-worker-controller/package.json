@@ -51,11 +51,11 @@
     "@eggjs/tegg-types": "workspace:*",
     "@eggjs/tegg-websocket-runtime": "catalog:",
     "@modelcontextprotocol/sdk": "^1.23.0",
+    "@types/ws": "catalog:",
     "ws": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@types/ws": "catalog:",
     "typescript": "catalog:",
     "zod": "catalog:"
   },
