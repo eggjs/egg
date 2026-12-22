@@ -268,7 +268,7 @@ export class MCPProxyApiClient extends APIClientBase {
   // value, so registerClient()/getClient() hit `undefined`.
   declare private _client: any;
   private logger: EggLogger;
-  private proxyHandlerMap: { [P in ProxyAction]?: StreamableHTTPServerTransport['handleRequest'] } = {};
+  private readonly proxyHandlerMap = new Map<ProxyAction, StreamableHTTPServerTransport['handleRequest']>();
   private port: number;
   private app: Application;
   private isAgent: boolean;
@@ -300,10 +300,20 @@ export class MCPProxyApiClient extends APIClientBase {
     await this._client.ready();
     if (!this.isAgent) {
       this.server = http.createServer(async (req, res) => {
-        const type = req.headers['mcp-proxy-type'] as ProxyAction;
-        const handler = this.proxyHandlerMap[type];
+        const type = req.headers['mcp-proxy-type'];
+        const handler =
+          type === 'MCP_STDIO_PROXY' || type === 'MCP_SEE_PROXY' || type === 'MCP_STREAM_PROXY'
+            ? this.proxyHandlerMap.get(type)
+            : undefined;
         if (!handler) {
-          res.writeHead(400).end();
+          res.writeHead(400, { 'content-type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              error: { code: -32600, message: 'Invalid proxy type' },
+              id: null,
+            }),
+          );
           return;
         }
         try {
@@ -367,7 +377,7 @@ export class MCPProxyApiClient extends APIClientBase {
         action = 'MCP_STREAM_PROXY';
         break;
     }
-    this.proxyHandlerMap[action] = handler;
+    this.proxyHandlerMap.set(action, handler);
   }
 
   async registerClient(sessionId: string, pid: number): Promise<void> {

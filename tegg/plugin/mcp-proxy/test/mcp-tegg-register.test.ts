@@ -33,6 +33,19 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
     expect(res.status).toBe(405);
   });
 
+  it('rejects missing or unknown proxy types with a JSON-RPC error', async () => {
+    const url = `http://127.0.0.1:${app.config.mcp.proxyPort}/`;
+    for (const type of [undefined, 'unknown', 'toString']) {
+      const response = await fetch(url, { headers: type ? { 'mcp-proxy-type': type } : {} });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        jsonrpc: '2.0',
+        error: { code: -32600, message: 'Invalid proxy type' },
+        id: null,
+      });
+    }
+  });
+
   for (const protocol of ['streamable', 'stateless', 'sse'] as const) {
     it('injects context and advertises output schema and UI metadata over ' + protocol, async () => {
       const client = await app.mcpRequest()[protocol]().set('x-test', 'echo').connect();
