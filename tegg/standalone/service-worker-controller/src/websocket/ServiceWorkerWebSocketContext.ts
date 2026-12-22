@@ -24,8 +24,8 @@ export class ServiceWorkerWebSocketContext {
     this.host = options.url.host;
     this.params = options.params;
     this.headers = options.request.headers;
-    this.query = {};
-    this.queries = {};
+    this.query = Object.create(null);
+    this.queries = Object.create(null);
 
     for (const key of options.url.searchParams.keys()) {
       this.query[key] = options.url.searchParams.get(key) ?? undefined;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import compose from 'koa-compose';
-import { describe, it } from 'vite-plus/test';
+import { describe, it, vi } from 'vite-plus/test';
 
 import { EggMcpRouter } from '../../src/lib/impl/mcp/EggMcpRouter.ts';
 
@@ -19,6 +19,30 @@ function createRegister(mcp: any, middlewares: any) {
 }
 
 describe('plugin/controller/test/lib/MCPGlobalMiddleware.test.ts', () => {
+  it('only expires a stream session after its last active response finishes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { register } = createRegister({ streamSessionIdleTimeout: 100 }, {});
+      const transport = { close: vi.fn() };
+      register.streamTransports.session = transport;
+      register.scheduleStreamMcpServerCleanup('session');
+      const finishGet = register.beginStreamRequest('session', transport);
+      const finishPost = register.beginStreamRequest('session', transport);
+      await vi.advanceTimersByTimeAsync(150);
+      finishPost();
+      await vi.advanceTimersByTimeAsync(150);
+      assert.equal(transport.close.mock.calls.length, 0);
+      finishGet();
+      await vi.advanceTimersByTimeAsync(99);
+      assert.equal(transport.close.mock.calls.length, 0);
+      await vi.advanceTimersByTimeAsync(1);
+      assert.equal(transport.close.mock.calls.length, 1);
+      assert.equal(register.streamTransports.session, undefined);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not open an SSE session when tool registration fails', async () => {
     const { register, app } = createRegister({ sseInitPath: '/sse', sseMessagePath: '/messages' }, {});
     const ctx = { res: {}, respond: true };

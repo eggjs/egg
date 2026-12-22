@@ -1,9 +1,7 @@
 import http from 'http';
 import cluster from 'node:cluster';
-import querystring from 'node:querystring';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import url from 'node:url';
 
 import { EggMcpRouter } from '@eggjs/controller-plugin/lib/impl/mcp/EggMcpRouter';
 import type { MCPControllerHook } from '@eggjs/controller-plugin/lib/impl/mcp/EggMcpRouter';
@@ -59,10 +57,7 @@ const IGNORE_HEADERS = [
 ];
 
 function buildProxyRequestHeaders(headers: http.IncomingHttpHeaders, action: ProxyAction, sessionId: string) {
-  const proxyHeaders: Record<string, string> = {
-    'mcp-proxy-type': action,
-    'mcp-proxy-sessionid': sessionId,
-  };
+  const proxyHeaders: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
     const lowerKey = key.toLowerCase();
     if (IGNORE_HEADERS.includes(lowerKey) || value === undefined) {
@@ -70,12 +65,14 @@ function buildProxyRequestHeaders(headers: http.IncomingHttpHeaders, action: Pro
     }
     proxyHeaders[lowerKey] = Array.isArray(value) ? value.join(', ') : String(value);
   }
+  proxyHeaders['mcp-proxy-type'] = action;
+  proxyHeaders['mcp-proxy-sessionid'] = sessionId;
   return proxyHeaders;
 }
 
 function getSseProxyHandler(self: EggMcpRouter): SseProxyHandler {
   return async (req, res) => {
-    const sessionId = querystring.parse(url.parse(req.url!).query ?? '').sessionId as string;
+    const sessionId = new URL(req.url!, 'http://localhost').searchParams.get('sessionId') ?? '';
     const ctx = self.app.createContext(req, res) as unknown as Context;
     for (const hook of self.hooks) {
       await hook.preProxy?.(ctx, req, res);
@@ -103,16 +100,11 @@ function getSseProxyHandler(self: EggMcpRouter): SseProxyHandler {
         await self.transports[sessionId].handlePostMessage(req, res);
       } catch (error) {
         self.app.logger.error('Error handling MCP message', error);
-        if (!ctx.res.headersSent) {
-          ctx.status = 500;
-          ctx.body = {
-            jsonrpc: '2.0',
-            error: {
-              code: -32603,
-              message: `Internal error: ${String(error)}`,
-            },
-            id: null,
-          };
+        if (!res.headersSent) {
+          res.writeHead(500, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null }));
+        } else {
+          res.end();
         }
       }
     } else {
@@ -170,7 +162,7 @@ function getStreamProxyHandler(self: EggMcpRouter): StreamProxyHandler {
         return;
       }
       if (transport) {
-        self.scheduleStreamMcpServerCleanup(sessionId);
+        const finishRequest = self.beginStreamRequest(sessionId, transport);
         try {
           await self.app.ctxStorage.run(ctx, async () => {
             await mw(ctx, async () => {
@@ -179,7 +171,7 @@ function getStreamProxyHandler(self: EggMcpRouter): StreamProxyHandler {
             });
           });
         } finally {
-          self.scheduleStreamMcpServerCleanup(sessionId);
+          finishRequest();
         }
       } else {
         res.writeHead(400, { 'content-type': 'application/json' });
@@ -436,11 +428,14 @@ export class MCPProxyApiClient extends APIClientBase {
         case 'SSE': {
           action = 'MCP_SEE_PROXY';
           const requestHeaders = buildProxyRequestHeaders(ctx.req.headers, action, sessionId);
-          const resp = await fetch(`http://localhost:${detail.port}/mcp/message?sessionId=${sessionId}`, {
-            headers: requestHeaders,
-            body,
-            method: ctx.req.method,
-          });
+          const resp = await fetch(
+            `http://localhost:${detail.port}/mcp/message?sessionId=${encodeURIComponent(sessionId)}`,
+            {
+              headers: requestHeaders,
+              body,
+              method: ctx.req.method,
+            },
+          );
           const responseHeaders: Record<string, string> = {
             'mcp-proxy-arg': proxyArg ?? encodeURIComponent('{}'),
           };
@@ -453,8 +448,8 @@ export class MCPProxyApiClient extends APIClientBase {
           ctx.set(responseHeaders);
           ctx.res.statusCode = resp.status;
           ctx.res.statusMessage = resp.statusText;
-          const resData = await resp.text();
-          ctx.body = resData;
+          // checkAndRunProxy owns the raw response (ctx.respond is false).
+          ctx.res.end(await resp.text());
           break;
         }
         case 'STDIO':

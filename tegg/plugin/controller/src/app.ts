@@ -156,7 +156,7 @@ export default class ControllerAppBootHook implements ILifecycleBoot {
   }
 
   async beforeClose(): Promise<void> {
-    this.app.webSocketRegister?.close();
+    await this.app.webSocketRegister?.close();
     await this.app.mcpRouter?.close();
     await TeggScope.run(this.app._teggScopeBag, async () => {
       if (this.controllerLoadUnitHandler) {

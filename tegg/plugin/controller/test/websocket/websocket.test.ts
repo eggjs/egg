@@ -630,10 +630,11 @@ describe('plugin/controller/test/websocket/websocket.test.ts', () => {
   });
 
   it('should let another upgrade listener handle an unmatched websocket route', async () => {
-    const handleUpgrade = (request: IncomingMessage, socket: Duplex) => {
+    const handleUpgrade = async (request: IncomingMessage, socket: Duplex) => {
       if (request.url !== '/ws/not-found') {
         return;
       }
+      await new Promise((resolve) => setImmediate(resolve));
       const body = 'handled by another upgrade listener';
       socket.end(
         `HTTP/1.1 418 I'm a Teapot\r\nConnection: close\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,

@@ -268,7 +268,8 @@ export class StandaloneWebSocketFetchController {
   }
 
   @WebSocketFetchOnClose()
-  onClose(@WebSocketCloseCode() code: number, @WebSocketCloseReason() reason: Buffer, @HTTPParam() id: string) {
+  async onClose(@WebSocketCloseCode() code: number, @WebSocketCloseReason() reason: Buffer, @HTTPParam() id: string) {
+    if (id === 'shutdown') await new Promise((resolve) => setImmediate(resolve));
     fetchCloseEvents.push(`${id}:${code}:${reason.toString()}`);
   }
 }

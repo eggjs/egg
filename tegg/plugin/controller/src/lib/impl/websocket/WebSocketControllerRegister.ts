@@ -50,6 +50,7 @@ export class WebSocketControllerRegister implements ControllerRegister {
   private routes: Array<WebSocketRoute<EggPrototype>> = [];
   private webSocketServer?: WebSocketServer;
   private upgradeHandler?: (req: IncomingMessage, socket: Duplex, head: Buffer) => void;
+  private readonly connections = new Set<Promise<void>>();
   private listening = false;
 
   addControllerProto(proto: EggPrototype): void {
@@ -95,13 +96,14 @@ export class WebSocketControllerRegister implements ControllerRegister {
     this.listening = true;
   }
 
-  close(): void {
+  async close(): Promise<void> {
     const server = (this.app as any).server;
     if (server && this.upgradeHandler) {
       server.removeListener('upgrade', this.upgradeHandler);
     }
     for (const client of this.webSocketServer?.clients ?? []) client.terminate();
     this.webSocketServer?.close();
+    await Promise.allSettled(this.connections);
     this.webSocketServer = undefined;
     this.upgradeHandler = undefined;
     this.listening = false;
@@ -176,24 +178,16 @@ export class WebSocketControllerRegister implements ControllerRegister {
       throw error;
     }
     if (!matched) {
-      const initialBytesWritten = this.getSocketBytesWritten(socket);
-      setImmediate(() => {
-        if (
-          socket.destroyed ||
-          socket.writableEnded ||
-          this.getSocketBytesWritten(socket) > initialBytesWritten ||
-          this.hasWebSocketOwner(socket)
-        ) {
-          return;
-        }
+      // Another upgrade handler may still be awaiting its own authorization.
+      if (this.app.server?.listenerCount('upgrade') === 1) {
         this.app.logger.warn('[tegg/websocket] no route matched upgrade request: %s', req.url);
         this.rejectSocket(socket, 404, 'Not Found');
-      });
+      }
       return;
     }
 
     this.webSocketServer!.handleUpgrade(req, socket, head, (webSocket) => {
-      TeggScope.run(this.app._teggScopeBag, () =>
+      const connection = TeggScope.run(this.app._teggScopeBag, () =>
         this.handleConnection(matched.route, matched.params, eggCtx, webSocket),
       ).catch((error) => {
         this.app.logger.error('[tegg/websocket] handle connection failed: %s', error.stack || error.message);
@@ -201,6 +195,8 @@ export class WebSocketControllerRegister implements ControllerRegister {
           webSocket.close(WEBSOCKET_INTERNAL_ERROR_CODE, WEBSOCKET_INTERNAL_ERROR_REASON);
         }
       });
+      this.connections.add(connection);
+      void connection.finally(() => this.connections.delete(connection));
     });
   }
 
@@ -314,15 +310,5 @@ export class WebSocketControllerRegister implements ControllerRegister {
     socket.end(
       `HTTP/1.1 ${status} ${message}\r\nConnection: close\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
     );
-  }
-
-  private getSocketBytesWritten(socket: Duplex): number {
-    return (socket as Duplex & { bytesWritten?: number }).bytesWritten || 0;
-  }
-
-  private hasWebSocketOwner(socket: Duplex): boolean {
-    return Object.getOwnPropertySymbols(socket).some((symbol) => {
-      return symbol.description === 'websocket' && Boolean(Reflect.get(socket, symbol));
-    });
   }
 }

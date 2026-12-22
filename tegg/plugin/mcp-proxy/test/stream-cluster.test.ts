@@ -28,7 +28,7 @@ describe('MCP stream proxy', () => {
     });
   });
 
-  it('forwards a stateful stream session across workers', async () => {
+  function createConnections() {
     const endpoint = new URL(app.httpRequest().post('/mcp/stream').url);
     const connections: HttpClient[] = [];
     // Each connection stays on one Egg worker. Select other workers explicitly so
@@ -45,6 +45,52 @@ describe('MCP stream proxy', () => {
       }
       throw new Error('Could not connect to a second Egg worker');
     }
+    const destroy = () => Promise.all(connections.map((client) => client.destroy()));
+    return { endpoint, connectWorker, destroy };
+  }
+
+  it('finishes an SSE POST forwarded to a different worker', async () => {
+    const { connectWorker, destroy } = createConnections();
+    try {
+      const owner = await connectWorker();
+      const proxy = await connectWorker(owner.worker);
+      const stream = await owner.client.request({
+        method: 'GET',
+        path: '/mcp/sse',
+        headers: { accept: 'text/event-stream' },
+        headersTimeout: 5000,
+      });
+      assert.equal(stream.statusCode, 200);
+      let data = '';
+      const iterator = stream.body[Symbol.asyncIterator]();
+      while (!data.includes('\n\n')) {
+        const chunk = await iterator.next();
+        assert(!chunk.done);
+        data += String(chunk.value);
+      }
+      const messagePath = /^data: *(\S+)/m.exec(data)?.[1];
+      assert.ok(messagePath?.startsWith('/mcp/message?sessionId='));
+      const result = await proxy.client.request({
+        method: 'POST',
+        path: messagePath!,
+        headersTimeout: 5000,
+        headers: { 'content-type': 'application/json', 'mcp-proxy-type': 'ignored' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'sse-test', version: '1' } },
+        }),
+      });
+      assert.equal(result.statusCode, 202);
+      await result.body.dump();
+    } finally {
+      await destroy();
+    }
+  });
+
+  it('forwards a stateful stream session across workers', async () => {
+    const { endpoint, connectWorker, destroy } = createConnections();
     const headers = { accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
     const post = (client: HttpClient, message: object, session?: string, extra = {}) =>
       client.request({
@@ -101,7 +147,7 @@ describe('MCP stream proxy', () => {
       await closed.body.dump();
       await stream.body.dump();
     } finally {
-      await Promise.all(connections.map((client) => client.destroy()));
+      await destroy();
     }
   });
 });

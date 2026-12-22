@@ -91,6 +91,7 @@ export class EggMcpRouter implements McpRouter {
   mcpServerHelperMap: Record<string, () => MCPServerHelper> = {};
   private streamServers: Partial<Record<string, { close(): Promise<void> }>> = {};
   private streamServerNames: Partial<Record<string, string>> = {};
+  private readonly activeStreamRequests = new WeakMap<StreamableHTTPServerTransport, number>();
   private streamCleanupTimers: Partial<Record<string, NodeJS.Timeout>> = {};
   private streamClosePromises: Partial<Record<string, Promise<void>>> = {};
   streamTransports: Record<string, StreamableHTTPServerTransport> = {};
@@ -250,6 +251,7 @@ export class EggMcpRouter implements McpRouter {
             await mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
           }
           let streamSessionId: string | undefined;
+          let finishInit: (() => void) | undefined;
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => this.mcpConfig.getSessionIdGenerator(name)(ctx),
             eventStore,
@@ -258,13 +260,12 @@ export class EggMcpRouter implements McpRouter {
             },
             onsessioninitialized: async (sessionId) => {
               streamSessionId = sessionId;
-              this.clearStreamCleanupTimer(sessionId);
               this.streamTransports[sessionId] = transport;
               this.streamServers[sessionId] = mcpServerHelper.server;
               if (name) {
                 this.streamServerNames[sessionId] = name;
               }
-              this.scheduleStreamMcpServerCleanup(sessionId, name);
+              finishInit = this.beginStreamRequest(sessionId, transport);
               for (const hook of this.hooks) {
                 await hook.onStreamSessionInitialized?.(
                   this.app.currentContext!,
@@ -314,7 +315,7 @@ export class EggMcpRouter implements McpRouter {
               });
             });
           } finally {
-            this.scheduleStreamMcpServerCleanup(streamSessionId, name);
+            finishInit?.();
           }
         } else {
           ctx.status = 400;
@@ -333,12 +334,8 @@ export class EggMcpRouter implements McpRouter {
           ? this.streamTransports[sessionId]
           : undefined;
         if (transport) {
-          this.scheduleStreamMcpServerCleanup(sessionId, name);
-          for (const hook of this.hooks) {
-            await hook.preHandle?.(this.app.currentContext!);
-          }
+          const finishRequest = this.beginStreamRequest(sessionId, transport);
           ctx.respond = false;
-
           try {
             await ctx.app.ctxStorage.run(ctx, async () => {
               await mw(ctx, async () => {
@@ -347,7 +344,7 @@ export class EggMcpRouter implements McpRouter {
               });
             });
           } finally {
-            this.scheduleStreamMcpServerCleanup(sessionId, name);
+            finishRequest();
           }
           return;
         }
@@ -455,8 +452,29 @@ export class EggMcpRouter implements McpRouter {
     }
   }
 
+  // A GET stream and several POST requests can share the same session. Only the
+  // last completed response starts the idle clock, including on the proxy path.
+  beginStreamRequest(sessionId: string, transport: StreamableHTTPServerTransport): () => void {
+    this.clearStreamCleanupTimer(sessionId);
+    this.activeStreamRequests.set(transport, (this.activeStreamRequests.get(transport) ?? 0) + 1);
+    return () => {
+      const count = this.activeStreamRequests.get(transport);
+      if (!count) return;
+      if (count > 1) {
+        this.activeStreamRequests.set(transport, count - 1);
+        return;
+      }
+      this.activeStreamRequests.delete(transport);
+      if (this.streamTransports[sessionId] === transport) this.scheduleStreamMcpServerCleanup(sessionId);
+    };
+  }
+
   scheduleStreamMcpServerCleanup(sessionId: string | undefined, name?: string): void {
-    if (!sessionId || !this.streamTransports[sessionId]) {
+    if (
+      !sessionId ||
+      !this.streamTransports[sessionId] ||
+      this.activeStreamRequests.has(this.streamTransports[sessionId])
+    ) {
       return;
     }
     const timeout = this.mcpConfig.getStreamSessionIdleTimeout(name ?? this.streamServerNames[sessionId]);

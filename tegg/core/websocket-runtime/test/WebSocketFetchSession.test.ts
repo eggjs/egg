@@ -42,6 +42,19 @@ class FakeWebSocket extends EventEmitter {
 }
 
 describe('test/WebSocketFetchSession.test.ts', () => {
+  it('preserves queued errors when discarding unsent data on close', async () => {
+    const socket = new FakeWebSocket();
+    const events = new WebSocketEventStream(socket);
+    socket.emit('message', 'discard');
+    socket.emit('error', new Error('queued'));
+    socket.close();
+    assert.equal(events.closed, true);
+    const seen = [];
+    for await (const event of events) seen.push(event.type);
+    assert.deepEqual(seen, ['connection', 'open', 'error', 'close']);
+    assert.equal(events.droppedMessageCount, 1);
+  });
+
   it('should keep waiting for close after a socket error', async () => {
     const socket = new FakeWebSocket();
     const errors: Error[] = [];

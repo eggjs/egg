@@ -27,6 +27,7 @@ export class ServiceWorkerApp {
   readonly #initOptions: InitStandaloneAppOptions;
   readonly #servers: http.Server[] = [];
   readonly #upgradedSockets = new Set<Duplex>();
+  readonly #upgradeTasks = new Set<Promise<void>>();
   #initialized = false;
 
   constructor(cwd: string, options?: ServiceWorkerAppOptions) {
@@ -101,10 +102,12 @@ export class ServiceWorkerApp {
       this.#upgradedSockets.add(socket);
       socket.once('close', () => this.#upgradedSockets.delete(socket));
       const event: WebSocketUpgradeEvent = { type: 'websocket', request, socket, head };
-      this.handleEvent<void>(event).catch((error) => {
+      const task = this.handleEvent<void>(event).catch((error) => {
         console.error('[service-worker] WebSocket upgrade failed', error);
         socket.destroy();
       });
+      this.#upgradeTasks.add(task);
+      void task.finally(() => this.#upgradeTasks.delete(task));
     });
     this.#servers.push(server);
     await new Promise<void>((resolve, reject) => {
@@ -175,6 +178,8 @@ export class ServiceWorkerApp {
       ),
     );
     this.#servers.length = 0;
+    // The TCP close event can precede an asynchronous controller close hook.
+    await Promise.allSettled(this.#upgradeTasks);
     await this.#app.destroy();
   }
 }

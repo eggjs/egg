@@ -7,15 +7,12 @@ export type ToolExtra = Parameters<Parameters<McpServer['tool']>['4']>['1'];
 
 export type ToolOutputSchema = ZodRawShapeCompat;
 
-export type MCPToolSuccessResponse<OutputSchema extends ToolOutputSchema> = Omit<
-  CallToolResult,
-  'isError' | 'structuredContent'
-> & {
+export type MCPToolSuccessResponse<OutputSchema extends ToolOutputSchema> = CallToolResult & {
   isError?: false;
   structuredContent: ShapeOutput<OutputSchema>;
 };
 
-export type MCPToolErrorResponse = Omit<CallToolResult, 'isError'> & {
+export type MCPToolErrorResponse = CallToolResult & {
   isError: true;
 };
 

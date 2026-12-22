@@ -46,6 +46,7 @@ export class WebSocketEventStream<Data = unknown, CloseReason = Buffer>
   private waiters: Array<(result: EventIteratorResult<Data, CloseReason>) => void> = [];
   private closeListeners = new Set<() => void>();
   private disposed = false;
+  private socketClosed = false;
   private closeYielded = false;
   private droppedMessages = 0;
   private readonly onMessage = (data: Data) => {
@@ -58,12 +59,13 @@ export class WebSocketEventStream<Data = unknown, CloseReason = Buffer>
     if (this.disposed) {
       return;
     }
+    this.socketClosed = true;
     for (const listener of this.closeListeners) {
       listener();
     }
     this.closeListeners.clear();
     this.droppedMessages += this.events.filter((event) => event.type === 'message').length;
-    this.events = this.events.filter((event) => event.type === 'connection' || event.type === 'open');
+    this.events = this.events.filter((event) => event.type !== 'message');
     this.socket.removeListener('message', this.onMessage);
     this.socket.removeListener('error', this.onError);
     this.socket.removeListener('close', this.onClose);
@@ -81,7 +83,7 @@ export class WebSocketEventStream<Data = unknown, CloseReason = Buffer>
   }
 
   get closed(): boolean {
-    return this.closeYielded || this.events.some((event) => event.type === 'close');
+    return this.socketClosed;
   }
 
   get droppedMessageCount(): number {

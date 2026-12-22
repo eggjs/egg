@@ -52,6 +52,20 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
     }
   });
 
+  it('waits for asynchronous close hooks on shutdown', async () => {
+    const second = new ServiceWorkerApp(path.join(import.meta.dirname, '../fixtures/websocket'));
+    const listener = await second.serve();
+    const otherPort = (listener.address() as AddressInfo).port;
+    const socket = new WebSocket('ws://127.0.0.1:' + otherPort + '/ws-fetch/shutdown');
+    try {
+      const queue = createJSONMessageQueue(socket);
+      await queue.nextMany(2);
+    } finally {
+      await second.destroy();
+    }
+    assert.ok(fetchCloseEvents.some((event) => event.startsWith('shutdown:')));
+  });
+
   it('should handle websocket controller in standalone service worker', async () => {
     const ws = createClient('/ws/echo/123?name=tegg&tag=a&tag=b', {
       'x-client-id': 'standalone-client',
