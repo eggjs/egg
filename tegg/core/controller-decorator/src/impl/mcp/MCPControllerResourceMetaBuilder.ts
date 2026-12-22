@@ -33,6 +33,7 @@ export class MCPControllerResourceMetaBuilder {
       advices,
       needAcl,
       aclCode,
+      contextParamIndex: MethodInfoUtil.getMethodContextIndex(this.clazz, this.methodName),
       extra,
       ...params,
     });

@@ -45,7 +45,9 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.23.0",
     "@types/node": "catalog:",
+    "@types/ws": "catalog:",
     "typescript": "catalog:",
+    "ws": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

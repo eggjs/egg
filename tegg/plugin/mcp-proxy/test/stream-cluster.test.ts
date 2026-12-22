@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+
+import { mm } from '@eggjs/mock';
+import { Client as HttpClient } from 'undici';
+import { describe, beforeAll, afterAll, it } from 'vite-plus/test';
+
+describe('MCP stream proxy', () => {
+  let app: ReturnType<typeof mm.cluster>;
+  beforeAll(async () => {
+    app = mm.cluster({ baseDir: path.join(import.meta.dirname, 'fixtures/apps/mcp-tegg-controller'), workers: 2 });
+    await app.ready();
+  }, 30_000);
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('should configure cluster client connect timeout', async () => {
+    const response = await app.httpRequest().get('/cluster-options').expect(200);
+    assert.deepEqual(response.body, {
+      proxyConnectTimeout: 30000,
+      usesAppClusterPort: true,
+    });
+  });
+
+  it('forwards a stateful stream session across workers', async () => {
+    const endpoint = new URL(app.httpRequest().post('/mcp/stream').url);
+    const connections: HttpClient[] = [];
+    // Each connection stays on one Egg worker. Select other workers explicitly so
+    // socket reuse cannot accidentally exercise only the local transport.
+    async function connectWorker(exclude?: string) {
+      for (let i = 0; i < 12; i++) {
+        const client = new HttpClient(endpoint.origin);
+        connections.push(client);
+        const pid = await client.request({ method: 'GET', path: '/cluster-options' });
+        await pid.body.dump();
+        const worker = pid.headers['x-worker-pid'];
+        assert(typeof worker === 'string');
+        if (worker !== exclude) return { client, worker };
+      }
+      throw new Error('Could not connect to a second Egg worker');
+    }
+    const headers = { accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
+    const post = (client: HttpClient, message: object, session?: string, extra = {}) =>
+      client.request({
+        method: 'POST',
+        path: endpoint.pathname,
+        headersTimeout: 3000,
+        headers: { ...headers, ...(session && { 'mcp-session-id': session }), ...extra },
+        body: JSON.stringify({ jsonrpc: '2.0', ...message }),
+      });
+    try {
+      const owner = await connectWorker();
+      const proxy = await connectWorker(owner.worker);
+      const events = await connectWorker(owner.worker);
+      const init = await post(owner.client, {
+        method: 'initialize',
+        id: 1,
+        params: {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          clientInfo: { name: 'cluster-test', version: '1' },
+        },
+      });
+      assert.equal(init.statusCode, 200);
+      await init.body.dump();
+      const session = init.headers['mcp-session-id'];
+      assert(typeof session === 'string');
+      const ack = await post(proxy.client, { method: 'notifications/initialized' }, session);
+      assert.equal(ack.statusCode, 202);
+      assert.equal(ack.headers['content-type'], undefined);
+      assert.equal(await ack.body.text(), '');
+
+      const stream = await events.client.request({
+        method: 'GET',
+        path: endpoint.pathname,
+        headersTimeout: 3000,
+        headers: { accept: 'text/event-stream', 'mcp-session-id': session },
+      });
+      assert.equal(stream.statusCode, 200);
+
+      assert.equal(stream.headers['mcp-session-id'], session);
+
+      const list = await post(proxy.client, { id: 2, method: 'tools/list' }, session);
+      assert.equal(list.statusCode, 200);
+
+      assert.match(await list.body.text(), /inspect/);
+
+      const closed = await proxy.client.request({
+        method: 'DELETE',
+        path: endpoint.pathname,
+        headersTimeout: 3000,
+        headers: { 'mcp-session-id': session, 'content-type': 'text/plain' },
+      });
+      assert.equal(closed.statusCode, 200);
+      await closed.body.dump();
+      await stream.body.dump();
+    } finally {
+      await Promise.all(connections.map((client) => client.destroy()));
+    }
+  });
+});

@@ -13,9 +13,16 @@ import type {
   RunObject,
   AgentMessage,
   AgentStore,
+  RunUsage,
+  RuntimeMessage,
   StreamEvent,
 } from '@eggjs/tegg-types/agent-runtime';
 import {
+  hasRuntimeMessageProtocol,
+  runtimeMessageViolation,
+  RUNTIME_MESSAGE_CONVERSATIONAL_KEY,
+  RUNTIME_MESSAGE_PROTOCOL_KEY,
+  RUNTIME_MESSAGE_PROTOCOL,
   RunStatus,
   AgentObjectType,
   AgentConflictError,
@@ -61,8 +68,37 @@ export const AGENT_RUNTIME: unique symbol = Symbol('agentRuntime');
  * for the semantics and the default heuristic used when this hook is absent.
  */
 export interface AgentExecutor {
-  execRun(input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage>;
+  execRun(input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage | RuntimeMessage>;
   isSessionCommitted?(msg: AgentMessage, history: AgentMessage[]): boolean | Promise<boolean>;
+}
+
+/**
+ * What the runtime actually needs to know about a message, once the
+ * version-specific details are stripped away.
+ *
+ * Both contracts converge here, so everything downstream — the run state machine,
+ * the SSE event log and its `lastSeq` replay, the cancel watchdog, the persistence
+ * cursor — is written once and shared:
+ *
+ *   V1 (`@AgentController`)   Claude-shaped `AgentMessage` → inferred via heuristics
+ *   V2 (`@AgentControllerV2`) self-describing `RuntimeMessage` → read off its fields
+ */
+interface NormalizedMessage {
+  /** Which contract produced this message; decides the fallbacks that apply. */
+  readonly protocol: 'v1' | 'v2';
+  /** The value handed to the store and to SSE consumers. */
+  readonly message: AgentMessage;
+  readonly eventType: string;
+  readonly durable: boolean;
+  readonly conversational: boolean;
+  /**
+   * V1 leaves this undefined so the hook/heuristic decides. V2 states it, and a
+   * missing value means "not committed" — the runtime cannot inspect an opaque
+   * payload, so there is nothing to fall back to.
+   */
+  readonly sessionCommitted?: boolean;
+  readonly usage?: RunUsage;
+  readonly apiDurationMs?: number;
 }
 
 export interface AgentRuntimeOptions {
@@ -100,7 +136,7 @@ export class AgentRuntime {
   // execution loops. Covers a TOCTOU window where another actor (most
   // notably cancelRun's commit-timeout watchdog, which writes Failed) sets
   // a terminal state while this worker has just exited the for-await loop
-  // but hasn't yet written rb.complete(usage). Completed is intentionally
+  // but hasn't yet written rb.complete(). Completed is intentionally
   // excluded so the normal success path is not routed through here.
   private static readonly POST_LOOP_TERMINAL_STATUSES = new Set<RunStatus>([
     RunStatus.Cancelling,
@@ -158,7 +194,9 @@ export class AgentRuntime {
   private async ensureThread(input: CreateRunInput): Promise<{ threadId: string; input: CreateRunInput }> {
     const metadata = validateMetadata(input.metadata);
     if (input.threadId) {
-      const thread = await this.store.getThread(input.threadId);
+      const isResume = this.store.hasMessages
+        ? await this.store.hasMessages(input.threadId)
+        : (await this.store.getThread(input.threadId)).messages.length > 0;
       if (metadata && Object.keys(metadata).length > 0) {
         if (!this.store.updateThreadMetadata) {
           throw new Error('AgentStore does not support updating thread metadata');
@@ -171,7 +209,6 @@ export class AgentRuntime {
           this.logger.error('[AgentRuntime] failed to persist metadata onto thread threadId=%s:', input.threadId, err);
         }
       }
-      const isResume = thread.messages.length > 0;
       return { threadId: input.threadId, input: { ...input, isResume } };
     }
     const thread = await this.store.createThread(metadata);
@@ -209,28 +246,47 @@ export class AgentRuntime {
     this.runningTasks.set(run.id, task);
 
     const streamMessages: AgentMessage[] = [];
-    // Persist a turn's transcript to the thread at most once, even if a later
-    // store call (e.g. updateRun) throws after a successful append and routes
-    // us through a catch-block persist. Guarded by task.committed so we never
-    // write a thread the executor has not persisted to its own session.
-    let messagesPersisted = false;
-    const persistPartialOnce = async (): Promise<void> => {
-      if (!task.committed || messagesPersisted) return;
-      messagesPersisted = true;
-      await this.persistPartialMessages(threadId, input, streamMessages);
-    };
+    // Normalization results in yield order, parallel to `streamMessages`.
+    // Deliberately not keyed by the message object: a V2 payload may be any
+    // object, including one yielded more than once, so identity is not a usable
+    // key — and a primitive would not be a valid WeakMap key at all.
+    const normalized: NormalizedMessage[] = [];
+    // Mirror the turn's transcript into thread storage. Guarded by
+    // task.committed so we never write a thread the executor has not persisted
+    // to its own session; idempotent so the success path and any catch-block
+    // persist never duplicate history. The in-loop flush makes a running turn
+    // visible to OSS-polling readers incrementally.
+    const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
     try {
       await this.store.updateRun(run.id, rb.start());
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
-          await persistPartialOnce();
+          await flushQuietly();
           await this.finaliseAbortedRun(run.id);
           const latest = await this.store.getRun(run.id);
           return RunBuilder.fromRecord(latest).snapshot();
         }
-        streamMessages.push(msg);
-        await this.markCommittedIfNeeded(task, msg, streamMessages);
+        const n = this.normalize(msg);
+        streamMessages.push(n.message);
+        normalized.push(n);
+        await this.markCommittedIfNeeded(task, n, streamMessages);
+        // Mirror each message as it is produced (gated on commit inside flush)
+        // so an OSS-polling observer sees a running turn grow in real time.
+        await flushQuietly();
+      }
+
+      // A late abort (external signal / destroy) can land while the last
+      // in-loop flush or markCommitted is awaiting; if the executor then ends
+      // naturally we exit the loop without re-checking at the top. Re-check the
+      // local signal before the success path so an aborted run is not marked
+      // Completed (the store-status check below only catches cancelRun, which
+      // writes a terminal-ish status).
+      if (abortController.signal.aborted) {
+        await flushQuietly();
+        await this.finaliseAbortedRun(run.id);
+        const latest = await this.store.getRun(run.id);
+        return RunBuilder.fromRecord(latest).snapshot();
       }
 
       // TOCTOU: another worker (e.g. cancelRun, or its commit-timeout
@@ -239,27 +295,27 @@ export class AgentRuntime {
       // terminal state instead of overwriting it with Completed.
       const currentRun = await this.store.getRun(run.id);
       if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
-        await persistPartialOnce();
+        await flushQuietly();
         await this.finaliseAbortedRun(run.id);
         const latest = await this.store.getRun(run.id);
         return RunBuilder.fromRecord(latest).snapshot();
       }
 
-      const usage = MessageConverter.extractUsage(streamMessages);
+      const usage = this.resolveUsage(normalized);
 
-      // Append input messages + stream messages to thread (excluding stream_event deltas)
-      await this.store.appendMessages(threadId, [
-        ...MessageConverter.toAgentMessages(input.input.messages),
-        ...MessageConverter.filterForStorage(streamMessages),
-      ]);
-      messagesPersisted = true;
+      // Final flush on the success path: forces past the commit gate so a run
+      // that finished normally always persists its full transcript even if it
+      // never committed (a system-only run, or a conservative isSessionCommitted).
+      // Usually a no-op tail since the loop already mirrored each message.
+      // Errors propagate so a failed persist routes through the catch.
+      await flush(true);
 
-      await this.store.updateRun(run.id, rb.complete(usage));
+      await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
 
       return rb.snapshot();
     } catch (err: unknown) {
       if (abortController.signal.aborted) {
-        await persistPartialOnce();
+        await flushQuietly();
         await this.finaliseAbortedRun(run.id);
         const latest = await this.store.getRun(run.id);
         return RunBuilder.fromRecord(latest).snapshot();
@@ -268,7 +324,7 @@ export class AgentRuntime {
       // the partial transcript so the thread history keeps the user turn and
       // any committed assistant output instead of silently dropping the run.
       // No-op if the success path already appended (avoids duplicate history).
-      await persistPartialOnce();
+      await flushQuietly();
       try {
         await this.store.updateRun(run.id, rb.fail(err as Error));
       } catch (storeErr) {
@@ -309,24 +365,35 @@ export class AgentRuntime {
 
     void (async () => {
       const streamMessages: AgentMessage[] = [];
-      // Persist a turn's transcript to the thread at most once (see syncRun).
-      let messagesPersisted = false;
-      const persistPartialOnce = async (): Promise<void> => {
-        if (!task.committed || messagesPersisted) return;
-        messagesPersisted = true;
-        await this.persistPartialMessages(threadId, input, streamMessages);
-      };
+      // Normalization results in yield order, parallel to `streamMessages` (see syncRun).
+      const normalized: NormalizedMessage[] = [];
+      // Mirror the turn's transcript into thread storage (see syncRun /
+      // createMessageFlusher for the commit-gate + idempotency semantics).
+      const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
       try {
         await this.store.updateRun(run.id, rb.start());
 
         for await (const msg of this.executor.execRun(input, abortController.signal)) {
           if (abortController.signal.aborted) {
-            await persistPartialOnce();
+            await flushQuietly();
             await this.finaliseAbortedRun(run.id);
             return;
           }
-          streamMessages.push(msg);
-          await this.markCommittedIfNeeded(task, msg, streamMessages);
+          const n = this.normalize(msg);
+          streamMessages.push(n.message);
+          normalized.push(n);
+          await this.markCommittedIfNeeded(task, n, streamMessages);
+          // Mirror each message as it is produced (see syncRun).
+          await flushQuietly();
+        }
+
+        // Late-abort re-check (see syncRun): close the window where an external
+        // abort / destroy lands during the final loop body and the executor
+        // then ends naturally, before the success path marks it Completed.
+        if (abortController.signal.aborted) {
+          await flushQuietly();
+          await this.finaliseAbortedRun(run.id);
+          return;
         }
 
         // TOCTOU: respect any terminal-ish status set by another worker
@@ -334,27 +401,24 @@ export class AgentRuntime {
         // an external expiration) instead of overwriting it with Completed.
         const currentRun = await this.store.getRun(run.id);
         if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
-          await persistPartialOnce();
+          await flushQuietly();
           return;
         }
 
-        const usage = MessageConverter.extractUsage(streamMessages);
+        const usage = this.resolveUsage(normalized);
 
-        // Append input messages + stream messages to thread (excluding stream_event deltas)
-        await this.store.appendMessages(threadId, [
-          ...MessageConverter.toAgentMessages(input.input.messages),
-          ...MessageConverter.filterForStorage(streamMessages),
-        ]);
-        messagesPersisted = true;
+        // Final flush on the success path: forces past the commit gate (see
+        // syncRun) so a normally-finished run always persists its transcript.
+        await flush(true);
 
-        await this.store.updateRun(run.id, rb.complete(usage));
+        await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
       } catch (err: unknown) {
         if (!abortController.signal.aborted) {
           // Non-abort failure (e.g. upstream stream terminated mid-turn).
           // Persist the partial transcript before marking the run failed so
           // the thread history is not silently dropped. No-op if the success
           // path already appended (avoids duplicate history).
-          await persistPartialOnce();
+          await flushQuietly();
           try {
             const currentRun = await this.store.getRun(run.id);
             if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
@@ -364,7 +428,7 @@ export class AgentRuntime {
             this.logger.error('[AgentRuntime] failed to update run status after error:', storeErr);
           }
         } else {
-          await persistPartialOnce();
+          await flushQuietly();
           await this.finaliseAbortedRun(run.id);
           this.logger.error('[AgentRuntime] execRun error during abort:', err);
         }
@@ -479,31 +543,45 @@ export class AgentRuntime {
   ): Promise<void> {
     const abortController = task.abortController;
     const streamMessages: AgentMessage[] = [];
-    // Persist a turn's transcript to the thread at most once (see syncRun).
-    let messagesPersisted = false;
-    const persistPartialOnce = async (): Promise<void> => {
-      if (!task.committed || messagesPersisted) return;
-      messagesPersisted = true;
-      await this.persistPartialMessages(threadId, input, streamMessages);
-    };
+    // Normalization results in yield order, parallel to `streamMessages` (see syncRun).
+    const normalized: NormalizedMessage[] = [];
+    // Mirror the turn's transcript into thread storage (see syncRun /
+    // createMessageFlusher). The SSE event log (pushEvent → JSONL) is separate
+    // and always per-message; this flush controls the persisted thread mirror.
+    const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
     try {
       await this.store.updateRun(runId, rb.start());
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
-          await persistPartialOnce();
+          await flushQuietly();
           await this.finaliseAbortedRun(runId);
           this.pushEvent(buffer, 'error', { message: 'cancelled', runId });
           return;
         }
 
-        streamMessages.push(msg);
+        const n = this.normalize(msg);
+        streamMessages.push(n.message);
+        normalized.push(n);
 
-        // Pass through SDK message directly as event data
-        const eventType = msg.type || 'message';
-        this.pushEvent(buffer, eventType, msg);
+        // Event name and payload both come from the normalized view: V1 derives
+        // them from the Claude-shaped message, V2 states them explicitly.
+        this.pushEvent(buffer, n.eventType, n.message);
 
-        await this.markCommittedIfNeeded(task, msg, streamMessages);
+        await this.markCommittedIfNeeded(task, n, streamMessages);
+        // Mirror each message to the thread as it is produced (see syncRun).
+        // Separate from the SSE event log (pushEvent) above.
+        await flushQuietly();
+      }
+
+      // Late-abort re-check (see syncRun): close the window where an external
+      // abort / destroy lands during the final loop body and the executor then
+      // ends naturally, before the success path marks it Completed.
+      if (abortController.signal.aborted) {
+        await flushQuietly();
+        await this.finaliseAbortedRun(runId);
+        this.pushEvent(buffer, 'error', { message: 'cancelled', runId });
+        return;
       }
 
       // TOCTOU: respect any terminal-ish status set by another worker
@@ -511,19 +589,16 @@ export class AgentRuntime {
       // an external expiration) instead of overwriting it with Completed.
       const currentRun = await this.store.getRun(runId);
       if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
-        await persistPartialOnce();
+        await flushQuietly();
         this.pushEvent(buffer, 'error', { message: currentRun.status, runId });
         return;
       }
 
-      // Persist to store (excluding stream_event deltas)
-      const usage = MessageConverter.extractUsage(streamMessages);
-      await this.store.appendMessages(threadId, [
-        ...MessageConverter.toAgentMessages(input.input.messages),
-        ...MessageConverter.filterForStorage(streamMessages),
-      ]);
-      messagesPersisted = true;
-      await this.store.updateRun(runId, rb.complete(usage));
+      // Final flush on the success path: forces past the commit gate (see
+      // syncRun) so a normally-finished run always persists its transcript.
+      const usage = this.resolveUsage(normalized);
+      await flush(true);
+      await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
 
       this.pushEvent(buffer, 'done', { result: 'success', runId });
     } catch (err: unknown) {
@@ -532,7 +607,7 @@ export class AgentRuntime {
         // Persist the partial transcript before marking the run failed so the
         // thread history is not silently dropped. No-op if the success path
         // already appended (avoids duplicate history).
-        await persistPartialOnce();
+        await flushQuietly();
         try {
           const currentRun = await this.store.getRun(runId);
           if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
@@ -543,7 +618,7 @@ export class AgentRuntime {
         }
         this.pushEvent(buffer, 'error', { message: (err as Error).message, runId });
       } else {
-        await persistPartialOnce();
+        await flushQuietly();
         await this.finaliseAbortedRun(runId);
         this.logger.error('[AgentRuntime] execRun error during abort:', err);
         this.pushEvent(buffer, 'error', { message: 'cancelled', runId });
@@ -555,28 +630,144 @@ export class AgentRuntime {
   }
 
   /**
-   * Flip the task's `committed` flag the first time the executor's current
-   * message indicates its session has been persisted to storage. Uses the
-   * executor's `isSessionCommitted` hook when available, otherwise a default
-   * heuristic where any message with `type !== 'system'` counts as committed
-   * (the Claude Code SDK writes the jsonl around the first non-system event).
+   * Collapse either contract into {@link NormalizedMessage}.
+   *
+   * The V1 branch reproduces the runtime's original inline logic verbatim, so a
+   * `@AgentController` app observes no behavioural change: `stream_event` (and the
+   * `system/thinking_tokens` bookkeeping message) stay out of thread history,
+   * `msg.type` doubles as the SSE event name, and usage keeps coming from
+   * Claude-shaped `result` messages via {@link MessageConverter.extractUsage}.
+   *
+   * The V2 branch simply reads the fields the executor declared, and exposes
+   * `payload` as the stored/streamed value — the framework never inspects it.
    */
-  private async markCommittedIfNeeded(task: RunTaskState, msg: AgentMessage, history: AgentMessage[]): Promise<void> {
+  private normalize(msg: AgentMessage | RuntimeMessage): NormalizedMessage {
+    if (hasRuntimeMessageProtocol(msg)) {
+      // Branded but malformed: fail the run loudly. Letting it fall through to
+      // the V1 branch would silently rename the event, persist the envelope
+      // rather than the payload, and mark the session committed on the spot.
+      const violation = runtimeMessageViolation(msg);
+      if (violation) {
+        throw new AgentInvalidRequestError(`invalid RuntimeMessage: ${violation}`);
+      }
+      const v2 = msg as RuntimeMessage;
+      return {
+        protocol: 'v2',
+        message: v2.payload as AgentMessage,
+        eventType: v2.eventType,
+        durable: v2.persistence === 'durable',
+        conversational: v2.conversational ?? true,
+        sessionCommitted: v2.sessionCommitted ?? false,
+        usage: v2.usage,
+        apiDurationMs: v2.apiDurationMs,
+      };
+    }
+    const v1 = msg as AgentMessage;
+    return {
+      protocol: 'v1',
+      message: v1,
+      eventType: v1.type || 'message',
+      durable: !MessageConverter.isTransientMessage(v1),
+      conversational: v1.type === 'user' || v1.type === 'assistant',
+      sessionCommitted: undefined,
+      usage: undefined,
+      apiDurationMs: undefined,
+    };
+  }
+
+  /**
+   * Flip the task's `committed` flag the first time the session is known to be
+   * persisted, so a pending `cancelRun` may safely abort.
+   *
+   * V1 asks the executor's `isSessionCommitted` hook, falling back to "any
+   * non-system message counts". V2 reads the flag off the envelope and does
+   * *not* fall back: the payload is opaque, so the Claude-shaped heuristic would
+   * be meaningless — and would wrongly commit on the very first progress event.
+   */
+  private async markCommittedIfNeeded(
+    task: RunTaskState,
+    normalized: NormalizedMessage,
+    history: AgentMessage[],
+  ): Promise<void> {
     if (task.committed) return;
     let committed: boolean;
-    try {
-      committed =
-        typeof this.executor.isSessionCommitted === 'function'
-          ? await this.executor.isSessionCommitted(msg, history)
-          : msg.type !== 'system';
-    } catch (err) {
-      this.logger.error('[AgentRuntime] isSessionCommitted threw, treating as not committed:', err);
-      committed = false;
+    if (normalized.protocol === 'v2') {
+      committed = normalized.sessionCommitted === true;
+    } else {
+      try {
+        committed =
+          typeof this.executor.isSessionCommitted === 'function'
+            ? await this.executor.isSessionCommitted(normalized.message, history)
+            : normalized.message.type !== 'system';
+      } catch (err) {
+        this.logger.error('[AgentRuntime] isSessionCommitted threw, treating as not committed:', err);
+        committed = false;
+      }
     }
     if (committed) {
       task.committed = true;
       task.emitter.emit('commit');
     }
+  }
+
+  /**
+   * Token usage for the run.
+   *
+   * A V2 executor declares it; the Claude-shaped extractor only ever sees V1
+   * messages, so an opaque V2 payload that happens to resemble a `result`
+   * message cannot be mined for numbers it never meant to report.
+   */
+  private resolveUsage(normalized: NormalizedMessage[]): RunUsage | undefined {
+    let declared: RunUsage | undefined;
+    for (const n of normalized) {
+      if (n.usage) declared = n.usage;
+    }
+    if (declared) return declared;
+    // Both extractors return undefined for an empty list, so a pure-V2 stream
+    // resolves to undefined and a pure-V1 stream is byte-for-byte the old call.
+    return MessageConverter.extractUsage(AgentRuntime.v1MessagesOf(normalized));
+  }
+
+  /** Pure model API time, resolved the same way as {@link resolveUsage}. */
+  private resolveApiDurationMs(normalized: NormalizedMessage[]): number | undefined {
+    let declared: number | undefined;
+    for (const n of normalized) {
+      if (n.apiDurationMs !== undefined) declared = n.apiDurationMs;
+    }
+    if (declared !== undefined) return declared;
+    return MessageConverter.extractApiDurationMs(AgentRuntime.v1MessagesOf(normalized));
+  }
+
+  /**
+   * The Claude-shaped messages in a stream. Keeping V2 out means an opaque
+   * payload that happens to resemble a `result` message cannot be mined for
+   * numbers it never meant to report.
+   */
+  private static v1MessagesOf(normalized: NormalizedMessage[]): AgentMessage[] {
+    return normalized.filter((n) => n.protocol === 'v1').map((n) => n.message);
+  }
+
+  /**
+   * Stamp a V2 record with its `conversational` declaration so reads can honour
+   * it without inspecting the payload. V1 messages are stored untouched — their
+   * conversational status is still derived from `type` on read, as before.
+   *
+   * The protocol stamp rides along so the declaration is attributable: without
+   * it, a V1 record that already used `conversational` as its own extension
+   * field would start being read as a V2 declaration after the upgrade, hiding
+   * assistant messages or exposing system ones.
+   */
+  private annotateForStorage(normalized: NormalizedMessage): AgentMessage {
+    if (normalized.protocol === 'v1') return normalized.message;
+    const msg = normalized.message as AgentMessage & { eggExt?: Record<string, unknown> };
+    return {
+      ...msg,
+      eggExt: {
+        ...msg.eggExt,
+        [RUNTIME_MESSAGE_PROTOCOL_KEY]: RUNTIME_MESSAGE_PROTOCOL,
+        [RUNTIME_MESSAGE_CONVERSATIONAL_KEY]: normalized.conversational,
+      },
+    } as AgentMessage;
   }
 
   /**
@@ -624,35 +815,97 @@ export class AgentRuntime {
   }
 
   /**
-   * Persist input + collected stream messages to the thread when a run ends
-   * on a non-success path — either an abort/cancel, or a mid-turn failure
-   * (e.g. the upstream stream is terminated). Keeping the thread in sync with
-   * any partial state that the executor has already written (e.g. Claude CLI
-   * session file) is what allows subsequent resume requests to continue from a
-   * consistent history instead of diverging and failing at executor startup,
-   * and prevents a failed turn from vanishing entirely from thread history.
+   * Build the per-run helper that mirrors a turn's transcript into thread
+   * storage. The same helper backs every run path (sync/async/stream). It is
+   * called once per message inside the run loop (so an OSS-polling observer
+   * sees a running turn grow in real time) and once more on completion.
    *
-   * Callers must check `task.committed` before invoking this; if the
-   * executor never reached a committed state the thread should be left
-   * untouched so the next run starts fresh instead of trying to resume a
-   * session that was never created on disk.
+   * **Single active run per thread.** Incremental mirroring assumes at most one
+   * run is advancing a given thread at a time. This is already required by the
+   * executor model — a thread maps to one resumable executor session (e.g. the
+   * Claude Code SDK jsonl), which two concurrent runs would diverge regardless
+   * of how the thread is mirrored. With per-message appends, concurrent runs on
+   * one thread would additionally interleave their messages into a transcript
+   * that cannot be resumed as a valid conversation. Callers must serialize runs
+   * per thread (the typical "one conversation = one sequential thread" model);
+   * the runtime does not enforce it.
    *
-   * Errors are swallowed here so a store failure cannot mask the original
-   * abort/failure or prevent the run status from being finalised.
+   * Semantics it guarantees, regardless of how often it is called:
+   *
+   * - **Commit gate** (default): nothing is written before the executor's
+   *   session is committed (`task.committed`). If a run dies *before* committing
+   *   — an abort or a mid-turn failure — the thread is left untouched so the
+   *   next run starts fresh instead of trying to resume a session that was
+   *   never created on disk. The gate is bypassed by `flush(true)`, used only on
+   *   the *successful* completion path: a run that finished normally must
+   *   persist its full transcript even if `task.committed` was never flipped
+   *   (e.g. a system-only run, or a conservative custom `isSessionCommitted`),
+   *   matching the pre-incremental behaviour where the success path appended
+   *   unconditionally.
+   * - **Input-once**: the user input messages are prepended exactly once, on
+   *   the first write.
+   * - **At-most-once per message**: a `flushedCount` cursor tracks how far
+   *   `streamMessages` has been mirrored; cursor/flags only advance after a
+   *   successful append, so a failed append is retried (never duplicated and
+   *   never silently dropped) by the next flush.
+   * - **Storage filter**: `stream_event` deltas and
+   *   `system/thinking_tokens` progress counters are never persisted.
+   *
+   * The persisted transcript is input messages followed by every non-transient
+   * message emitted by the executor.
    */
-  private async persistPartialMessages(
+  private createMessageFlusher(
     threadId: string,
     input: CreateRunInput,
-    streamMessages: AgentMessage[],
-  ): Promise<void> {
-    try {
-      await this.store.appendMessages(threadId, [
-        ...MessageConverter.toAgentMessages(input.input.messages),
-        ...MessageConverter.filterForStorage(streamMessages),
-      ]);
-    } catch (err) {
-      this.logger.error('[AgentRuntime] failed to persist messages on abort:', err);
-    }
+    task: RunTaskState,
+    normalized: NormalizedMessage[],
+  ): { flush: (force?: boolean) => Promise<void>; flushQuietly: () => Promise<void> } {
+    let flushedCount = 0;
+    let inputFlushed = false;
+
+    const flush = async (force = false): Promise<void> => {
+      if (!force && !task.committed) return;
+      // Persistence follows the normalized view, read positionally. Not keyed by
+      // the message object: a V2 payload is opaque and may be the very same
+      // object yielded more than once, so identity is not a usable key.
+      const pending = normalized
+        .slice(flushedCount)
+        .filter((n) => n.durable)
+        .map((n) => this.annotateForStorage(n));
+      const prefix = inputFlushed ? [] : MessageConverter.toAgentMessages(input.input.messages);
+      const toAppend = [...prefix, ...pending];
+      const cursorAtRead = normalized.length;
+      if (toAppend.length > 0) {
+        await this.store.appendMessages(threadId, toAppend);
+      }
+      // Advance only after a successful append (or a genuine no-op) so a
+      // throwing append leaves the cursor untouched and is retried next flush.
+      //
+      // KNOWN LIMITATION (at-least-once): this favours no-loss over no-duplicate.
+      // If an append is *ambiguous* — the store committed it but the client saw
+      // an error (timeout / lost response) — the cursor does not advance and the
+      // next flush re-appends the same lines, producing a duplicate (the OSS
+      // append path will HEAD and re-append from the object's end). The previous
+      // turn-batch design had the same ambiguous-retry risk (its catch-block
+      // persist re-appended), just once per turn rather than per message. A
+      // duplicated mirror line is a display/parse nuisance, not a lost turn;
+      // de-duplicating would need idempotent line ids or length reconciliation,
+      // tracked as a follow-up rather than carried here.
+      flushedCount = cursorAtRead;
+      inputFlushed = true;
+    };
+
+    // Gated, error-swallowing flush for the in-loop incremental path and the
+    // abort/failure cleanup paths (never forces past the commit gate).
+    const flushQuietly = async (): Promise<void> => {
+      try {
+        await flush();
+      } catch (err) {
+        this.logger.error('[AgentRuntime] failed to persist messages:', err);
+      }
+    };
+
+    return { flush, flushQuietly };
   }
 
   /**

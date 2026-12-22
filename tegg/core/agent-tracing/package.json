@@ -1,0 +1,93 @@
+{
+  "name": "@eggjs/agent-tracing",
+  "version": "4.1.0",
+  "description": "Tracing support for AI agents (LangGraph, Claude Agent SDK)",
+  "keywords": [
+    "agent",
+    "claude",
+    "egg",
+    "langchain",
+    "langgraph",
+    "tegg",
+    "tracing",
+    "typescript"
+  ],
+  "homepage": "https://github.com/eggjs/egg/tree/main/tegg/core/agent-tracing",
+  "bugs": {
+    "url": "https://github.com/eggjs/egg/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eggjs/egg.git",
+    "directory": "tegg/core/agent-tracing"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./AbstractLogServiceClient": "./src/AbstractLogServiceClient.ts",
+    "./AbstractOssClient": "./src/AbstractOssClient.ts",
+    "./claude": "./src/claude.ts",
+    "./ClaudeAgentTracer": "./src/ClaudeAgentTracer.ts",
+    "./langgraph": "./src/langgraph.ts",
+    "./LangGraphTracer": "./src/LangGraphTracer.ts",
+    "./TracingService": "./src/TracingService.ts",
+    "./types": "./src/types.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./AbstractLogServiceClient": "./dist/AbstractLogServiceClient.js",
+      "./AbstractOssClient": "./dist/AbstractOssClient.js",
+      "./claude": "./dist/claude.js",
+      "./ClaudeAgentTracer": "./dist/ClaudeAgentTracer.js",
+      "./langgraph": "./dist/langgraph.js",
+      "./LangGraphTracer": "./dist/LangGraphTracer.js",
+      "./TracingService": "./dist/TracingService.js",
+      "./types": "./dist/types.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@eggjs/background-task": "workspace:*",
+    "@eggjs/core-decorator": "workspace:*",
+    "@eggjs/tegg-types": "workspace:*",
+    "onelogger": "catalog:"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@eggjs/tegg-common-util": "workspace:*",
+    "@langchain/core": "catalog:",
+    "@langchain/langgraph": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/claude-agent-sdk": ">=0.2.52",
+    "@langchain/core": ">=1.1.1"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/claude-agent-sdk": {
+      "optional": true
+    },
+    "@langchain/core": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "eggModule": {
+    "name": "teggAgentTracing"
+  }
+}

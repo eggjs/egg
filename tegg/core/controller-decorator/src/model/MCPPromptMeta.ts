@@ -11,6 +11,7 @@ export class MCPPromptMeta {
   readonly detail?: PromptArgsSchemaDetail;
   readonly middlewares: readonly MiddlewareFunc[];
   readonly advices: readonly EggProtoImplClass<IAdvice>[];
+  readonly contextParamIndex?: number;
   readonly extra?: number;
   readonly title?: string;
 
@@ -23,6 +24,7 @@ export class MCPPromptMeta {
     description?: string;
     mcpName?: string;
     detail?: PromptArgsSchemaDetail;
+    contextParamIndex?: number;
     extra?: number;
     title?: string;
   }) {
@@ -34,6 +36,7 @@ export class MCPPromptMeta {
     this.advices = opt.advices ?? [];
     this.aclCode = opt.aclCode;
     this.detail = opt.detail;
+    this.contextParamIndex = opt.contextParamIndex;
     this.extra = opt.extra;
     this.title = opt.title;
   }

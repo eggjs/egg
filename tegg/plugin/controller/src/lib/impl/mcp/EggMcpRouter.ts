@@ -11,8 +11,6 @@ import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest, isJSONRPCRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { JSONRPCMessage, MessageExtraInfo } from '@modelcontextprotocol/sdk/types.js';
-// @ts-expect-error await-event is not typed
-import awaitEvent from 'await-event';
 import contentType from 'content-type';
 import type { Application, Context, Router } from 'egg';
 import compose from 'koa-compose';
@@ -91,11 +89,14 @@ export class EggMcpRouter implements McpRouter {
   transports: Record<string, InnerSSEServerTransport> = {};
   sseConnections: Map<string, { res: ServerResponse; intervalId: NodeJS.Timeout }> = new Map();
   mcpServerHelperMap: Record<string, () => MCPServerHelper> = {};
-  mcpServerMap: Record<string, McpServer> = {};
+  private streamServers: Partial<Record<string, { close(): Promise<void> }>> = {};
+  private streamServerNames: Partial<Record<string, string>> = {};
+  private streamCleanupTimers: Partial<Record<string, NodeJS.Timeout>> = {};
+  private streamClosePromises: Partial<Record<string, Promise<void>>> = {};
   streamTransports: Record<string, StreamableHTTPServerTransport> = {};
   pingIntervals: Record<string, NodeJS.Timeout> = {};
   sseTransportsRequestMap: Map<
-    InnerSSEServerTransport,
+    SSEServerTransport,
     Record<
       string,
       {
@@ -168,24 +169,27 @@ export class EggMcpRouter implements McpRouter {
         if (this.app.currentContext) {
           this.app.currentContext.mcpArg = message;
         }
-        return onmessage?.(message, extra);
+        await Promise.resolve(onmessage?.(message, extra));
       };
       for (const hook of this.hooks) {
         await hook.preHandle?.(this.app.currentContext!);
       }
       ctx.respond = false;
-      ctx.set({
-        'content-type': 'text/event-stream',
-      });
       await ctx.app.ctxStorage.run(ctx, async () => {
         await mw(ctx, async () => {
-          await transport.handleRequest(ctx.req, ctx.res);
-          await awaitEvent(ctx.res, 'close');
+          try {
+            await transport.handleRequest(ctx.req, ctx.res);
+            await this.waitResponseClosed(ctx.res);
+          } finally {
+            await mcpServerHelper.server.close();
+            await transport.close();
+          }
         });
       });
       return;
     };
     this.router.post('chairMcpStatelessStreamInit', this.mcpConfig.getStatelessStreamPath(name), initHandler);
+    // stateless 只支持 post
     const notHandler = async (ctx: Context) => {
       ctx.status = 405;
       ctx.body = {
@@ -204,7 +208,6 @@ export class EggMcpRouter implements McpRouter {
   mcpStreamServerInit(name?: string): void {
     const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const initHandler = async (ctx: Context) => {
-      ctx.respond = false;
       for (const hook of this.hooks) {
         await hook.preHandle?.(this.app.currentContext!);
       }
@@ -212,7 +215,7 @@ export class EggMcpRouter implements McpRouter {
       if (!sessionId) {
         const ct = contentType.parse(ctx.req.headers['content-type'] || 'application/json');
 
-        let body: any;
+        let body;
 
         try {
           const rawBody = await getRawBody(ctx.req, {
@@ -220,14 +223,14 @@ export class EggMcpRouter implements McpRouter {
             encoding: ct.parameters.charset ?? 'utf-8',
           });
 
-          body = JSON.parse(rawBody.toString());
-        } catch (e: any) {
+          body = JSON.parse(rawBody);
+        } catch (e) {
           ctx.status = 400;
           ctx.body = {
             jsonrpc: '2.0',
             error: {
               code: -32000,
-              message: `Bad Request: body should is json, ${e.toString()}`,
+              message: `Bad Request: expected JSON, ${String(e)}`,
             },
             id: null,
           };
@@ -235,8 +238,7 @@ export class EggMcpRouter implements McpRouter {
         }
 
         if (isInitializeRequest(body)) {
-          ctx.respond = false;
-          const eventStore = this.mcpConfig.getEventStore();
+          const eventStore = this.mcpConfig.getEventStore(name);
           const mcpServerHelper = this.mcpServerHelperMap[name ?? 'default']();
           for (const tool of this.registrations[name ?? 'default'].tools) {
             await mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
@@ -247,10 +249,22 @@ export class EggMcpRouter implements McpRouter {
           for (const prompt of this.registrations[name ?? 'default'].prompts) {
             await mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
           }
+          let streamSessionId: string | undefined;
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => this.mcpConfig.getSessionIdGenerator(name)(ctx),
             eventStore,
+            onsessionclosed: async (sessionId) => {
+              this.clearStreamMcpServer(sessionId);
+            },
             onsessioninitialized: async (sessionId) => {
+              streamSessionId = sessionId;
+              this.clearStreamCleanupTimer(sessionId);
+              this.streamTransports[sessionId] = transport;
+              this.streamServers[sessionId] = mcpServerHelper.server;
+              if (name) {
+                this.streamServerNames[sessionId] = name;
+              }
+              this.scheduleStreamMcpServerCleanup(sessionId, name);
               for (const hook of this.hooks) {
                 await hook.onStreamSessionInitialized?.(
                   this.app.currentContext!,
@@ -265,16 +279,20 @@ export class EggMcpRouter implements McpRouter {
             },
           });
 
-          ctx.set({
-            'content-type': 'text/event-stream',
-          });
-
           await mcpServerHelper.server.connect(transport);
 
+          const closeFunc = transport.onclose;
           transport.onclose = async () => {
-            if (transport.sessionId && this.pingIntervals[transport.sessionId]) {
-              clearInterval(this.pingIntervals[transport.sessionId]);
-              delete this.pingIntervals[transport.sessionId];
+            try {
+              await Promise.resolve(closeFunc?.());
+            } finally {
+              const sessionId = transport.sessionId ?? streamSessionId;
+              if (sessionId) {
+                await this.closeStreamMcpServer(sessionId, mcpServerHelper.server, transport);
+              }
+              if (!ctx.res.destroyed) {
+                ctx.res.destroy();
+              }
             }
           };
 
@@ -284,15 +302,20 @@ export class EggMcpRouter implements McpRouter {
             if (this.app.currentContext) {
               this.app.currentContext.mcpArg = message;
             }
-            return onmessage?.(message, extra);
+            await Promise.resolve(onmessage?.(message, extra));
           };
 
-          await ctx.app.ctxStorage.run(ctx, async () => {
-            await mw(ctx, async () => {
-              await transport.handleRequest(ctx.req, ctx.res, body);
-              await awaitEvent(ctx.res, 'close');
+          ctx.respond = false;
+          try {
+            await ctx.app.ctxStorage.run(ctx, async () => {
+              await mw(ctx, async () => {
+                await transport.handleRequest(ctx.req, ctx.res, body);
+                await this.waitResponseClosed(ctx.res);
+              });
             });
-          });
+          } finally {
+            this.scheduleStreamMcpServerCleanup(streamSessionId, name);
+          }
         } else {
           ctx.status = 400;
           ctx.body = {
@@ -305,33 +328,38 @@ export class EggMcpRouter implements McpRouter {
           };
           return;
         }
-      } else if (sessionId) {
-        const transport = this.streamTransports[sessionId];
+      } else {
+        const transport = Object.hasOwn(this.streamTransports, sessionId)
+          ? this.streamTransports[sessionId]
+          : undefined;
         if (transport) {
+          this.scheduleStreamMcpServerCleanup(sessionId, name);
           for (const hook of this.hooks) {
             await hook.preHandle?.(this.app.currentContext!);
           }
           ctx.respond = false;
-          ctx.set({
-            'content-type': 'text/event-stream',
-          });
 
-          await ctx.app.ctxStorage.run(ctx, async () => {
-            await mw(ctx, async () => {
-              await transport.handleRequest(ctx.req, ctx.res);
-              await awaitEvent(ctx.res, 'close');
+          try {
+            await ctx.app.ctxStorage.run(ctx, async () => {
+              await mw(ctx, async () => {
+                await transport.handleRequest(ctx.req, ctx.res);
+                await this.waitResponseClosed(ctx.res);
+              });
             });
-          });
+          } finally {
+            this.scheduleStreamMcpServerCleanup(sessionId, name);
+          }
           return;
         }
         for (const hook of this.hooks) {
-          const checked = await hook.checkAndRunProxy?.(this.app.currentContext!, MCPProtocols.STREAM, sessionId);
+          const checked = await hook.checkAndRunProxy?.(ctx, MCPProtocols.STREAM, sessionId);
           if (checked) {
             return;
           }
         }
+        ctx.status = 404;
+        ctx.body = { jsonrpc: '2.0', error: { code: -32001, message: 'Session not found' }, id: null };
       }
-      return;
     };
     this.router.all('chairMcpStreamInit', this.mcpConfig.getStreamPath(name), initHandler);
   }
@@ -341,9 +369,6 @@ export class EggMcpRouter implements McpRouter {
       const transport = new InnerSSEServerTransport(this.mcpConfig.getSseMessagePath(name), ctx.res);
       transport.router = this;
       const id = transport.sessionId;
-      for (const hook of this.hooks) {
-        await hook.preSSEInitHandle?.(this.app.currentContext!, transport, this);
-      }
       const mcpServerHelper = this.mcpServerHelperMap[name ?? 'default']();
       for (const tool of this.registrations[name ?? 'default'].tools) {
         await mcpServerHelper.mcpToolRegister(tool.proto, tool.meta);
@@ -354,6 +379,10 @@ export class EggMcpRouter implements McpRouter {
       for (const prompt of this.registrations[name ?? 'default'].prompts) {
         await mcpServerHelper.mcpPromptRegister(prompt.proto, prompt.meta);
       }
+      for (const hook of this.hooks) {
+        await hook.preSSEInitHandle?.(this.app.currentContext!, transport, this);
+      }
+      // https://github.com/modelcontextprotocol/typescript-sdk/issues/270#issuecomment-2789526821
       const intervalId = setInterval(() => {
         if (this.sseConnections.has(id) && !ctx.res.writableEnded) {
           ctx.res.write(': keepalive\n\n');
@@ -368,8 +397,13 @@ export class EggMcpRouter implements McpRouter {
         'content-type': 'text/event-stream',
       });
       ctx.respond = false;
-      await mcpServerHelper.server.connect(transport);
-      this.mcpServerMap[id] = mcpServerHelper.server;
+      try {
+        await mcpServerHelper.server.connect(transport);
+      } catch (error) {
+        this.clearSseMcpServer(transport);
+        await transport.close();
+        throw error;
+      }
       if (this.mcpConfig.getSsePingEnabled(name)) {
         this.mcpServerPing(mcpServerHelper.server.server, transport.sessionId, name);
       }
@@ -378,31 +412,129 @@ export class EggMcpRouter implements McpRouter {
     this.router.get('chairMcpInit', this.mcpConfig.getSseInitPath(name), initHandler);
   }
 
-  sseCtxStorageRun(ctx: Context, transport: SSEServerTransport, name?: string): void {
+  clearSseMcpServer(transport: SSEServerTransport): void {
+    delete this.transports[transport.sessionId];
+    if (transport.sessionId && this.pingIntervals[transport.sessionId]) {
+      clearInterval(this.pingIntervals[transport.sessionId]);
+      delete this.pingIntervals[transport.sessionId];
+    }
+    const pendingMap = this.sseTransportsRequestMap.get(transport);
+    if (pendingMap) {
+      for (const requestId of Object.keys(pendingMap)) {
+        pendingMap[requestId].reject(new Error(`SSE session ${transport.sessionId} closed`));
+      }
+      this.sseTransportsRequestMap.delete(transport);
+    }
+    const connection = this.sseConnections.get(transport.sessionId);
+    if (connection) {
+      clearInterval(connection.intervalId);
+      this.sseConnections.delete(transport.sessionId);
+    }
+  }
+
+  async waitResponseClosed(res: ServerResponse): Promise<void> {
+    if (res.writableEnded || res.destroyed) {
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        res.off('finish', done);
+        res.off('close', done);
+        resolve();
+      };
+      res.once('finish', done);
+      res.once('close', done);
+    });
+  }
+
+  private clearStreamCleanupTimer(sessionId: string) {
+    const timer = this.streamCleanupTimers[sessionId];
+    if (timer) {
+      clearTimeout(timer);
+      delete this.streamCleanupTimers[sessionId];
+    }
+  }
+
+  scheduleStreamMcpServerCleanup(sessionId: string | undefined, name?: string): void {
+    if (!sessionId || !this.streamTransports[sessionId]) {
+      return;
+    }
+    const timeout = this.mcpConfig.getStreamSessionIdleTimeout(name ?? this.streamServerNames[sessionId]);
+    if (timeout <= 0) {
+      return;
+    }
+    this.clearStreamCleanupTimer(sessionId);
+    const timer = setTimeout(() => {
+      this.closeStreamMcpServer(sessionId).catch((error) => {
+        this.app.logger.error('[mcp] close idle stream session %s failed: %s', sessionId, String(error));
+      });
+    }, timeout);
+    timer.unref?.();
+    this.streamCleanupTimers[sessionId] = timer;
+  }
+
+  async closeStreamMcpServer(
+    sessionId: string,
+    server?: { close(): Promise<void> },
+    transport?: StreamableHTTPServerTransport,
+  ): Promise<void> {
+    const existingClosePromise = this.streamClosePromises[sessionId];
+    if (existingClosePromise) {
+      await existingClosePromise;
+      return;
+    }
+
+    const closePromise = Promise.resolve().then(async () => {
+      const targetServer = server ?? this.streamServers[sessionId];
+      const targetTransport = transport ?? this.streamTransports[sessionId];
+      this.clearStreamMcpServer(sessionId);
+
+      try {
+        await targetServer?.close();
+      } catch (error) {
+        this.app.logger.error('[mcp] close stream server %s failed: %s', sessionId, String(error));
+      }
+
+      try {
+        await targetTransport?.close();
+      } catch (error) {
+        this.app.logger.error('[mcp] close stream transport %s failed: %s', sessionId, String(error));
+      }
+    });
+
+    this.streamClosePromises[sessionId] = closePromise;
+    try {
+      await closePromise;
+    } finally {
+      delete this.streamClosePromises[sessionId];
+    }
+  }
+
+  clearStreamMcpServer(sessionId: string): void {
+    this.clearStreamCleanupTimer(sessionId);
+    delete this.streamTransports[sessionId];
+    delete this.streamServers[sessionId];
+    delete this.streamServerNames[sessionId];
+    if (this.pingIntervals[sessionId]) {
+      clearInterval(this.pingIntervals[sessionId]);
+      delete this.pingIntervals[sessionId];
+    }
+  }
+
+  sseCtxStorageRun(ctx: Context, transport: InnerSSEServerTransport, name?: string): void {
     const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const closeFunc = transport.onclose;
-    transport.onclose = () => {
-      closeFunc?.();
-      delete this.transports[transport.sessionId];
-      delete this.mcpServerMap[transport.sessionId];
-      if (transport.sessionId && this.pingIntervals[transport.sessionId]) {
-        clearInterval(this.pingIntervals[transport.sessionId]);
-        delete this.pingIntervals[transport.sessionId];
-      }
-      this.sseTransportsRequestMap.delete(transport as any);
-      const connection = this.sseConnections.get(transport.sessionId);
-      if (connection) {
-        clearInterval(connection.intervalId);
-        this.sseConnections.delete(transport.sessionId);
-      }
+    transport.onclose = (...args) => {
+      closeFunc?.(...args);
+      this.clearSseMcpServer(transport);
     };
-    transport.onerror = (error: Error) => {
+    transport.onerror = (error) => {
       this.app.logger.error('session %s error %o', transport.sessionId, error);
     };
     const messageFunc = transport.onmessage;
-    this.sseTransportsRequestMap.set(transport as any, {});
+    this.sseTransportsRequestMap.set(transport, Object.create(null));
     transport.onmessage = async (message: JSONRPCMessage, extra?: MessageExtraInfo) => {
-      const args = [message, extra];
+      // 这里需要 new 一个新的 ctx，否则 ContextProto 会未被初始化
       const socket = new Socket();
       const req = new IncomingMessage(socket);
       const res = new ServerResponse(req);
@@ -415,32 +547,57 @@ export class EggMcpRouter implements McpRouter {
         'content-type': 'application/json',
       };
       const newCtx = this.app.createContext(req, res) as unknown as Context;
-      await ctx.app.ctxStorage.run(newCtx, async () => {
-        await mw(newCtx, async () => {
-          for (const hook of this.hooks) {
-            await hook.preHandle?.(newCtx);
-          }
-          messageFunc!(message, extra);
-          if (isJSONRPCRequest(args[0])) {
-            const map = this.sseTransportsRequestMap.get(transport as any)!;
-            const wait = new Promise<null>((resolve, reject) => {
-              if (extra && 'id' in extra) {
-                map[extra.id as string] = { resolve, reject };
+      try {
+        await ctx.app.ctxStorage.run(newCtx, async () => {
+          await mw(newCtx, async () => {
+            for (const hook of this.hooks) {
+              await hook.preHandle?.(newCtx);
+            }
+            if (!messageFunc) {
+              return;
+            }
+
+            const map = this.sseTransportsRequestMap.get(transport);
+            const requestId = isJSONRPCRequest(message) ? String(message.id) : undefined;
+            let wait: Promise<null> | undefined;
+            if (map && requestId !== undefined) {
+              wait = new Promise<null>((resolve, reject) => {
+                map[requestId] = { resolve, reject };
+              });
+            }
+
+            try {
+              await Promise.resolve(messageFunc(message, extra));
+              if (wait) {
+                await wait;
               }
-            });
-            await wait;
-          }
+            } finally {
+              if (map && requestId !== undefined) {
+                delete map[requestId];
+              }
+            }
+          });
         });
-      });
+      } catch (e) {
+        this.app.logger.warn('[mcp/sse] onmessage error, session %s: %s', transport.sessionId, String(e));
+      } finally {
+        if (!res.destroyed) {
+          res.destroy();
+        }
+        if (!req.destroyed) {
+          req.destroy();
+        }
+        socket.destroy();
+      }
     };
   }
 
   mcpServerRegister(name?: string): void {
     const mw = this.composeGlobalMiddleware(() => (this.app.middleware as any).teggCtxLifecycleMiddleware());
     const messageHander = async (ctx: Context) => {
-      const sessionId = ctx.query.sessionId as string;
+      const sessionId = ctx.query.sessionId;
 
-      if (this.transports[sessionId]) {
+      if (Object.hasOwn(this.transports, sessionId)) {
         for (const hook of this.hooks) {
           await hook.preHandleInitHandle?.(this.app.currentContext!);
         }
@@ -453,10 +610,10 @@ export class EggMcpRouter implements McpRouter {
             encoding: ct.parameters.charset ?? 'utf-8',
           });
 
-          const body = JSON.parse(rawBody.toString());
+          const body = JSON.parse(rawBody);
           ctx.mcpArg = body;
           await this.transports[sessionId].handlePostMessage(ctx.req, ctx.res, body);
-        } catch (error: any) {
+        } catch (error) {
           this.app.logger.error('Error handling MCP message', error);
           if (!ctx.res.headersSent) {
             ctx.status = 500;
@@ -464,7 +621,7 @@ export class EggMcpRouter implements McpRouter {
               jsonrpc: '2.0',
               error: {
                 code: -32603,
-                message: `Internal error: ${error.message}`,
+                message: `Internal error: ${String(error)}`,
               },
               id: null,
             };
@@ -475,6 +632,18 @@ export class EggMcpRouter implements McpRouter {
       for (const hook of this.hooks) {
         const checked = await hook.checkAndRunProxy?.(this.app.currentContext!, MCPProtocols.SSE, sessionId);
         if (checked) {
+          return;
+        }
+        if (checked === false) {
+          ctx.status = 400;
+          ctx.body = {
+            jsonrpc: '2.0',
+            error: {
+              code: -32602,
+              message: 'Bad Request: Session not found',
+            },
+            id: null,
+          };
           return;
         }
       }
@@ -543,22 +712,41 @@ export class EggMcpRouter implements McpRouter {
 
     const startTime = Date.now();
 
+    let errCount = 0;
+
     const timerId = setInterval(async () => {
       const elapsed = Date.now() - startTime;
       try {
         await server.ping();
       } catch (e) {
-        this.app.logger.warn('mcp server ping failed: ', e);
+        errCount++;
+        this.app.logger.warn('mcp server ping failed: %s, errCount: %s', e, errCount);
       } finally {
-        if (elapsed >= duration) {
-          if (this.pingIntervals[sessionId]) {
-            clearInterval(this.pingIntervals[sessionId]);
-            delete this.pingIntervals[sessionId];
+        if ((duration && elapsed >= duration) || errCount > 10) {
+          const sseTransport = this.transports[sessionId];
+          const streamTransport = this.streamTransports[sessionId];
+          if (sseTransport) {
+            this.clearSseMcpServer(sseTransport);
+            await server.close();
+          } else if (streamTransport) {
+            await this.closeStreamMcpServer(sessionId, server, streamTransport);
+          } else {
+            this.app.logger.warn('mcp server ping clear fail, sessionId: ', sessionId);
           }
         }
       }
     }, interval);
 
     this.pingIntervals[sessionId] = timerId;
+  }
+
+  async close(): Promise<void> {
+    const pending = Object.keys(this.streamTransports).map((id) => this.closeStreamMcpServer(id));
+    for (const transport of Object.values(this.transports)) {
+      this.clearSseMcpServer(transport);
+      pending.push(transport.close());
+    }
+    await Promise.all(pending);
+    this.hooks.length = 0;
   }
 }

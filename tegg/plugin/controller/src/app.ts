@@ -9,7 +9,7 @@ import {
 } from '@eggjs/controller-runtime';
 import type { LoadUnitLifecycleContext } from '@eggjs/metadata';
 import { type LoadUnitInstanceLifecycleContext, ModuleLoadUnitInstance } from '@eggjs/tegg-runtime';
-import { AGENT_CONTROLLER_PROTO_IMPL_TYPE, TeggScope } from '@eggjs/tegg-types';
+import { AGENT_CONTROLLER_PROTO_IMPL_TYPE, AGENT_CONTROLLER_V2_PROTO_IMPL_TYPE, TeggScope } from '@eggjs/tegg-types';
 import type { Application, ILifecycleBoot } from 'egg';
 
 import { AgentControllerObject } from './lib/AgentControllerObject.ts';
@@ -17,6 +17,7 @@ import { AgentControllerProto } from './lib/AgentControllerProto.ts';
 import { ControllerLoadUnitHandler } from './lib/ControllerLoadUnitHandler.ts';
 import { EggControllerLoader } from './lib/EggControllerLoader.ts';
 import { EggMcpRouter } from './lib/impl/mcp/EggMcpRouter.ts';
+import { WebSocketControllerRegister } from './lib/impl/websocket/WebSocketControllerRegister.ts';
 
 export default class ControllerAppBootHook implements ILifecycleBoot {
   private readonly app: Application;
@@ -27,6 +28,10 @@ export default class ControllerAppBootHook implements ILifecycleBoot {
     this.app.controllerMetaBuilderFactory = ControllerMetaBuilderFactory;
     this.app.eggPrototypeCreatorFactory.registerPrototypeCreator(
       AGENT_CONTROLLER_PROTO_IMPL_TYPE,
+      AgentControllerProto.createProto,
+    );
+    this.app.eggPrototypeCreatorFactory.registerPrototypeCreator(
+      AGENT_CONTROLLER_V2_PROTO_IMPL_TYPE,
       AgentControllerProto.createProto,
     );
     AgentControllerObject.setLogger(this.app.logger);
@@ -126,6 +131,7 @@ export default class ControllerAppBootHook implements ILifecycleBoot {
 
   async didLoad(): Promise<void> {
     // Publish host objects before the inner-object graph creates app compat protos.
+    this.app.webSocketRegister = new WebSocketControllerRegister(this.app);
     this.app.rootProtoManager = new RootProtoManager();
     if (this.mcpEnable()) {
       this.app.mcpRouter = new EggMcpRouter(this.app);
@@ -145,7 +151,13 @@ export default class ControllerAppBootHook implements ILifecycleBoot {
     return !!this.app.plugins.mcpProxy?.enable;
   }
 
+  async serverDidReady(): Promise<void> {
+    this.app.webSocketRegister.listen();
+  }
+
   async beforeClose(): Promise<void> {
+    this.app.webSocketRegister?.close();
+    await this.app.mcpRouter?.close();
     await TeggScope.run(this.app._teggScopeBag, async () => {
       if (this.controllerLoadUnitHandler) {
         await this.controllerLoadUnitHandler.destroy();

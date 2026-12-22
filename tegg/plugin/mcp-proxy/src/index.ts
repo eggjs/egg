@@ -2,29 +2,29 @@ import http from 'http';
 import cluster from 'node:cluster';
 import querystring from 'node:querystring';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import url from 'node:url';
 
 import { EggMcpRouter } from '@eggjs/controller-plugin/lib/impl/mcp/EggMcpRouter';
 import type { MCPControllerHook } from '@eggjs/controller-plugin/lib/impl/mcp/EggMcpRouter';
 import { EggQualifier, EggType, Inject, InnerObjectProto } from '@eggjs/core-decorator';
 import { LifecyclePostInject } from '@eggjs/lifecycle';
-import { MCPProtocols, TeggScope, type TeggScopeBag } from '@eggjs/tegg-types';
+import { MCPProtocols, TeggScope } from '@eggjs/tegg-types';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-// @ts-expect-error await-event is not typed
-import awaitEvent from 'await-event';
 // @ts-expect-error cluster-client is not typed
 import { APIClientBase } from 'cluster-client';
 import contentType from 'content-type';
 import type { Application, Context } from 'egg';
 import type { EggLogger } from 'egg';
 import { EventSourceParserStream } from 'eventsource-parser/stream';
-import compose from 'koa-compose';
+import iconv from 'iconv-lite';
 import getRawBody from 'raw-body';
+import { Agent, fetch } from 'undici';
 
 import { MCPProxyDataClient } from './lib/MCPProxyDataClient.ts';
 
-const MAXIMUM_MESSAGE_SIZE = '4mb';
+const MAXIMUM_MESSAGE_SIZE = 4 * 1024 * 1024;
 
 export interface MCPProxyPayload {
   sessionId: string;
@@ -32,6 +32,8 @@ export interface MCPProxyPayload {
 }
 
 type ProxyAction = 'MCP_STDIO_PROXY' | 'MCP_SEE_PROXY' | 'MCP_STREAM_PROXY';
+type StreamProxyHandler = StreamableHTTPServerTransport['handleRequest'];
+type SseProxyHandler = SSEServerTransport['handlePostMessage'];
 
 export interface ProxyMessageOptions {
   detail: ClientDetail;
@@ -46,6 +48,8 @@ export interface ClientDetail {
 
 const IGNORE_HEADERS = [
   'connection',
+  'content-length',
+  'host',
   'upgrade',
   'keep-alive',
   'proxy-connection',
@@ -54,29 +58,106 @@ const IGNORE_HEADERS = [
   'transfer-encoding',
 ];
 
-export const MCPProxyHook: MCPControllerHook = {
-  async preSSEInitHandle(ctx, transport, self) {
-    const id = transport.sessionId;
-    // cluster proxy
-    await (self.app as any).mcpProxy.registerClient(id, process.pid);
-    (self.app as any).mcpProxy.setProxyHandler(MCPProtocols.SSE, async (req: any, res: any) => {
-      const sessionId = querystring.parse(url.parse(req.url!).query ?? '').sessionId as string;
-      const ctx = self.app.createContext(req, res) as unknown as Context;
-      // This proxy handler runs detached from the request, so re-enter the
-      // owning app's scope before invoking extension hooks.
-      const bag = (self.app as { _teggScopeBag?: TeggScopeBag })._teggScopeBag;
-      await TeggScope.runMaybe(bag, async () => {
-        for (const hook of self.hooks) {
-          await hook.preProxy?.(ctx, req, res);
+function buildProxyRequestHeaders(headers: http.IncomingHttpHeaders, action: ProxyAction, sessionId: string) {
+  const proxyHeaders: Record<string, string> = {
+    'mcp-proxy-type': action,
+    'mcp-proxy-sessionid': sessionId,
+  };
+  for (const [key, value] of Object.entries(headers)) {
+    const lowerKey = key.toLowerCase();
+    if (IGNORE_HEADERS.includes(lowerKey) || value === undefined) {
+      continue;
+    }
+    proxyHeaders[lowerKey] = Array.isArray(value) ? value.join(', ') : String(value);
+  }
+  return proxyHeaders;
+}
+
+function getSseProxyHandler(self: EggMcpRouter): SseProxyHandler {
+  return async (req, res) => {
+    const sessionId = querystring.parse(url.parse(req.url!).query ?? '').sessionId as string;
+    const ctx = self.app.createContext(req, res) as unknown as Context;
+    for (const hook of self.hooks) {
+      await hook.preProxy?.(ctx, req, res);
+    }
+    let transport: SSEServerTransport;
+    const existingTransport = self.transports[sessionId];
+    if (existingTransport instanceof SSEServerTransport) {
+      transport = existingTransport;
+    } else {
+      // https://modelcontextprotocol.io/docs/concepts/architecture#error-handling
+      res.writeHead(400).end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          error: {
+            code: -32000,
+            message: 'Bad Request: Session exists but uses a different transport protocol',
+          },
+          id: null,
+        }),
+      );
+      return;
+    }
+    if (transport) {
+      try {
+        await self.transports[sessionId].handlePostMessage(req, res);
+      } catch (error) {
+        self.app.logger.error('Error handling MCP message', error);
+        if (!ctx.res.headersSent) {
+          ctx.status = 500;
+          ctx.body = {
+            jsonrpc: '2.0',
+            error: {
+              code: -32603,
+              message: `Internal error: ${String(error)}`,
+            },
+            id: null,
+          };
         }
-      });
-      let transport: SSEServerTransport;
-      const existingTransport = self.transports[sessionId];
-      if (existingTransport instanceof SSEServerTransport) {
+      }
+    } else {
+      res.writeHead(404).end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          error: {
+            code: -32602,
+            message: 'Bad Request: No transport found for sessionId',
+          },
+          id: null,
+        }),
+      );
+    }
+  };
+}
+
+function getStreamProxyHandler(self: EggMcpRouter): StreamProxyHandler {
+  return async (req: http.IncomingMessage, res: http.ServerResponse) => {
+    const mw = self.composeGlobalMiddleware(() => (self.app.middleware as any).teggCtxLifecycleMiddleware());
+    const ctx = self.app.createContext(req, res) as unknown as Context;
+    for (const hook of self.hooks) {
+      await hook.preProxy?.(ctx, req, res);
+    }
+    const sessionId = req.headers['mcp-session-id'] as string | undefined;
+    if (!sessionId) {
+      res.writeHead(500, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          error: {
+            code: -32603,
+            message: 'session id not have and run in proxy',
+          },
+          id: null,
+        }),
+      );
+    } else {
+      let transport: StreamableHTTPServerTransport;
+      const existingTransport = self.streamTransports[sessionId];
+      if (existingTransport instanceof StreamableHTTPServerTransport) {
         transport = existingTransport;
       } else {
-        // https://modelcontextprotocol.io/docs/concepts/architecture#error-handling
-        res.writeHead(400).end(
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(
           JSON.stringify({
             jsonrpc: '2.0',
             error: {
@@ -89,24 +170,20 @@ export const MCPProxyHook: MCPControllerHook = {
         return;
       }
       if (transport) {
+        self.scheduleStreamMcpServerCleanup(sessionId);
         try {
-          await self.transports[sessionId].handlePostMessage(req, res);
-        } catch (error) {
-          self.app.logger.error('Error handling MCP message', error);
-          if (!ctx.res.headersSent) {
-            ctx.status = 500;
-            ctx.body = {
-              jsonrpc: '2.0',
-              error: {
-                code: -32603,
-                message: `Internal error: ${(error as Error).message}`,
-              },
-              id: null,
-            };
-          }
+          await self.app.ctxStorage.run(ctx, async () => {
+            await mw(ctx, async () => {
+              await transport.handleRequest(ctx.req, ctx.res);
+              await self.waitResponseClosed(ctx.res);
+            });
+          });
+        } finally {
+          self.scheduleStreamMcpServerCleanup(sessionId);
         }
       } else {
-        res.writeHead(404).end(
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(
           JSON.stringify({
             jsonrpc: '2.0',
             error: {
@@ -117,107 +194,52 @@ export const MCPProxyHook: MCPControllerHook = {
           }),
         );
       }
-    });
+    }
+  };
+}
+
+export const MCPProxyHook: MCPControllerHook = {
+  async preSSEInitHandle(ctx, transport, self) {
+    const id = transport.sessionId;
+    // cluster proxy
+    await (self.app as any).mcpProxy.registerClient(id, process.pid);
+    (self.app as any).mcpProxy.setProxyHandler(MCPProtocols.SSE, getSseProxyHandler(self));
     ctx.res.once('close', () => {
-      delete self.transports[id];
-      const connection = self.sseConnections.get(id);
-      if (connection) {
-        clearInterval(connection.intervalId);
-        self.sseConnections.delete(id);
-      }
-      (self.app as any).mcpProxy.unregisterClient(id);
+      self.clearSseMcpServer(transport);
+      (self.app as any).mcpProxy
+        .unregisterClient(id)
+        .catch((error: unknown) =>
+          self.app.logger.error('[mcp-proxy] unregister SSE client failed: %s', String(error)),
+        );
     });
   },
-  async onStreamSessionInitialized(_ctx, transport, server, self) {
+  async onStreamSessionInitialized(_ctx, transport, _server, self) {
     const sessionId = transport.sessionId!;
     self.streamTransports[sessionId] = transport;
-    self.mcpServerMap[sessionId] = server;
-    (self.app as any).mcpProxy.setProxyHandler(
-      MCPProtocols.STREAM,
-      async (req: http.IncomingMessage, res: http.ServerResponse) => {
-        let mw = (self.app.middleware as any).teggCtxLifecycleMiddleware();
-        if (self.globalMiddlewares) {
-          mw = compose([mw, self.globalMiddlewares]);
-        }
-        const ctx = self.app.createContext(req, res) as unknown as Context;
-        // Detached proxy handler — re-enter the owning app's scope before
-        // invoking extension hooks.
-        const bag = (self.app as { _teggScopeBag?: TeggScopeBag })._teggScopeBag;
-        await TeggScope.runMaybe(bag, async () => {
-          for (const hook of self.hooks) {
-            await hook.preProxy?.(ctx, req, res);
-          }
-        });
-        const sessionId = req.headers['mcp-session-id'] as string | undefined;
-        if (!sessionId) {
-          res.writeHead(500, { 'content-type': 'application/json' });
-          res.end(
-            JSON.stringify({
-              jsonrpc: '2.0',
-              error: {
-                code: -32603,
-                message: 'session id not have and run in proxy',
-              },
-              id: null,
-            }),
-          );
-        } else {
-          let transport: StreamableHTTPServerTransport;
-          const existingTransport = self.streamTransports[sessionId];
-          if (existingTransport instanceof StreamableHTTPServerTransport) {
-            transport = existingTransport;
-          } else {
-            res.writeHead(400, { 'content-type': 'application/json' });
-            res.end(
-              JSON.stringify({
-                jsonrpc: '2.0',
-                error: {
-                  code: -32000,
-                  message: 'Bad Request: Session exists but uses a different transport protocol',
-                },
-                id: null,
-              }),
-            );
-            return;
-          }
-          if (transport) {
-            await self.app.ctxStorage.run(ctx, async () => {
-              await mw(ctx, async () => {
-                await transport.handleRequest(ctx.req, ctx.res);
-                await awaitEvent(ctx.res, 'close');
-              });
-            });
-          } else {
-            res.writeHead(400, { 'content-type': 'application/json' });
-            res.end(
-              JSON.stringify({
-                jsonrpc: '2.0',
-                error: {
-                  code: -32602,
-                  message: 'Bad Request: No transport found for sessionId',
-                },
-                id: null,
-              }),
-            );
-          }
-        }
-      },
-    );
+    (self.app as any).mcpProxy.setProxyHandler(MCPProtocols.STREAM, getStreamProxyHandler(self));
     await (self.app as any).mcpProxy.registerClient(sessionId, process.pid);
+    const closeFunc = transport.onclose;
     transport.onclose = async () => {
-      const sid = transport.sessionId;
-      if (sid && self.streamTransports[sid]) {
-        delete self.streamTransports[sid];
-        delete self.mcpServerMap[sid];
+      const sid = transport.sessionId ?? sessionId;
+      try {
+        await Promise.resolve(closeFunc?.());
+      } finally {
+        if (sid) {
+          self.clearStreamMcpServer(sid);
+          await (self.app as any).mcpProxy.unregisterClient(sid);
+        }
       }
-      await (self.app as any).mcpProxy.unregisterClient(sid!);
     };
   },
   async checkAndRunProxy(ctx, type, sessionId) {
     const detail = await (ctx.app as any).mcpProxy.getClient(sessionId);
-    if (detail?.pid !== process.pid) {
+    if (!detail) {
+      return false;
+    }
+    if (detail.pid !== process.pid) {
+      ctx.respond = false;
       await (ctx.app as any).mcpProxy.proxyMessage(ctx, {
-        detail: detail!,
+        detail,
         sessionId,
         type,
       });
@@ -250,41 +272,82 @@ export class MCPProxyApiClient extends APIClientBase {
   private port: number;
   private app: Application;
   private isAgent: boolean;
+  private server?: http.Server;
+  private _closed: boolean;
 
   constructor(options: { logger: EggLogger; messenger: any; app: Application; isAgent?: boolean }) {
-    super(Object.assign({}, options, { initMethod: '_init' }));
+    const app = options.app;
+    const connectTimeout = app.config.mcp?.proxyConnectTimeout;
+    super(
+      Object.assign({}, options, {
+        initMethod: '_init',
+        cluster: (DataClient: any, clusterOptions: any) =>
+          app.cluster(DataClient, {
+            ...clusterOptions,
+            ...(connectTimeout === undefined ? {} : { connectTimeout }),
+          }),
+      }),
+    );
     this.logger = options.logger;
     this.port = 0;
     this.app = options.app;
     this.isAgent = !!options.isAgent;
+    this._closed = false;
   }
 
   async _init(): Promise<void> {
+    // The first request on a worker must already be able to look up its session owner.
+    await this._client.ready();
     if (!this.isAgent) {
-      const validProxyActions = new Set<string>(['MCP_STDIO_PROXY', 'MCP_SEE_PROXY', 'MCP_STREAM_PROXY']);
-      const server = http.createServer(async (req, res) => {
-        const type = req.headers['mcp-proxy-type'] as string;
-        if (!type || !validProxyActions.has(type)) {
-          res.writeHead(400, { 'content-type': 'application/json' });
-          res.end(
-            JSON.stringify({
-              jsonrpc: '2.0',
-              error: { code: -32600, message: 'Invalid proxy type' },
-              id: null,
-            }),
-          );
+      this.server = http.createServer(async (req, res) => {
+        const type = req.headers['mcp-proxy-type'] as ProxyAction;
+        const handler = this.proxyHandlerMap[type];
+        if (!handler) {
+          res.writeHead(400).end();
           return;
         }
-        await this.proxyHandlerMap[type as ProxyAction]?.(req, res);
+        try {
+          await TeggScope.runMaybe(this.app._teggScopeBag, () => handler(req, res));
+        } catch (error) {
+          this.logger.error('[mcp-proxy] proxy request failed: %s', error);
+          if (!res.headersSent) res.writeHead(502);
+          res.end();
+        }
       });
       this.port = this.app.config.mcp?.proxyPort + (cluster.worker?.id ?? 0);
       await new Promise((resolve) =>
-        server.listen(this.port, () => {
+        this.server!.listen(this.port, () => {
           // const address = server.address()! as AddressInfo;
           // this.port = address.port;
           resolve(null);
         }),
       );
+    }
+  }
+
+  async close(): Promise<void> {
+    if (this._closed) {
+      return;
+    }
+    this._closed = true;
+
+    const server = this.server;
+    this.server = undefined;
+    try {
+      if (server?.listening) {
+        await new Promise<void>((resolve, reject) => {
+          server.close((err) => {
+            if (err) {
+              reject(err);
+              return;
+            }
+            resolve();
+          });
+          server.closeAllConnections?.();
+        });
+      }
+    } finally {
+      await super.close();
     }
   }
 
@@ -323,67 +386,61 @@ export class MCPProxyApiClient extends APIClientBase {
   }
 
   async proxyMessage(ctx: Context, options: ProxyMessageOptions): Promise<void> {
-    let body: string | Buffer;
     const { detail, sessionId, type } = options;
-    try {
-      let encoding = 'utf-8';
-      if (ctx.req.headers['content-type']) {
-        const ct = contentType.parse(ctx.req.headers['content-type'] ?? '');
-        if (ct.type !== 'application/json') {
-          throw new Error(`Unsupported content-type: ${ct.type}`);
+    if (ctx.res.destroyed) return;
+    let body: Buffer | undefined;
+    let proxyArg: string | undefined;
+    if (ctx.req.method === 'POST') {
+      try {
+        const mediaType = contentType.parse(ctx.req.headers['content-type'] ?? 'application/json');
+        if (mediaType.type !== 'application/json') {
+          throw new Error('Expected application/json');
         }
-        encoding = ct.parameters.charset;
+        const charset = mediaType.parameters.charset ?? 'utf-8';
+        // Koa body parsers can retain the original request after consuming the stream.
+        const cached = 'rawBody' in ctx.request ? ctx.request.rawBody : undefined;
+        if (ctx.req.readableEnded && (typeof cached === 'string' || Buffer.isBuffer(cached))) {
+          body = Buffer.isBuffer(cached) ? cached : iconv.encode(cached, charset);
+          if (body.length > MAXIMUM_MESSAGE_SIZE) throw new Error('MCP request body too large');
+        } else {
+          body = await getRawBody(ctx.req, { limit: MAXIMUM_MESSAGE_SIZE });
+        }
+        proxyArg = encodeURIComponent(iconv.decode(body, charset));
+      } catch (error) {
+        if (ctx.res.destroyed) return;
+        this.logger.error(error);
+        ctx.res.writeHead(400).end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            error: { code: -32602, message: 'Bad Request: Invalid MCP request body' },
+            id: null,
+          }),
+        );
+        return;
       }
-
-      // ctx.respond = false;
-
-      body = await getRawBody(ctx.req, {
-        limit: MAXIMUM_MESSAGE_SIZE,
-        encoding,
-      });
-    } catch (error) {
-      this.logger.error(error);
-      ctx.res.writeHead(400).end(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          error: {
-            code: -32602,
-            message: `Bad Request: ${String(error)}`,
-          },
-          id: null,
-        }),
-      );
-      return;
     }
 
     try {
-      // const socketPath = `${this.app.baseDir}/mcpServer${pid}.sock`;
       let action: ProxyAction;
       switch (type) {
         case 'SSE': {
           action = 'MCP_SEE_PROXY';
-          ctx.req.headers['mcp-proxy-type'] = action;
-          ctx.req.headers['mcp-proxy-sessionid'] = sessionId;
+          const requestHeaders = buildProxyRequestHeaders(ctx.req.headers, action, sessionId);
           const resp = await fetch(`http://localhost:${detail.port}/mcp/message?sessionId=${sessionId}`, {
-            // dispatcher: new Agent({
-            //   connect: {
-            //     socketPath,
-            //   },
-            // }),
-            headers: ctx.req.headers as unknown as Record<string, string>,
+            headers: requestHeaders,
             body,
             method: ctx.req.method,
           });
-          const headers: Record<string, string> = {
-            'mcp-proxy-arg': encodeURIComponent(body.toString()),
+          const responseHeaders: Record<string, string> = {
+            'mcp-proxy-arg': proxyArg ?? encodeURIComponent('{}'),
           };
           for (const [key, value] of resp.headers.entries()) {
             if (IGNORE_HEADERS.includes(key)) {
               continue;
             }
-            headers[key] = value;
+            responseHeaders[key] = value;
           }
-          ctx.set(headers);
+          ctx.set(responseHeaders);
           ctx.res.statusCode = resp.status;
           ctx.res.statusMessage = resp.statusText;
           const resData = await resp.text();
@@ -392,8 +449,6 @@ export class MCPProxyApiClient extends APIClientBase {
         }
         case 'STDIO':
           action = 'MCP_STDIO_PROXY';
-          ctx.req.headers['mcp-proxy-type'] = action;
-          ctx.req.headers['mcp-proxy-sessionid'] = sessionId;
           ctx.res.writeHead(400).end(
             JSON.stringify({
               jsonrpc: '2.0',
@@ -408,34 +463,58 @@ export class MCPProxyApiClient extends APIClientBase {
         default: {
           action = 'MCP_STREAM_PROXY';
           ctx.respond = false;
-          ctx.req.headers['mcp-proxy-type'] = action;
-          ctx.req.headers['mcp-proxy-sessionid'] = sessionId;
-          const response = await fetch(`http://localhost:${detail.port}`, {
-            // dispatcher: new Agent({
-            //   connect: {
-            //     socketPath,
-            //   },
-            // }),
-            headers: ctx.req.headers as unknown as Record<string, string>,
-            method: ctx.req.method,
-            ...(ctx.req.method !== 'GET'
-              ? {
-                  body,
-                }
-              : {}),
+          const requestHeaders = buildProxyRequestHeaders(ctx.req.headers, action, sessionId);
+          const dispatcher = new Agent({
+            bodyTimeout: 10 * 60 * 1000,
+            headersTimeout: 30 * 1000,
+            keepAliveTimeout: 10 * 1000,
+            keepAliveMaxTimeout: 30 * 1000,
           });
-          const headers: Record<string, string> = {
-            'mcp-proxy-arg': encodeURIComponent(body.toString()),
-          };
-          for (const [key, value] of response.headers.entries()) {
-            if (IGNORE_HEADERS.includes(key)) {
-              continue;
+          const controller = new AbortController();
+          const onClose = () => controller.abort();
+          ctx.res.once('close', onClose);
+          try {
+            if (ctx.res.destroyed) return;
+            const response = await fetch(`http://localhost:${detail.port}`, {
+              dispatcher,
+              headers: requestHeaders,
+              method: ctx.req.method,
+              body,
+              signal: controller.signal,
+            });
+            const responseHeaders: Record<string, string> = {};
+            if (proxyArg !== undefined) responseHeaders['mcp-proxy-arg'] = proxyArg;
+            for (const [key, value] of response.headers.entries()) {
+              if (!IGNORE_HEADERS.includes(key)) responseHeaders[key] = value;
             }
-            headers[key] = value;
+            ctx.set(responseHeaders);
+            ctx.res.statusCode = response.status;
+            if (response.body) {
+              // An idle SSE connection may never write a first event.
+              ctx.res.flushHeaders();
+              await pipeline(Readable.fromWeb(response.body), ctx.res);
+            } else {
+              ctx.res.end();
+            }
+          } catch (err) {
+            if (controller.signal.aborted || ctx.res.destroyed) return;
+            this.logger.error('[mcp-proxy] stream proxy fetch error: %s', String(err));
+            if (ctx.res.headersSent) {
+              ctx.res.destroy();
+            } else {
+              ctx.res.writeHead(502, { 'content-type': 'application/json' });
+              ctx.res.end(
+                JSON.stringify({
+                  jsonrpc: '2.0',
+                  error: { code: -32603, message: 'Proxy request failed' },
+                  id: null,
+                }),
+              );
+            }
+          } finally {
+            ctx.res.off('close', onClose);
+            await dispatcher.close();
           }
-          ctx.set(headers);
-          ctx.res.statusCode = response.status;
-          Readable.fromWeb(response.body! as any).pipe(ctx.res);
           break;
         }
       }
@@ -476,18 +555,20 @@ export class MCPProxyApiClient extends APIClientBase {
 
           let eventData = 'event: message\n';
 
-          if (event!.id) {
-            eventData += `id: ${event!.id}\n`;
+          if ((event as any)!.id) {
+            eventData += `id: ${(event as any)!.id}\n`;
           }
-          eventData += `data: ${JSON.stringify(event!.data)}\n\n`;
+          eventData += `data: ${JSON.stringify((event as any)!.data)}\n\n`;
 
           ctx.res.write(eventData);
         }
         ctx.res.write('event: terminate');
       } catch (error) {
-        ctx.res.statusCode = 500;
-        ctx.res.write(`see stream error ${String(error)}`);
-        ctx.res.end();
+        this.logger.error('[mcp-proxy] sse stream error: %s', error);
+        if (!ctx.res.writableEnded) {
+          ctx.res.statusCode = 500;
+          ctx.res.end();
+        }
       }
     };
     void processStream();

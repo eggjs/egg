@@ -12,6 +12,7 @@ export class MCPResourceMeta {
   readonly metadata?: ResourceMetadata;
   readonly middlewares: readonly MiddlewareFunc[];
   readonly advices: readonly EggProtoImplClass<IAdvice>[];
+  readonly contextParamIndex?: number;
   readonly extra?: number;
 
   constructor(opt: {
@@ -24,6 +25,7 @@ export class MCPResourceMeta {
     uri?: string;
     template?: ConstructorParameters<typeof ResourceTemplate>;
     metadata?: ResourceMetadata;
+    contextParamIndex?: number;
     extra?: number;
   }) {
     this.name = opt.name;
@@ -37,6 +39,7 @@ export class MCPResourceMeta {
     this.advices = opt.advices ?? [];
     this.aclCode = opt.aclCode;
     this.mcpName = opt.mcpName;
+    this.contextParamIndex = opt.contextParamIndex;
     this.extra = opt.extra;
   }
 }

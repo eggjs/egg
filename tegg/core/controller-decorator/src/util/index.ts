@@ -7,3 +7,4 @@ export * from './HTTPInfoUtil.ts';
 export * from './HTTPPriorityUtil.ts';
 export * from './MCPInfoUtil.ts';
 export * from './MethodInfoUtil.ts';
+export * from './WebSocketInfoUtil.ts';

@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
+import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
 
 import { MCPProxyHook } from '../src/index.ts';
@@ -31,4 +32,20 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
     const res = await app.httpRequest().get('/mcp/stateless/stream');
     expect(res.status).toBe(405);
   });
+
+  for (const protocol of ['streamable', 'stateless', 'sse'] as const) {
+    it('injects context and advertises output schema and UI metadata over ' + protocol, async () => {
+      const client = await app.mcpRequest()[protocol]().set('x-test', 'echo').connect();
+      try {
+        const { tools } = await client.listTools();
+        const tool = tools.find((item: Tool) => item.name === 'inspect');
+        expect(tool?._meta?.ui).toEqual({ resourceUri: 'ui://test/tool', visibility: ['model', 'app'] });
+        expect(tool?.outputSchema?.properties?.value).toMatchObject({ type: 'string' });
+        const result = await client.callTool({ name: 'inspect', arguments: {} });
+        expect(result.structuredContent).toEqual({ value: 'echo' });
+      } finally {
+        await client.close();
+      }
+    });
+  }
 });

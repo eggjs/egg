@@ -40,14 +40,19 @@
   "dependencies": {
     "@eggjs/controller-decorator": "workspace:*",
     "@eggjs/controller-runtime": "workspace:*",
+    "@eggjs/errors": "workspace:*",
+    "@eggjs/metadata": "workspace:*",
     "@eggjs/router": "workspace:*",
     "@eggjs/tegg": "workspace:*",
     "@eggjs/tegg-runtime": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.23.0"
+    "@eggjs/tegg-websocket-runtime": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.23.0",
+    "ws": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/ws": "catalog:",
     "typescript": "catalog:",
     "zod": "catalog:"
   },
