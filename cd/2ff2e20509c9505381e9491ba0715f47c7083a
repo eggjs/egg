@@ -1,0 +1,30 @@
+tegg/core/agent-tracing/src/types.ts
+  s_76fa076f9e4b8e::t_0779bcda650d49 3-23
+tegg/core/agent-tracing/src/ClaudeAgentTracer.ts
+  s_76fa076f9e4b8e::t_0779bcda650d49 11,50,265,294,297,304,306,312,317-318,324,328-336
+  s_76fa076f9e4b8e::t_c2801de518e470 337
+tegg/core/agent-tracing/test/ClaudeAgentTracer.test.ts
+  s_76fa076f9e4b8e::t_0779bcda650d49 6,24,42,45,64,67,85,88,104,107,129,133,142,145,152,188,260,306,340,388,440,463,507,536
+  s_76fa076f9e4b8e::t_e147708b1d8121 173-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "cd2ff2e20509c9505381e9491ba0715f47c7083a",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0779bcda650d49": 6,
+    "t_c2801de518e470": 6,
+    "t_e147708b1d8121": 6
+  }
+}
