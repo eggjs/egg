@@ -1,15 +1,7 @@
 import { type IncomingMessage, ServerResponse } from 'node:http';
 import { type Duplex } from 'node:stream';
 
-import {
-  CONTROLLER_META_DATA,
-  ControllerType,
-  type Next,
-  type WebSocketControllerMeta,
-  type WebSocketFetchControllerMeta,
-  type WebSocketFetchMethodMeta,
-  type WebSocketMethodMeta,
-} from '@eggjs/controller-decorator';
+import { CONTROLLER_META_DATA, ControllerType, type Next } from '@eggjs/controller-decorator';
 import { type ControllerRegister } from '@eggjs/controller-runtime';
 import { RouterConflictError } from '@eggjs/controller-runtime';
 import { FrameworkErrorFormatter } from '@eggjs/errors';
@@ -22,6 +14,8 @@ import {
   WebSocketControllerRuntime,
   WebSocketEventStream,
   type WebSocketRoute,
+  type WebSocketControllerMetadata,
+  type WebSocketRouteMethodMeta,
   createWebSocketRoutes,
   getWebSocketMethodHosts,
   getWebSocketMethodMiddlewares,
@@ -71,7 +65,7 @@ export class WebSocketControllerRegister implements ControllerRegister {
   doRegister(): void {
     this.routes = createWebSocketRoutes(
       this.controllerProtos,
-      (proto) => proto.getMetaData(CONTROLLER_META_DATA) as WebSocketControllerMeta | WebSocketFetchControllerMeta,
+      (proto) => proto.getMetaData(CONTROLLER_META_DATA) as WebSocketControllerMetadata,
       (controllerMeta, methodMeta) => this.checkDuplicate(controllerMeta, methodMeta),
     );
   }
@@ -112,10 +106,7 @@ export class WebSocketControllerRegister implements ControllerRegister {
     this.checkRouters.clear();
   }
 
-  private checkDuplicate(
-    controllerMeta: WebSocketControllerMeta | WebSocketFetchControllerMeta,
-    methodMeta: WebSocketMethodMeta | WebSocketFetchMethodMeta,
-  ) {
+  private checkDuplicate(controllerMeta: WebSocketControllerMetadata, methodMeta: WebSocketRouteMethodMeta) {
     let router = this.checkRouters.get('default')!;
     const hosts = getWebSocketMethodHosts(controllerMeta, methodMeta) || [];
     if (!hosts.length) {
@@ -137,8 +128,8 @@ export class WebSocketControllerRegister implements ControllerRegister {
 
   private registerToRouter(
     router: Router,
-    controllerMeta: WebSocketControllerMeta | WebSocketFetchControllerMeta,
-    methodMeta: WebSocketMethodMeta | WebSocketFetchMethodMeta,
+    controllerMeta: WebSocketControllerMetadata,
+    methodMeta: WebSocketRouteMethodMeta,
   ) {
     const methodRealPath = getWebSocketMethodRealPath(controllerMeta, methodMeta);
     const methodName = getWebSocketMethodName(controllerMeta, methodMeta);
@@ -147,8 +138,8 @@ export class WebSocketControllerRegister implements ControllerRegister {
 
   private checkDuplicateInRouter(
     router: Router,
-    controllerMeta: WebSocketControllerMeta | WebSocketFetchControllerMeta,
-    methodMeta: WebSocketMethodMeta | WebSocketFetchMethodMeta,
+    controllerMeta: WebSocketControllerMetadata,
+    methodMeta: WebSocketRouteMethodMeta,
   ) {
     const methodRealPath = getWebSocketMethodRealPath(controllerMeta, methodMeta);
     const matched = router.match(methodRealPath, 'GET');
@@ -249,10 +240,13 @@ export class WebSocketControllerRegister implements ControllerRegister {
     let invoked = false;
     const handler = async (_ctx: Context, next: Next) => {
       invoked = true;
-      if (route.controllerMeta.type === ControllerType.WEBSOCKET_FETCH) {
-        await this.invokeFetchController(route, runtime, fetchEvents!);
+      const { controllerProto, controllerMeta, methodMeta } = route;
+      const { obj } = await this.eggContainerFactory.getOrCreateEggObject(controllerProto, controllerProto.name);
+      if (controllerMeta.type === ControllerType.WEBSOCKET_FETCH) {
+        if (!('methodType' in methodMeta) || !fetchEvents) throw new TypeError('Invalid WebSocket Fetch route');
+        await runtime.invokeFetchController(obj, controllerMeta, methodMeta, fetchEvents);
       } else {
-        await this.invokeController(route, runtime);
+        await runtime.invokeController(obj, controllerMeta, methodMeta);
       }
       await next();
     };
@@ -273,33 +267,6 @@ export class WebSocketControllerRegister implements ControllerRegister {
     } finally {
       fetchEvents?.dispose();
     }
-  }
-
-  private async invokeController(
-    route: WebSocketRoute<EggPrototype>,
-    runtime: WebSocketControllerRuntime<WebSocket, RawData, Buffer>,
-  ) {
-    const methodMeta = route.methodMeta as WebSocketMethodMeta;
-    const controllerMeta = route.controllerMeta as WebSocketControllerMeta;
-    const eggObj = await this.eggContainerFactory.getOrCreateEggObject(
-      route.controllerProto,
-      route.controllerProto.name,
-    );
-    await runtime.invokeController(eggObj.obj, controllerMeta, methodMeta);
-  }
-
-  private async invokeFetchController(
-    route: WebSocketRoute<EggPrototype>,
-    runtime: WebSocketControllerRuntime<WebSocket, RawData, Buffer>,
-    events: WebSocketEventStream<RawData, Buffer>,
-  ) {
-    const controllerMeta = route.controllerMeta as WebSocketFetchControllerMeta;
-    const methodMeta = route.methodMeta as WebSocketFetchMethodMeta;
-    const eggObj = await this.eggContainerFactory.getOrCreateEggObject(
-      route.controllerProto,
-      route.controllerProto.name,
-    );
-    await runtime.invokeFetchController(eggObj.obj, controllerMeta, methodMeta, events);
   }
 
   private rejectSocket(socket: Duplex, status: number, message: string): void {
