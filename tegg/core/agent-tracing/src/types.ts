@@ -1,5 +1,26 @@
 // Claude SDK Message Types
 
+/** The tracer only needs these fields. Other SDK events pass through and are ignored. */
+export interface ClaudeSdkMessage {
+  type: string;
+  subtype?: string;
+  uuid?: string;
+  session_id?: string;
+  message?: unknown;
+  parent_tool_use_id?: string | null;
+  isReplay?: boolean;
+  is_error?: boolean;
+  duration_ms?: number;
+  duration_api_ms?: number;
+  num_turns?: number;
+  result?: string;
+  errors?: readonly string[];
+  total_cost_usd?: number;
+  usage?: unknown;
+  modelUsage?: unknown;
+  [field: string]: unknown;
+}
+
 export interface ClaudeTextContent {
   type: 'text';
   text: string;

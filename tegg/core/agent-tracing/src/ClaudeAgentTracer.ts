@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
 import { SingletonProto, Inject } from '@eggjs/core-decorator';
 import { AccessLevel } from '@eggjs/tegg-types';
 import type { Logger } from '@eggjs/tegg-types';
@@ -9,6 +8,7 @@ import type { Run } from '@langchain/core/tracers/base';
 import type { TracingService } from './TracingService.ts';
 import {
   type ClaudeMessage,
+  type ClaudeSdkMessage,
   type ClaudeContentBlock,
   type ClaudeTokenUsage,
   type IRunCost,
@@ -47,7 +47,7 @@ class Trace {
    * Process a single SDK message and log it immediately.
    * Non-tracing message types (tool_progress, stream_event, status, etc.) are automatically ignored.
    */
-  async processMessage(message: SDKMessage): Promise<void> {
+  async processMessage(message: ClaudeSdkMessage): Promise<void> {
     try {
       const converted = this.tracer.convertSDKMessage(message);
       if (!converted) return;
@@ -262,7 +262,7 @@ export class ClaudeAgentTracer {
    *
    * Non-tracing message types (tool_progress, stream_event, status, etc.) are automatically filtered out.
    */
-  public async processMessages(sdkMessages: SDKMessage[]): Promise<void> {
+  public async processMessages(sdkMessages: readonly ClaudeSdkMessage[]): Promise<void> {
     try {
       if (!sdkMessages || sdkMessages.length === 0) {
         this.logger.warn('[ClaudeAgentTracer] No messages to process');
@@ -291,51 +291,50 @@ export class ClaudeAgentTracer {
    * Convert an SDKMessage to internal ClaudeMessage format.
    * Returns null for message types that are not relevant to tracing.
    */
-  convertSDKMessage(msg: SDKMessage): ClaudeMessage | null {
+  convertSDKMessage(msg: ClaudeSdkMessage): ClaudeMessage | null {
     // SDKSystemMessage (init)
     if (msg.type === 'system' && 'subtype' in msg && msg.subtype === 'init') {
-      return msg as unknown as ClaudeMessage;
+      return { ...msg, type: 'system', subtype: 'init', uuid: msg.uuid ?? randomUUID() } as ClaudeMessage;
     }
 
     // SDKAssistantMessage
     if (msg.type === 'assistant' && 'message' in msg && 'parent_tool_use_id' in msg) {
       return {
         type: 'assistant',
-        uuid: msg.uuid,
+        uuid: msg.uuid ?? randomUUID(),
         session_id: msg.session_id,
-        message: msg.message as any,
+        message: msg.message as ClaudeMessage['message'],
         parent_tool_use_id: msg.parent_tool_use_id,
       };
     }
 
     // SDKUserMessage (tool results, not replay)
-    if (msg.type === 'user' && 'message' in msg && !('isReplay' in msg && (msg as any).isReplay)) {
+    if (msg.type === 'user' && 'message' in msg && !msg.isReplay) {
       return {
         type: 'user',
         uuid: msg.uuid || randomUUID(),
         session_id: msg.session_id,
-        message: msg.message as any,
-        parent_tool_use_id: (msg as any).parent_tool_use_id,
+        message: msg.message as ClaudeMessage['message'],
+        parent_tool_use_id: msg.parent_tool_use_id,
       };
     }
 
     // SDKResultMessage (success or error)
     if (msg.type === 'result') {
-      const resultMsg = msg as SDKResultMessage;
-      const isSuccess = resultMsg.subtype === 'success';
+      const isSuccess = msg.subtype === 'success';
       return {
         type: 'result',
         subtype: isSuccess ? 'success' : 'error',
-        is_error: resultMsg.is_error,
-        duration_ms: resultMsg.duration_ms,
-        duration_api_ms: resultMsg.duration_api_ms,
-        num_turns: resultMsg.num_turns,
-        result: isSuccess ? (resultMsg as any).result : (resultMsg as any).errors?.join('; ') || 'Unknown error',
-        session_id: resultMsg.session_id,
-        total_cost_usd: resultMsg.total_cost_usd,
-        usage: resultMsg.usage as any,
-        modelUsage: resultMsg.modelUsage as any,
-        uuid: resultMsg.uuid,
+        is_error: msg.is_error,
+        duration_ms: msg.duration_ms,
+        duration_api_ms: msg.duration_api_ms,
+        num_turns: msg.num_turns,
+        result: isSuccess ? msg.result : msg.errors?.join('; ') || 'Unknown error',
+        session_id: msg.session_id,
+        total_cost_usd: msg.total_cost_usd,
+        usage: msg.usage as ClaudeMessage['usage'],
+        modelUsage: msg.modelUsage as ClaudeMessage['modelUsage'],
+        uuid: msg.uuid ?? randomUUID(),
       };
     }
 

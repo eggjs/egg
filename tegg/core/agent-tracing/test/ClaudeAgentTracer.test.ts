@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { ClaudeAgentTracer } from '../src/ClaudeAgentTracer.ts';
-import { RunStatus } from '../src/types.ts';
+import { type ClaudeSdkMessage, RunStatus } from '../src/types.ts';
 import { createMockLogger, createCapturingTracingService } from './TestUtils.ts';
 
 // ---------- Shared setup ----------
@@ -22,7 +21,7 @@ function createTestEnv() {
 
 // ---------- Mock data factories ----------
 
-function createMockInit(overrides?: Partial<any>): SDKMessage {
+function createMockInit(overrides?: Partial<ClaudeSdkMessage>): ClaudeSdkMessage {
   return {
     type: 'system',
     subtype: 'init',
@@ -40,10 +39,10 @@ function createMockInit(overrides?: Partial<any>): SDKMessage {
     skills: [],
     plugins: [],
     ...overrides,
-  } as unknown as SDKMessage;
+  };
 }
 
-function createMockAssistantWithTool(overrides?: Partial<any>): SDKMessage {
+function createMockAssistantWithTool(overrides?: Partial<ClaudeSdkMessage>): ClaudeSdkMessage {
   return {
     type: 'assistant',
     uuid: 'uuid-assistant-tool',
@@ -62,10 +61,10 @@ function createMockAssistantWithTool(overrides?: Partial<any>): SDKMessage {
       stop_reason: 'tool_use',
     },
     ...overrides,
-  } as unknown as SDKMessage;
+  };
 }
 
-function createMockUserToolResult(overrides?: Partial<any>): SDKMessage {
+function createMockUserToolResult(overrides?: Partial<ClaudeSdkMessage>): ClaudeSdkMessage {
   return {
     type: 'user',
     uuid: 'uuid-user-result',
@@ -83,10 +82,10 @@ function createMockUserToolResult(overrides?: Partial<any>): SDKMessage {
       ],
     },
     ...overrides,
-  } as unknown as SDKMessage;
+  };
 }
 
-function createMockAssistantTextOnly(overrides?: Partial<any>): SDKMessage {
+function createMockAssistantTextOnly(overrides?: Partial<ClaudeSdkMessage>): ClaudeSdkMessage {
   return {
     type: 'assistant',
     uuid: 'uuid-assistant-text',
@@ -102,10 +101,10 @@ function createMockAssistantTextOnly(overrides?: Partial<any>): SDKMessage {
       stop_reason: 'end_turn',
     },
     ...overrides,
-  } as unknown as SDKMessage;
+  };
 }
 
-function createMockResult(overrides?: Partial<any>): SDKMessage {
+function createMockResult(overrides?: Partial<ClaudeSdkMessage>): ClaudeSdkMessage {
   return {
     type: 'result',
     subtype: 'success',
@@ -127,11 +126,11 @@ function createMockResult(overrides?: Partial<any>): SDKMessage {
     modelUsage: {},
     permission_denials: [],
     ...overrides,
-  } as unknown as SDKMessage;
+  };
 }
 
 // Noise messages that should be filtered out
-function createMockToolProgress(): SDKMessage {
+function createMockToolProgress(): ClaudeSdkMessage {
   return {
     type: 'tool_progress',
     tool_use_id: 'tu_1',
@@ -140,17 +139,17 @@ function createMockToolProgress(): SDKMessage {
     elapsed_time_seconds: 0.5,
     uuid: 'uuid-progress',
     session_id: 'test-session-001',
-  } as unknown as SDKMessage;
+  };
 }
 
-function createMockStreamEvent(): SDKMessage {
+function createMockStreamEvent(): ClaudeSdkMessage {
   return {
     type: 'stream_event',
     event: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
     parent_tool_use_id: null,
     uuid: 'uuid-stream',
     session_id: 'test-session-001',
-  } as unknown as SDKMessage;
+  };
 }
 
 // ---------- Tests ----------
@@ -171,13 +170,22 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
     }
   });
 
+  it('accepts SDK messages without a UUID and ignores replay events', () => {
+    const { claudeTracer } = createTestEnv();
+    const userMessage = createMockUserToolResult({ uuid: undefined });
+    const converted = claudeTracer.convertSDKMessage(userMessage);
+    assert.equal(converted?.type, 'user');
+    assert.ok(converted.uuid);
+    assert.equal(claudeTracer.convertSDKMessage({ ...userMessage, isReplay: true }), null);
+  });
+
   describe('Streaming mode + tool use', () => {
     it('should trace tool execution with session.processMessage', async () => {
       const { claudeTracer, capturedRuns } = createTestEnv();
       const trace = claudeTracer.createTrace();
 
       // Feed messages one-by-one, including noise messages that should be filtered
-      const messages: SDKMessage[] = [
+      const messages: ClaudeSdkMessage[] = [
         createMockInit(),
         createMockStreamEvent(), // noise — should be ignored
         createMockAssistantWithTool(),
@@ -249,7 +257,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
         threadId: 'my-thread-id',
       });
 
-      const messages: SDKMessage[] = [createMockInit(), createMockAssistantTextOnly(), createMockResult()];
+      const messages: ClaudeSdkMessage[] = [createMockInit(), createMockAssistantTextOnly(), createMockResult()];
 
       for (const msg of messages) {
         await trace.processMessage(msg);
@@ -295,7 +303,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
         inputs: { messages: [{ role: 'user', content: 'Hello, what is 1+1?' }] },
       });
 
-      const messages: SDKMessage[] = [createMockInit(), createMockAssistantTextOnly(), createMockResult()];
+      const messages: ClaudeSdkMessage[] = [createMockInit(), createMockAssistantTextOnly(), createMockResult()];
 
       for (const msg of messages) {
         await trace.processMessage(msg);
@@ -329,7 +337,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
       const { claudeTracer, capturedRuns } = createTestEnv();
       const trace = claudeTracer.createTrace();
 
-      const messages: SDKMessage[] = [
+      const messages: ClaudeSdkMessage[] = [
         createMockInit(),
         createMockAssistantWithTool(),
         createMockUserToolResult(),
@@ -377,7 +385,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
     it('should trace a text-only response via processMessages', async () => {
       const { claudeTracer, capturedRuns } = createTestEnv();
 
-      const messages: SDKMessage[] = [
+      const messages: ClaudeSdkMessage[] = [
         createMockInit(),
         createMockAssistantTextOnly(),
         createMockResult({
@@ -429,7 +437,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
       const { claudeTracer, capturedRuns } = createTestEnv();
       const trace = claudeTracer.createTrace();
 
-      const messages: SDKMessage[] = [
+      const messages: ClaudeSdkMessage[] = [
         createMockInit(),
         createMockAssistantTextOnly(),
         {
@@ -452,7 +460,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
           },
           modelUsage: {},
           permission_denials: [],
-        } as unknown as SDKMessage,
+        },
       ];
 
       for (const msg of messages) {
@@ -496,7 +504,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
       const trace = claudeTracer.createTrace();
 
       // Init → assistant calls a tool → result arrives WITHOUT the tool_result
-      const messages: SDKMessage[] = [
+      const messages: ClaudeSdkMessage[] = [
         createMockInit(),
         createMockAssistantWithTool(), // creates a pending tool run (tu_1)
         createMockResult(), // result arrives before tool_result
@@ -525,7 +533,7 @@ describe('test/ClaudeAgentTracer.test.ts', () => {
       const { claudeTracer, capturedRuns } = createTestEnv();
 
       // Only assistant and result, no system/init
-      const messages: SDKMessage[] = [createMockAssistantTextOnly(), createMockResult()];
+      const messages: ClaudeSdkMessage[] = [createMockAssistantTextOnly(), createMockResult()];
 
       await claudeTracer.processMessages(messages);
 

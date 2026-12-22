@@ -1,7 +1,6 @@
 # Native shared dependency versions. Workspace patterns are in package.json.
 
 [catalog]
-"@anthropic-ai/claude-agent-sdk" = "^0.2.52"
 "@clack/prompts" = "^0.11.0"
 "@e18e/eslint-plugin" = "^0.8.1"
 "@eggjs/ip" = "^2.1.0"

@@ -64,7 +64,6 @@
     "onelogger": "catalog:"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "catalog:",
     "@eggjs/tegg-common-util": "workspace:*",
     "@langchain/core": "catalog:",
     "@langchain/langgraph": "catalog:",
@@ -73,13 +72,9 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@anthropic-ai/claude-agent-sdk": ">=0.2.52",
     "@langchain/core": ">=1.1.1"
   },
   "peerDependenciesMeta": {
-    "@anthropic-ai/claude-agent-sdk": {
-      "optional": true
-    },
     "@langchain/core": {
       "optional": true
     }
