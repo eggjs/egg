@@ -28,11 +28,13 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./runtimeProtos": "./src/runtimeProtos.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
+      "./runtimeProtos": "./dist/runtimeProtos.js",
       "./package.json": "./package.json"
     },
     "access": "public"
@@ -40,6 +42,7 @@
   "dependencies": {
     "@eggjs/controller-decorator": "workspace:*",
     "@eggjs/controller-runtime": "workspace:*",
+    "@eggjs/core-decorator": "workspace:*",
     "@eggjs/errors": "workspace:*",
     "@eggjs/metadata": "workspace:*",
     "@eggjs/router": "workspace:*",

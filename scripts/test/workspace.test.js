@@ -35,6 +35,7 @@ await test('Vite+ packs each library with its workspace settings', async () => {
   assert.equal(packages.size, configs.length);
   assert.equal(packages.get('@eggjs/scripts').entry, 'src/**/*.ts');
   assert.equal(packages.get('@eggjs/cluster').entry.agent_worker, 'src/agent_worker.ts');
+  assert.equal(packages.get('@eggjs/service-worker-controller').entry.runtimeProtos, 'src/runtimeProtos.ts');
   assert.equal(packages.get('egg').copy[0].from, 'src/config/favicon.png');
   assert.equal(packages.get('@eggjs/module-test-util').unbundle, true);
   for (const name of ['@eggjs/skills', '@eggjs/tsconfig', 'site', 'helloworld-tegg']) {
