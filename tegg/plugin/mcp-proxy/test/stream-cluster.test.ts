@@ -8,7 +8,12 @@ import { describe, beforeAll, afterAll, it } from 'vite-plus/test';
 describe('MCP stream proxy', () => {
   let app: ReturnType<typeof mm.cluster>;
   beforeAll(async () => {
-    app = mm.cluster({ baseDir: path.join(import.meta.dirname, 'fixtures/apps/mcp-tegg-controller'), workers: 2 });
+    app = mm.cluster({
+      baseDir: path.join(import.meta.dirname, 'fixtures/apps/mcp-tegg-controller'),
+      workers: 2,
+      // Windows can route all connections to one worker with its default scheduling policy.
+      opt: { env: { ...process.env, NODE_CLUSTER_SCHED_POLICY: 'rr' } },
+    });
     await app.ready();
   }, 30_000);
   afterAll(async () => {
