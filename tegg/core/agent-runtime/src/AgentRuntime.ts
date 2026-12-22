@@ -256,7 +256,7 @@ export class AgentRuntime {
     // to its own session; idempotent so the success path and any catch-block
     // persist never duplicate history. The in-loop flush makes a running turn
     // visible to OSS-polling readers incrementally.
-    const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
+    const { flush, flushQuietly } = this.createMessageFlusher(threadId, run.id, input, task, normalized);
     try {
       await this.store.updateRun(run.id, rb.start());
 
@@ -369,7 +369,7 @@ export class AgentRuntime {
       const normalized: NormalizedMessage[] = [];
       // Mirror the turn's transcript into thread storage (see syncRun /
       // createMessageFlusher for the commit-gate + idempotency semantics).
-      const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
+      const { flush, flushQuietly } = this.createMessageFlusher(threadId, run.id, input, task, normalized);
       try {
         await this.store.updateRun(run.id, rb.start());
 
@@ -548,7 +548,7 @@ export class AgentRuntime {
     // Mirror the turn's transcript into thread storage (see syncRun /
     // createMessageFlusher). The SSE event log (pushEvent → JSONL) is separate
     // and always per-message; this flush controls the persisted thread mirror.
-    const { flush, flushQuietly } = this.createMessageFlusher(threadId, input, task, normalized);
+    const { flush, flushQuietly } = this.createMessageFlusher(threadId, runId, input, task, normalized);
     try {
       await this.store.updateRun(runId, rb.start());
 
@@ -749,8 +749,8 @@ export class AgentRuntime {
 
   /**
    * Stamp a V2 record with its `conversational` declaration so reads can honour
-   * it without inspecting the payload. V1 messages are stored untouched — their
-   * conversational status is still derived from `type` on read, as before.
+   * it without inspecting the payload. V1 conversational status is still
+   * derived from `type` on read, as before.
    *
    * The protocol stamp rides along so the declaration is attributable: without
    * it, a V1 record that already used `conversational` as its own extension
@@ -844,10 +844,10 @@ export class AgentRuntime {
    *   unconditionally.
    * - **Input-once**: the user input messages are prepended exactly once, on
    *   the first write.
-   * - **At-most-once per message**: a `flushedCount` cursor tracks how far
-   *   `streamMessages` has been mirrored; cursor/flags only advance after a
-   *   successful append, so a failed append is retried (never duplicated and
-   *   never silently dropped) by the next flush.
+   * - **Append retries**: only advance the cursor after success. A lost
+   *   response can hide a successful write, so check the full transcript
+   *   for the run's record IDs before retrying. This requires a store that
+   *   preserves eggExt and provides read-after-write consistency.
    * - **Storage filter**: `stream_event` deltas and
    *   `system/thinking_tokens` progress counters are never persisted.
    *
@@ -856,12 +856,15 @@ export class AgentRuntime {
    */
   private createMessageFlusher(
     threadId: string,
+    runId: string,
     input: CreateRunInput,
     task: RunTaskState,
     normalized: NormalizedMessage[],
   ): { flush: (force?: boolean) => Promise<void>; flushQuietly: () => Promise<void> } {
     let flushedCount = 0;
     let inputFlushed = false;
+    let recordCount = 0;
+    let retrying = false;
 
     const flush = async (force = false): Promise<void> => {
       if (!force && !task.committed) return;
@@ -873,24 +876,24 @@ export class AgentRuntime {
         .filter((n) => n.durable)
         .map((n) => this.annotateForStorage(n));
       const prefix = inputFlushed ? [] : MessageConverter.toAgentMessages(input.input.messages);
-      const toAppend = [...prefix, ...pending];
+      // Record positions distinguish intentionally repeated messages with the same payload.
+      const batch = [...prefix, ...pending].map((message, index) => ({
+        ...message,
+        eggExt: { ...message.eggExt, runtimeMessageId: runId + ':' + (recordCount + index) },
+      }));
       const cursorAtRead = normalized.length;
+      let toAppend = batch;
+      if (retrying) {
+        const thread = await this.store.getThread(threadId, { includeAllMessages: true });
+        const stored = new Set(thread.messages.map((message) => message.eggExt?.runtimeMessageId));
+        toAppend = batch.filter((message) => !stored.has(message.eggExt.runtimeMessageId));
+      }
       if (toAppend.length > 0) {
+        retrying = true;
         await this.store.appendMessages(threadId, toAppend);
       }
-      // Advance only after a successful append (or a genuine no-op) so a
-      // throwing append leaves the cursor untouched and is retried next flush.
-      //
-      // KNOWN LIMITATION (at-least-once): this favours no-loss over no-duplicate.
-      // If an append is *ambiguous* — the store committed it but the client saw
-      // an error (timeout / lost response) — the cursor does not advance and the
-      // next flush re-appends the same lines, producing a duplicate (the OSS
-      // append path will HEAD and re-append from the object's end). The previous
-      // turn-batch design had the same ambiguous-retry risk (its catch-block
-      // persist re-appended), just once per turn rather than per message. A
-      // duplicated mirror line is a display/parse nuisance, not a lost turn;
-      // de-duplicating would need idempotent line ids or length reconciliation,
-      // tracked as a follow-up rather than carried here.
+      retrying = false;
+      recordCount += batch.length;
       flushedCount = cursorAtRead;
       inputFlushed = true;
     };

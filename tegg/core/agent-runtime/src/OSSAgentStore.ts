@@ -88,6 +88,12 @@ const MAX_THROTTLE_ENTRIES = 10_000;
  */
 type ThreadMetadata = Omit<ThreadRecord, 'messages'>;
 
+interface IndexThrottleEntry {
+  ms: number;
+  bucket: string;
+  pending?: { latest?: { ms: number; metadata: Record<string, unknown> } };
+}
+
 /**
  * `AgentStore` implementation backed by an `ObjectStorageClient` (OSS,
  * S3, etc.).
@@ -126,7 +132,7 @@ export class OSSAgentStore implements AgentStore {
    * the state so a midnight-crossing append is never throttled away from the new
    * day's index bucket.
    */
-  private readonly lastAppendIndexAtMs = new Map<string, { ms: number; bucket: string }>();
+  private readonly lastAppendIndexAtMs = new Map<string, IndexThrottleEntry>();
 
   constructor(options: OSSAgentStoreOptions) {
     this.client = options.client;
@@ -160,7 +166,7 @@ export class OSSAgentStore implements AgentStore {
     createdAt: number,
     updatedAtMs: number,
     metadata: Record<string, unknown>,
-    throttleEntry?: { ms: number; bucket: string },
+    throttleEntry?: IndexThrottleEntry,
   ): void {
     const indexKey = this.threadActivityIndexKey(updatedAtMs, threadId);
     const indexBody = JSON.stringify({
@@ -172,22 +178,13 @@ export class OSSAgentStore implements AgentStore {
     const tracked: Promise<void> = this.client
       .put(indexKey, indexBody)
       .catch((err: unknown) => {
-        // The throttle timestamp was recorded eagerly (before we knew the PUT
-        // outcome). On failure, roll it back so the next append retries the
-        // index write instead of being throttled away. The identity check
-        // ensures we don't clobber a newer entry from a concurrent append.
-        //
-        // KNOWN LIMITATION (best-effort index): the rollback only re-enables a
-        // *future* append's index write. Appends that were throttled within
-        // this failed write's window are not re-indexed; if no further append
-        // arrives that day, the thread is missing from that day's activity
-        // bucket until its next activity (a cross-day append re-indexes via the
-        // date-bucket rule). messages.jsonl is unaffected. Closing this fully
-        // would need success-gated throttling (which loses burst coalescing) or
-        // tracking + re-writing the latest throttled activity — deferred.
+        // Restore the latest activity coalesced behind this failed PUT. A
+        // replacement has no throttle entry, so a second failure cannot loop.
         if (throttleEntry && this.lastAppendIndexAtMs.get(threadId) === throttleEntry) {
           this.lastAppendIndexAtMs.delete(threadId);
         }
+        const latest = throttleEntry?.pending?.latest;
+        if (latest) this.writeThreadActivityIndex(threadId, createdAt, latest.ms, latest.metadata);
         const errForLog: Error = err instanceof Error ? err : new Error(String(err));
         this.logger.warn(
           '[OSSAgentStore] failed to write thread activity index threadId=%s key=%s',
@@ -197,6 +194,7 @@ export class OSSAgentStore implements AgentStore {
         );
       })
       .finally(() => {
+        if (throttleEntry) delete throttleEntry.pending;
         this.pendingIndexWrites.delete(tracked);
       });
     this.pendingIndexWrites.add(tracked);
@@ -402,12 +400,15 @@ export class OSSAgentStore implements AgentStore {
     // write was <indexThrottleMs ago, otherwise a reader listing the new day
     // would miss this thread entirely. So we only suppress within the same
     // bucket (same key prefix the reader scans).
-    let throttleEntry: { ms: number; bucket: string } | undefined;
+    let throttleEntry: IndexThrottleEntry | undefined;
     if (this.indexThrottleMs > 0) {
       const bucket = dateBucket(nowMs);
       const last = this.lastAppendIndexAtMs.get(threadId);
-      if (last && last.bucket === bucket && nowMs - last.ms < this.indexThrottleMs) return;
-      throttleEntry = { ms: nowMs, bucket };
+      if (last && last.bucket === bucket && nowMs - last.ms < this.indexThrottleMs) {
+        if (last.pending) last.pending.latest = { ms: nowMs, metadata: meta.metadata };
+        return;
+      }
+      throttleEntry = { ms: nowMs, bucket, pending: {} };
       this.lastAppendIndexAtMs.set(threadId, throttleEntry);
       if (this.lastAppendIndexAtMs.size > MAX_THROTTLE_ENTRIES) {
         const oldest = this.lastAppendIndexAtMs.keys().next().value;

@@ -1,7 +1,12 @@
 import assert from 'node:assert';
 
 import { MetadataUtil } from '@eggjs/core-decorator';
-import { CONTROLLER_WEBSOCKET_METHOD_PARAM_TYPE_MAP, ControllerType, HTTPMethodEnum } from '@eggjs/tegg-types';
+import {
+  CONTROLLER_WEBSOCKET_METHOD_PARAM_TYPE_MAP,
+  ControllerType,
+  HTTPMethodEnum,
+  WebSocketParamType,
+} from '@eggjs/tegg-types';
 import { describe, it } from 'vite-plus/test';
 
 import {
@@ -112,6 +117,52 @@ describe('core/controller-decorator/test/websocket/WebSocketMeta.test.ts', () =>
         [1, new WebSocketQueryParamMeta('name')],
       ]),
     );
+  });
+
+  it('builds a single fetch route for an overridden handler', () => {
+    class Base {
+      @WebSocketFetchMethod()
+      onData() {
+        return 'base';
+      }
+    }
+    @WebSocketFetchController({ path: '/override' })
+    class Child extends Base {
+      @WebSocketFetchMethod()
+      override onData() {
+        return 'child';
+      }
+    }
+    assert.doesNotThrow(() => ControllerMetaBuilderFactory.build(Child));
+  });
+
+  it('keeps inherited parameter metadata isolated from overrides', () => {
+    class Base {}
+    class Child extends Base {}
+    WebSocketInfoUtil.setWebSocketMethodParamType(WebSocketParamType.DATA, 0, Base, 'handle');
+    WebSocketInfoUtil.setWebSocketMethodParamName('base', 0, Base, 'handle');
+    WebSocketInfoUtil.setWebSocketMethodParamType(WebSocketParamType.SOCKET, 0, Child, 'handle');
+    WebSocketInfoUtil.setWebSocketMethodParamName('child', 0, Child, 'handle');
+    assert.equal(WebSocketInfoUtil.getWebSocketMethodParamType(0, Base, 'handle'), WebSocketParamType.DATA);
+    assert.equal(WebSocketInfoUtil.getWebSocketMethodParamName(0, Base, 'handle'), 'base');
+    assert.equal(WebSocketInfoUtil.getWebSocketMethodParamType(0, Child, 'handle'), WebSocketParamType.SOCKET);
+    assert.equal(WebSocketInfoUtil.getWebSocketMethodParamName(0, Child, 'handle'), 'child');
+  });
+
+  it('validates path parameters on lifecycle handlers', () => {
+    @WebSocketFetchController({ path: '/room/:id' })
+    class InvalidLifecycle {
+      @WebSocketFetchMethod()
+      onData() {
+        return 'data';
+      }
+
+      @WebSocketFetchOnOpen()
+      open(@HTTPParam({ name: 'missing' }) value: string) {
+        return value;
+      }
+    }
+    assert.throws(() => ControllerMetaBuilderFactory.build(InvalidLifecycle), /can not find param missing/);
   });
 
   it('should reject duplicate websocket fetch lifecycle methods', () => {

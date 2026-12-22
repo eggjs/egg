@@ -35,7 +35,6 @@ export interface MCPConnectOptions {
 }
 
 type RequestOptions = Parameters<Client['request']>[2];
-type HeadersRecord = Record<string, string>;
 
 export class MCPTestClient {
   readonly client: Client;
@@ -121,10 +120,13 @@ export class MCPTestClient {
   }
 
   async close(): Promise<void> {
-    if (this.transport instanceof StreamableHTTPClientTransport) {
-      await this.transport.terminateSession();
+    try {
+      if (this.transport instanceof StreamableHTTPClientTransport) {
+        await this.transport.terminateSession();
+      }
+    } finally {
+      await this.client.close();
     }
-    await this.client.close();
   }
 }
 
@@ -132,7 +134,7 @@ export default class MCPRequestUnitTest {
   readonly #app: MCPRequestMockApplication;
   #protocol: MCPTransportProtocol = 'streamable';
   #serverName?: string;
-  #headers: HeadersRecord = {};
+  readonly #headers = new Headers();
   #authToken = 'akita';
   #clientInfo: Implementation = {
     name: 'egg-mcp-test-client',
@@ -185,7 +187,7 @@ export default class MCPRequestUnitTest {
   }
 
   set(name: string, value: string | number | boolean): this {
-    this.#headers[name] = String(value);
+    this.#headers.set(name, String(value));
     return this;
   }
 
@@ -344,24 +346,11 @@ export default class MCPRequestUnitTest {
   }
 
   #mergeRequestInit(requestInit?: RequestInit): RequestInit {
-    return {
-      ...requestInit,
-      headers: {
-        ...this.#normalizeHeaders(requestInit?.headers),
-        ...this.#headers,
-      },
-    };
-  }
-
-  #normalizeHeaders(headers?: HeadersInit): HeadersRecord {
-    if (!headers) return {};
-    if (Array.isArray(headers)) {
-      return Object.fromEntries(headers.map(([key, value]) => [key, String(value)]));
+    const headers = new Headers(requestInit?.headers);
+    for (const [name, value] of this.#headers) {
+      headers.set(name, value);
     }
-    if (typeof Headers !== 'undefined' && headers instanceof Headers) {
-      return Object.fromEntries(headers.entries());
-    }
-    return Object.fromEntries(Object.entries(headers).map(([key, value]) => [key, String(value)]));
+    return { ...requestInit, headers: Object.fromEntries(headers) };
   }
 
   get #url() {

@@ -126,14 +126,30 @@ export function runtimeMessageViolation(msg: unknown): string | undefined {
   if (m.protocol !== RUNTIME_MESSAGE_PROTOCOL) {
     return `'protocol' must be '${RUNTIME_MESSAGE_PROTOCOL}'`;
   }
-  if (typeof m.eventType !== 'string' || m.eventType === '') {
-    return "'eventType' must be a non-empty string";
+  if (typeof m.eventType !== 'string' || m.eventType === '' || /[\r\n]/.test(m.eventType)) {
+    return "'eventType' must be a non-empty string without line breaks";
   }
   if (m.persistence !== 'transient' && m.persistence !== 'durable') {
     return "'persistence' must be 'transient' or 'durable'";
   }
   if (!isPlainObject(m.payload)) {
     return "'payload' must be a plain object";
+  }
+  if (m.conversational !== undefined && typeof m.conversational !== 'boolean') {
+    return "'conversational' must be a boolean";
+  }
+  if (m.sessionCommitted !== undefined && typeof m.sessionCommitted !== 'boolean') {
+    return "'sessionCommitted' must be a boolean";
+  }
+  if (m.apiDurationMs !== undefined && (!Number.isFinite(m.apiDurationMs) || m.apiDurationMs < 0)) {
+    return "'apiDurationMs' must be a finite non-negative number";
+  }
+  if (m.usage !== undefined) {
+    if (!isPlainObject(m.usage)) return "'usage' must be a plain object";
+    for (const field of ['promptTokens', 'completionTokens', 'totalTokens'] as const) {
+      const count = m.usage[field];
+      if (!Number.isFinite(count) || count < 0) return "'usage." + field + "' must be a finite non-negative number";
+    }
   }
   return undefined;
 }

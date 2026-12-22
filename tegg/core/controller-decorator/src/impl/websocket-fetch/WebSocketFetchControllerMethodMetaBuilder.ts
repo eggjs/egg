@@ -98,15 +98,13 @@ export class WebSocketFetchControllerMethodMetaBuilder {
       const paramName = WebSocketInfoUtil.getCompatibleMethodParamName(paramIndex, this.clazz, this.methodName);
       const paramMeta = WebSocketParamMetaUtil.createParam(paramType, paramName);
 
-      if (methodType === WebSocketFetchMethodType.DATA) {
-        try {
-          paramMeta.validate(webSocketPath);
-        } catch (e) {
-          if (!(e instanceof Error)) throw e;
-          const classDesc = ClassUtil.classDescription(this.clazz);
-          e.message = `build websocket fetch controller ${classDesc} method ${this.methodName} param ${paramName} failed: ${e.message}`;
-          throw e;
-        }
+      try {
+        paramMeta.validate(webSocketPath);
+      } catch (e) {
+        if (!(e instanceof Error)) throw e;
+        const classDesc = ClassUtil.classDescription(this.clazz);
+        e.message = `build websocket fetch controller ${classDesc} method ${this.methodName} param ${paramName} failed: ${e.message}`;
+        throw e;
       }
 
       paramTypeMap.set(paramIndex, paramMeta);

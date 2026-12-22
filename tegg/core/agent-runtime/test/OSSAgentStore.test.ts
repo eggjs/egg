@@ -1044,6 +1044,34 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.ok(day14[0].endsWith(`_${thread.id}`));
     });
 
+    it('recovers the latest suppressed activity when a pending index write fails', async () => {
+      const client = new MapStorageClient();
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/', logger: { warn() {} } });
+      const start = Date.UTC(2025, 10, 13);
+      const thread = await withFixedNow(start, () => localStore.createThread());
+      await localStore.awaitPendingWrites();
+
+      const put = client.put.bind(client);
+      let fail!: () => void;
+      client.put = (key, value) => {
+        if (!key.includes('/index/threads-by-updated-date/')) return put(key, value);
+        client.put = put;
+        return new Promise<void>((_, reject) => {
+          fail = () => reject(new Error('lost index write'));
+        });
+      };
+      const msg: AgentMessage[] = [{ type: 'user', message: { role: 'user', content: 'x' } }];
+      const nextDay = start + 86_400_000;
+      for (const ms of [100, 200, 300]) {
+        await withFixedNow(nextDay + ms, () => localStore.appendMessages(thread.id, msg));
+      }
+      fail();
+      await localStore.awaitPendingWrites();
+
+      const prefix = 'agent/index/threads-by-updated-date/2025-11-14/';
+      assert.deepStrictEqual(client.keysWithPrefix(prefix), [prefix + reverseMs(nextDay + 300) + '_' + thread.id]);
+    });
+
     it('rolls back the throttle window when an index PUT fails so the next append retries', async () => {
       const base = new MapStorageClient();
       let failNextIndexPut = false;

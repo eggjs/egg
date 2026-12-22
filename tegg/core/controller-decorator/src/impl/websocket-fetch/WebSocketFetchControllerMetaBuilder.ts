@@ -22,7 +22,7 @@ export class WebSocketFetchControllerMetaBuilder {
   }
 
   private buildMethods() {
-    const methodNames = ObjectUtils.getProperties(this.clazz.prototype);
+    const methodNames = new Set(ObjectUtils.getProperties(this.clazz.prototype));
     const methods: WebSocketFetchMethodMeta[] = [];
     let connectionMethod: WebSocketFetchMethodMeta | undefined;
     let openMethod: WebSocketFetchMethodMeta | undefined;

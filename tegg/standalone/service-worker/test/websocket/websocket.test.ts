@@ -1,6 +1,7 @@
 import assert from 'node:assert';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { once } from 'node:events';
+import { IncomingMessage, type Server } from 'node:http';
+import { type AddressInfo, Socket } from 'node:net';
 import path from 'node:path';
 
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vite-plus/test';
@@ -50,6 +51,21 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
         await second.destroy();
       }
     }
+  });
+
+  it('completes an upgrade if the socket closed before event dispatch', async () => {
+    const socket = new Socket();
+    const request = new IncomingMessage(socket);
+    request.url = '/ws/echo/closed';
+    request.method = 'GET';
+    request.headers.host = 'localhost';
+    const closed = once(socket, 'close');
+    socket.destroy();
+    await closed;
+
+    const event = { type: 'websocket', request, socket, head: Buffer.alloc(0) };
+    await app.handleEvent(event);
+    assert.equal(socket.listenerCount('close'), 0);
   });
 
   it('waits for asynchronous close hooks on shutdown', async () => {

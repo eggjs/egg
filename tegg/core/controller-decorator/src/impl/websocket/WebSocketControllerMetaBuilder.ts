@@ -22,7 +22,7 @@ export class WebSocketControllerMetaBuilder {
   }
 
   private buildMethod(): WebSocketMethodMeta[] {
-    const methodNames = ObjectUtils.getProperties(this.clazz.prototype);
+    const methodNames = new Set(ObjectUtils.getProperties(this.clazz.prototype));
     const methods: WebSocketMethodMeta[] = [];
     for (const methodName of methodNames) {
       const builder = new WebSocketControllerMethodMetaBuilder(this.clazz, methodName);

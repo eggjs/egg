@@ -1,8 +1,9 @@
+import assert from 'node:assert';
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
-import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { MCPProxyHook } from '../src/index.ts';
 
@@ -46,9 +47,31 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
     }
   });
 
+  it('closes the local client even if session termination fails', async () => {
+    const client = await app.mcpRequest().streamable().connect();
+    assert('terminateSession' in client.transport);
+    const close = vi.spyOn(client.client, 'close');
+    const terminate = client.transport.terminateSession.bind(client.transport);
+    vi.spyOn(client.transport, 'terminateSession').mockImplementationOnce(async () => {
+      await terminate();
+      throw new Error('termination failed');
+    });
+    try {
+      await expect(client.close()).rejects.toThrow('termination failed');
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      if (!close.mock.calls.length) await client.client.close();
+    }
+  });
+
   for (const protocol of ['streamable', 'stateless', 'sse'] as const) {
     it('injects context and advertises output schema and UI metadata over ' + protocol, async () => {
-      const client = await app.mcpRequest()[protocol]().set('x-test', 'echo').connect();
+      const client = await app
+        .mcpRequest()
+        [protocol]({ requestInit: { headers: { 'X-Test': 'initial' } } })
+        .set('x-test', 'old')
+        .set('X-TEST', 'echo')
+        .connect();
       try {
         const { tools } = await client.listTools();
         const tool = tools.find((item: Tool) => item.name === 'inspect');

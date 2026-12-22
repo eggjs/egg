@@ -76,6 +76,8 @@ export interface ToolTiming {
 export interface EggExt {
   /** Owning runId. Mirrored here as the forward-looking canonical location; also kept top-level for back-compat. */
   runId?: string;
+  /** Stable run and record position used to reconcile an interrupted transcript append. */
+  runtimeMessageId?: string;
   /** Per-message timing. */
   timing?: MessageTiming;
   /** Per-tool timing; present on `user` messages that carry tool_result blocks. */

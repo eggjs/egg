@@ -1,5 +1,4 @@
 import { MetadataUtil } from '@eggjs/core-decorator';
-import { MapUtil } from '@eggjs/tegg-common-util';
 import {
   CONTROLLER_WEBSOCKET_METHOD_PARAM_NAME_MAP,
   CONTROLLER_WEBSOCKET_METHOD_PARAM_TYPE_MAP,
@@ -54,8 +53,9 @@ export class WebSocketInfoUtil {
       clazz,
       new Map(),
     );
-    const paramMap = MapUtil.getOrStore(methodParamMap, methodName, new Map());
+    const paramMap = new Map(methodParamMap.get(methodName));
     paramMap.set(parameterIndex, paramType);
+    methodParamMap.set(methodName, paramMap);
   }
 
   static getParamIndexList(clazz: EggProtoImplClass, methodName: string): number[] {
@@ -111,8 +111,9 @@ export class WebSocketInfoUtil {
       clazz,
       new Map(),
     );
-    const paramMap = MapUtil.getOrStore(methodParamNameMap, methodName, new Map());
+    const paramMap = new Map(methodParamNameMap.get(methodName));
     paramMap.set(parameterIndex, paramName);
+    methodParamNameMap.set(methodName, paramMap);
   }
 
   static getWebSocketMethodParamName(

@@ -193,6 +193,28 @@ describe('AgentRuntime V2 contract', () => {
       assert.strictEqual(runtimeMessageViolation(base), undefined);
     });
 
+    it('validates SSE event names, commit flags, durations and usage before streaming', () => {
+      const base = { protocol: RUNTIME_MESSAGE_PROTOCOL, eventType: 'x', persistence: 'durable', payload: {} };
+      const usage = { promptTokens: 0, completionTokens: 2, totalTokens: 2 };
+      assert.ok(isRuntimeMessage({ ...base, usage, conversational: false, sessionCommitted: true, apiDurationMs: 0 }));
+      for (const invalid of [
+        { eventType: 'a\nb' },
+        { eventType: 'a\rb' },
+        { sessionCommitted: 'false' },
+        { conversational: 1 },
+        { apiDurationMs: -1 },
+        { apiDurationMs: Infinity },
+        { usage: null },
+        { usage: { totalTokens: 2 } },
+        { usage: { ...usage, promptTokens: '0' } },
+        { usage: { ...usage, completionTokens: -1 } },
+        { usage: { ...usage, totalTokens: NaN } },
+      ]) {
+        const field = Object.keys(invalid)[0];
+        assert.ok(runtimeMessageViolation({ ...base, ...invalid })?.includes(field), field);
+      }
+    });
+
     it('separates claiming the brand from being well-formed', () => {
       // Routing must not depend on validity, or a malformed V2 envelope would
       // quietly become a V1 message.

@@ -100,6 +100,9 @@ export class WebSocketControllerRegister implements ControllerRegister {
       return false;
     }
 
+    // The socket can close while the event context is being initialized.
+    if (event.socket.destroyed) return true;
+
     await new Promise<void>((resolve) => {
       // Invalid handshakes close the socket without invoking the upgrade callback.
       event.socket.once('close', resolve);

@@ -655,7 +655,7 @@ describe('test/AgentRuntime.test.ts', () => {
 
       const runCreated = writer.events[0].data as StreamEvent;
       const threadId = (runCreated.data as { threadId: string }).threadId;
-      const thread = await runtime.getThread(threadId);
+      const thread = await runtime.getThread(threadId, { includeAllMessages: true });
       assert.equal(
         thread.messages.some((message) => message.type === 'system' && message.subtype === 'thinking_tokens'),
         false,
@@ -1530,6 +1530,43 @@ describe('test/AgentRuntime.test.ts', () => {
       assert.equal(cancellingWrites, 1, 'cancelling should be written exactly once (by cancelRun)');
       assert.equal(cancelledWrites, 1, 'cancelled should be written exactly once (by cancelRun)');
     });
+
+    for (const persisted of [0, 1, 2]) {
+      it('reconciles a failed append on abort with ' + persisted + ' messages already stored', async () => {
+        let yielded = false;
+        executor.execRun = createSlowExecRun(
+          [{ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'partial' }] } }],
+          () => {
+            yielded = true;
+          },
+        );
+        const thread = await runtime.createThread();
+        const append = store.appendMessages.bind(store);
+        let attempts = 0;
+        store.appendMessages = async (id, messages) => {
+          if (++attempts === 1) {
+            await append(id, messages.slice(0, persisted));
+            throw new Error('append response lost');
+          }
+          await append(id, messages);
+        };
+
+        const ac = new AbortController();
+        const result = runtime.syncRun(
+          { threadId: thread.id, input: { messages: [{ role: 'user', content: 'Hi' }] } },
+          ac.signal,
+        );
+        await waitUntil(() => yielded);
+        ac.abort();
+        assert.equal((await result).status, RunStatus.Cancelled);
+        const stored = await store.getThread(thread.id, { includeAllMessages: true });
+        assert.deepStrictEqual(
+          stored.messages.map((message) => message.type),
+          ['user', 'assistant'],
+        );
+        assert.equal(attempts, persisted === 2 ? 1 : 2);
+      });
+    }
 
     it('should swallow store.appendMessages errors during abort cleanup', async () => {
       let yielded = false;
