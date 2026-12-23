@@ -92,10 +92,22 @@ export interface RunRecord {
 
 // ===== Store interface =====
 
+/**
+ * Storage for agent threads and runs.
+ *
+ * When upgrading a custom store, preserve the full `eggExt` object on writes
+ * and reads and provide read-after-write consistency for unfiltered reads.
+ * Older records without a runtime message ID need no backfill.
+ */
 export interface AgentStore {
   init?(): Promise<void>;
   destroy?(): Promise<void>;
   createThread(metadata?: Record<string, unknown>): Promise<ThreadRecord>;
+  /**
+   * With `{ includeAllMessages: true }`, immediately return every committed
+   * record, including non-conversation messages and writes whose acknowledgement
+   * was lost. A stale or filtered read can cause a retry to append duplicates.
+   */
   getThread(threadId: string, options?: GetThreadOptions): Promise<ThreadRecord>;
   /**
    * Return whether the thread contains at least one conversation message,
@@ -118,6 +130,11 @@ export interface AgentStore {
    * New values overwrite matching keys; omitted keys are preserved.
    */
   updateThreadMetadata?(threadId: string, metadata: Record<string, unknown>): Promise<void>;
+  /**
+   * Preserve each supplied `eggExt.runtimeMessageId` unchanged. If the write
+   * commits but this call rejects, the runtime checks those IDs via
+   * `getThread(threadId, { includeAllMessages: true })` before retrying.
+   */
   appendMessages(threadId: string, messages: AgentMessage[]): Promise<void>;
   createRun(
     input: InputMessage[],
