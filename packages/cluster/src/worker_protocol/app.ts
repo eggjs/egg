@@ -119,20 +119,21 @@ export function startAppWorker(
 
     let server: Server;
     let debugPortServer: Server | undefined;
+    const httpServerOptions = { optimizeEmptyRequests: true };
 
     // https config
     if (protocol === 'https') {
       httpsOptions.key = fs.readFileSync(httpsOptions.key);
       httpsOptions.cert = fs.readFileSync(httpsOptions.cert);
       httpsOptions.ca = httpsOptions.ca && fs.readFileSync(httpsOptions.ca);
-      server = createHttpsServer(httpsOptions, app.callback());
+      server = createHttpsServer({ ...httpsOptions, ...httpServerOptions }, app.callback());
       if (debugPort) {
-        debugPortServer = createHttpServer(app.callback());
+        debugPortServer = createHttpServer(httpServerOptions, app.callback());
       }
     } else {
-      server = createHttpServer(app.callback());
+      server = createHttpServer(httpServerOptions, app.callback());
       if (debugPort) {
-        debugPortServer = clusterConfig.separateDebugServer ? createHttpServer(app.callback()) : server;
+        debugPortServer = clusterConfig.separateDebugServer ? createHttpServer(httpServerOptions, app.callback()) : server;
       }
     }
 
