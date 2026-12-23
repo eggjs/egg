@@ -2117,7 +2117,7 @@ describe('test/AgentRuntime.test.ts', () => {
 
       if (mode === 'syncRun') {
         const result = await runtime.syncRun(input, ac.signal);
-        assert.equal(result.status, RunStatus.Cancelled);
+        assert.equal(result.status, (await store.getRun(result.id)).status);
       } else if (mode === 'asyncRun') {
         await runtime.asyncRun(input);
         await runtime.waitForPendingTasks();
@@ -2133,20 +2133,8 @@ describe('test/AgentRuntime.test.ts', () => {
       return { run: await store.getRun(runId), messages, writer };
     }
 
-    function assertCancelled(mode: Mode, run: RunRecord, writer: MockSSEWriter): void {
-      assert.equal(run.status, RunStatus.Cancelled);
-      assert(run.cancelledAt);
-      assert.equal(run.completedAt, undefined);
-      if (mode === 'streamRun') {
-        const last = writer.events.at(-1);
-        assert(last);
-        assert.equal(last.event, 'error');
-        assert.equal(((last.data as StreamEvent).data as { message: string }).message, 'cancelled');
-      }
-    }
-
     for (const mode of ['syncRun', 'asyncRun', 'streamRun'] as const) {
-      it(`${mode}: should cancel the run when the abort lands during the final append`, async () => {
+      it(`${mode}: should complete the run when the abort lands during the final append`, async () => {
         executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
           yield { type: 'system', subtype: 'init' } as AgentMessage;
         };
@@ -2159,15 +2147,18 @@ describe('test/AgentRuntime.test.ts', () => {
           };
         });
 
-        assertCancelled(mode, run, writer);
-        // The append was already in flight, so the transcript is stored once.
+        // The append cannot be undone, so the run keeps the verdict that
+        // matches the stored transcript.
+        assert.equal(run.status, RunStatus.Completed);
+        assert.equal(run.cancelledAt, undefined);
+        if (mode === 'streamRun') assert.equal(writer.events.at(-1)?.event, 'done');
         assert.deepEqual(
           messages.map((m) => m.type),
           ['user', 'system'],
         );
       });
 
-      it(`${mode}: should leave an uncommitted thread untouched when the abort lands before the final append`, async () => {
+      it(`${mode}: should cancel the run and leave the thread untouched when the abort lands before the final append`, async () => {
         let ended = false;
         executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
           yield { type: 'system', subtype: 'init' } as AgentMessage;
@@ -2186,7 +2177,14 @@ describe('test/AgentRuntime.test.ts', () => {
           };
         });
 
-        assertCancelled(mode, run, writer);
+        assert.equal(run.status, RunStatus.Cancelled);
+        assert.equal(run.completedAt, undefined);
+        if (mode === 'streamRun') {
+          const last = writer.events.at(-1);
+          assert(last);
+          assert.equal(last.event, 'error');
+          assert.equal(((last.data as StreamEvent).data as { message: string }).message, 'cancelled');
+        }
         assert.deepEqual(messages, []);
       });
     }

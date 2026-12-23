@@ -956,8 +956,12 @@ export class AgentRuntime {
    * Returns the stored record without completing in two cases, and the caller
    * then runs finaliseAbortedRun:
    * - another actor moved the run out of in_progress; that status stays.
-   * - `signal` aborted (an external signal or destroy(), which write no
-   *   status). The record is still in_progress.
+   * - `signal` aborted before the final flush (an external signal or
+   *   destroy(), which write no status). The record is still in_progress.
+   *
+   * The final flush is the point of no return. It can store the transcript of
+   * a run that never committed, and AgentStore cannot remove messages, so once
+   * it succeeds the run completes even if `signal` aborted in the meantime.
    */
   private async completeRun(
     runId: string,
@@ -976,7 +980,6 @@ export class AgentRuntime {
       // Usually a no-op tail since the loop already mirrored each message.
       // Errors propagate so a failed persist routes through the caller's catch.
       await flush(true);
-      if (signal.aborted) return current;
 
       const usage = this.resolveUsage(normalized);
       await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
