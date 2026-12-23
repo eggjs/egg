@@ -1433,6 +1433,65 @@ describe('test/AgentRuntime.test.ts', () => {
       ]);
     });
 
+    it('should cancel a run whose start write from another instance lands during cancelRun', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const executorDone = createSignal();
+      executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+        yield { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'late' }] } };
+        await executorDone.promise;
+      };
+      await rebuild(client);
+
+      // `runtime` owns the run. Its in_progress write is in flight when the
+      // other instance stores cancelling, and lands before that instance reads
+      // the run for the last time.
+      const starting = createSignal();
+      const release = createSignal();
+      const started = createSignal();
+      const origUpdateRun = store.updateRun.bind(store);
+      store.updateRun = async (runId: string, updates: Partial<RunRecord>) => {
+        if (updates.status !== RunStatus.InProgress) return origUpdateRun(runId, updates);
+        starting.resolve();
+        await release.promise;
+        await origUpdateRun(runId, updates);
+        started.resolve();
+      };
+      const otherStore = new OSSAgentStore({ client });
+      const otherUpdateRun = otherStore.updateRun.bind(otherStore);
+      otherStore.updateRun = async (runId: string, updates: Partial<RunRecord>) => {
+        await otherUpdateRun(runId, updates);
+        if (updates.status === RunStatus.Cancelling) {
+          release.resolve();
+          await reach(started.promise, 'the owner never stored in_progress');
+        }
+      };
+      const other = new AgentRuntime({
+        executor,
+        store: otherStore,
+        logger: {
+          info() {
+            /* noop */
+          },
+          error() {
+            /* noop */
+          },
+        } as unknown as AgentRuntimeOptions['logger'],
+      });
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await reach(starting.promise, 'the run never issued its in_progress write');
+      const outcome = await settle(other.cancelRun(result.id));
+      executorDone.resolve();
+      await runtime.waitForPendingTasks();
+
+      assertCancelReturned(outcome, RunStatus.Cancelled);
+      const persisted = await store.getRun(result.id);
+      assertTerminalStatusIsFinal(history);
+      assertSingleVerdict(persisted);
+      assert.equal(persisted.status, RunStatus.Cancelled);
+    });
+
     it('should not turn a run that completes during cancelRun into cancelled', async () => {
       const client = new MapStorageClient();
       const history = recordRunStatusWrites(client);

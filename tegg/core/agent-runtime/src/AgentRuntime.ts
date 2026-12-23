@@ -1181,12 +1181,14 @@ export class AgentRuntime {
     return this.runExclusiveStatusWrite(runId, async () => {
       const freshRun = await this.store.getRun(runId);
       const rb = RunBuilder.fromRecord(freshRun);
-      // Only cancelling moves to cancelled; a terminal status stays.
-      if (freshRun.status !== RunStatus.Cancelling) {
+      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(freshRun.status)) {
         return rb.snapshot();
       }
 
       try {
+        // When another instance owns the run, its start write can land after
+        // cancelling and restore in_progress. The cancel still applies.
+        rb.cancelling();
         await this.store.updateRun(runId, rb.cancel());
       } catch (err) {
         this.logger.error('[AgentRuntime] failed to write cancelled state after cancelling:', err);
