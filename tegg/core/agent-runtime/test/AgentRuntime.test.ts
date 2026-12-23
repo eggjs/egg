@@ -1404,6 +1404,35 @@ describe('test/AgentRuntime.test.ts', () => {
       };
     }
 
+    it('should write cancelling once when cancelRun is called again before the run commits', async () => {
+      const client = new MapStorageClient();
+      const history = recordRunStatusWrites(client);
+      const resolveRef: { resolve?: () => void } = {};
+      executor.execRun = createBlockingExecRun(resolveRef, [
+        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'partial' }] } },
+      ]);
+      await rebuild(client);
+
+      const result = await runtime.asyncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } });
+      await waitForRunStatus(store, result.id, RunStatus.InProgress);
+
+      const first = settle(runtime.cancelRun(result.id));
+      await waitForRunStatus(store, result.id, RunStatus.Cancelling);
+      const second = settle(runtime.cancelRun(result.id));
+      // Let the second call get past its status step while the run is uncommitted.
+      await setTimeout(20);
+      resolveRef.resolve!();
+
+      assertCancelReturned(await first, RunStatus.Cancelled);
+      assertCancelReturned(await second, RunStatus.Cancelled);
+      assert.deepEqual(history, [
+        [undefined, RunStatus.Queued],
+        [RunStatus.Queued, RunStatus.InProgress],
+        [RunStatus.InProgress, RunStatus.Cancelling],
+        [RunStatus.Cancelling, RunStatus.Cancelled],
+      ]);
+    });
+
     it('should not turn a run that completes during cancelRun into cancelled', async () => {
       const client = new MapStorageClient();
       const history = recordRunStatusWrites(client);

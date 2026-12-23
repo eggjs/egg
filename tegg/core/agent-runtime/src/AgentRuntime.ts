@@ -1122,11 +1122,14 @@ export class AgentRuntime {
     }
 
     // The run task may have finished since the read above: re-read under the
-    // status lock and return a terminal status as is.
+    // status lock and return a terminal status as is. A repeat call finds the
+    // run already cancelling and has nothing to write.
     const finished = await this.runExclusiveStatusWrite(runId, async () => {
       const current = await this.store.getRun(runId);
       if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return current;
-      await this.store.updateRun(runId, RunBuilder.fromRecord(current).cancelling());
+      if (current.status !== RunStatus.Cancelling) {
+        await this.store.updateRun(runId, RunBuilder.fromRecord(current).cancelling());
+      }
       return undefined;
     });
     if (finished) {
