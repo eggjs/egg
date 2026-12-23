@@ -22,7 +22,7 @@ import { AgentRuntime } from '../src/AgentRuntime.ts';
 import type { AgentExecutor, AgentRuntimeOptions } from '../src/AgentRuntime.ts';
 import { OSSAgentStore } from '../src/OSSAgentStore.ts';
 import type { SSEWriter } from '../src/SSEWriter.ts';
-import { MapStorageClient } from './helpers.ts';
+import { createSignal, MapStorageClient } from './helpers.ts';
 
 class MockSSEWriter implements SSEWriter {
   events: Array<{ event: string; data: unknown }> = [];
@@ -1615,22 +1615,13 @@ describe('test/AgentRuntime.test.ts', () => {
       });
     }
 
-    async function waitUntil(cond: () => boolean | Promise<boolean>, timeoutMs = 2000): Promise<void> {
-      const start = Date.now();
-      while (!(await cond())) {
-        if (Date.now() - start > timeoutMs) throw new Error('waitUntil timeout');
-        await setTimeout(10);
-      }
-    }
-
     it('makes a running turn visible to readers before it completes', async () => {
-      let resolveGate!: () => void;
-      const gate = new Promise<void>((r) => {
-        resolveGate = r;
-      });
+      const mirrored = createSignal();
+      const gate = createSignal();
       executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
         yield { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'partial' }] } };
-        await gate;
+        mirrored.resolve();
+        await gate.promise;
         yield {
           type: 'result',
           subtype: 'success',
@@ -1648,7 +1639,7 @@ describe('test/AgentRuntime.test.ts', () => {
 
         // While the run is still in flight (gate not released), the user +
         // committed assistant message must already be mirrored to the thread.
-        await waitUntil(async () => (await store.getThread(thread.id)).messages.length === 2);
+        await mirrored.promise;
         const mid = await store.getRun(run.id);
         assert.equal(mid.status, RunStatus.InProgress, 'run should still be running when partial is visible');
         const midThread = await store.getThread(thread.id);
@@ -1656,7 +1647,7 @@ describe('test/AgentRuntime.test.ts', () => {
         assert.equal(midThread.messages[1].type, 'assistant');
 
         // Let the turn finish; the final transcript must not duplicate anything.
-        resolveGate();
+        gate.resolve();
         await incrementalRuntime.waitForPendingTasks();
         const done = await store.getRun(run.id);
         assert.equal(done.status, RunStatus.Completed);
@@ -1665,17 +1656,20 @@ describe('test/AgentRuntime.test.ts', () => {
         assert.equal(finalThread.messages[0].type, 'user');
         assert.equal(finalThread.messages[1].type, 'assistant');
       } finally {
-        resolveGate();
+        gate.resolve();
         await incrementalRuntime.destroy();
       }
     });
 
     it('keeps the commit gate: nothing is mirrored when aborted before commit', async () => {
       // Executor blocks before yielding any (committing) message.
-      const resolveRef: { resolve?: () => void } = {};
-      executor.execRun = createBlockingExecRun(resolveRef, [
-        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'never' }] } },
-      ]);
+      const entered = createSignal();
+      const gate = createSignal();
+      executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+        entered.resolve();
+        await gate.promise;
+        yield { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'never' }] } };
+      };
 
       const incrementalRuntime = makeRuntime();
       try {
@@ -1686,15 +1680,15 @@ describe('test/AgentRuntime.test.ts', () => {
           ac.signal,
         );
 
-        // Give syncRun time to enter the await on the (never-committing) executor.
-        await setTimeout(20);
+        await entered.promise;
         ac.abort();
+        gate.resolve();
         await syncPromise;
 
         const persisted = await store.getThread(thread.id);
         assert.equal(persisted.messages.length, 0, 'thread must stay empty when executor never committed');
       } finally {
-        resolveRef.resolve?.();
+        gate.resolve();
         await incrementalRuntime.destroy();
       }
     });
@@ -1705,13 +1699,12 @@ describe('test/AgentRuntime.test.ts', () => {
       // The loop exits without a top-of-loop re-check, so the post-loop abort
       // re-check must catch it — otherwise the run is wrongly marked Completed
       // (an external signal does not write a terminal store status).
-      let resolveGate!: () => void;
-      const gate = new Promise<void>((r) => {
-        resolveGate = r;
-      });
+      const mirrored = createSignal();
+      const gate = createSignal();
       executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
         yield { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'partial' }] } };
-        await gate; // ignores the abort signal, then returns (ends naturally)
+        mirrored.resolve();
+        await gate.promise; // ignores the abort signal, then returns (ends naturally)
       };
 
       const incrementalRuntime = makeRuntime();
@@ -1725,14 +1718,14 @@ describe('test/AgentRuntime.test.ts', () => {
 
         // Wait until the assistant message is incrementally mirrored (committed),
         // then abort and let the executor finish without observing the signal.
-        await waitUntil(async () => (await store.getThread(thread.id)).messages.length === 2);
+        await mirrored.promise;
         ac.abort();
-        resolveGate();
+        gate.resolve();
 
         const result = await syncPromise;
         assert.equal(result.status, RunStatus.Cancelled, 'late external abort must not be marked Completed');
       } finally {
-        resolveGate();
+        gate.resolve();
         await incrementalRuntime.destroy();
       }
     });

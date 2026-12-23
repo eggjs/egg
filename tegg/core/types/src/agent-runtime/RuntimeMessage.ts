@@ -22,6 +22,10 @@ export const RUNTIME_MESSAGE_PROTOCOL = 'agent-runtime/v2' as const;
  * know, and `payload` is never inspected by the framework. Any agent SDK — Claude,
  * Pi, Codex, or something written in-house — can be adapted by mapping its native
  * events onto this envelope, with no framework change.
+ *
+ * Upgrade every reader of a shared transcript before enabling V2 writes.
+ * V1 readers filter records by message type and cannot honor V2's
+ * conversational flag, even after a writer rolls back.
  */
 export interface RuntimeMessage {
   /** Discriminator; must be {@link RUNTIME_MESSAGE_PROTOCOL}. */

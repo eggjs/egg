@@ -15,7 +15,7 @@ import { AgentRuntime } from '../src/AgentRuntime.ts';
 import type { AgentExecutor } from '../src/AgentRuntime.ts';
 import { OSSAgentStore } from '../src/OSSAgentStore.ts';
 import type { SSEWriter } from '../src/SSEWriter.ts';
-import { MapStorageClient } from './helpers.ts';
+import { createSignal, MapStorageClient } from './helpers.ts';
 
 /**
  * The V2 executor contract: `execRun` yields self-describing `RuntimeMessage`
@@ -391,12 +391,44 @@ describe('AgentRuntime V2 contract', () => {
   });
 
   describe('sessionCommitted gates cancellation', () => {
-    it('flips the run to committed without an isSessionCommitted callback', async () => {
-      // A committed run persists its transcript; an uncommitted one would not.
-      const { stored } = await runV2([
-        v2({ eventType: 'message', persistence: 'durable', sessionCommitted: true, payload: { role: 'assistant' } }),
-      ]);
-      assert.ok(stored.messages.length > 0, 'committed run should persist its transcript');
+    it('allows cancellation after sessionCommitted while the executor is still running', async () => {
+      const store = new OSSAgentStore({ client: new MapStorageClient() });
+      const committed = createSignal();
+      const runtime = new AgentRuntime({
+        executor: {
+          async *execRun(_input, signal) {
+            yield v2({
+              eventType: 'message',
+              persistence: 'durable',
+              sessionCommitted: true,
+              payload: { role: 'assistant' },
+            });
+            committed.resolve();
+            await new Promise<void>((resolve) => {
+              if (signal?.aborted) return resolve();
+              signal?.addEventListener('abort', () => resolve(), { once: true });
+            });
+          },
+        },
+        store,
+        logger: silentLogger,
+        cancelCommitTimeoutMs: 100,
+      });
+      try {
+        const thread = await runtime.createThread();
+        const run = await runtime.asyncRun({
+          threadId: thread.id,
+          input: { messages: [{ role: 'user', content: 'hi' }] },
+        });
+        await committed.promise;
+        assert.equal((await store.getRun(run.id)).status, RunStatus.InProgress);
+        assert.equal((await runtime.cancelRun(run.id)).status, RunStatus.Cancelled);
+        const stored = await store.getThread(thread.id, { includeAllMessages: true });
+        assert.equal(stored.messages.length, 2);
+        assert.deepStrictEqual(withoutEggExt(stored.messages[1]), { role: 'assistant' });
+      } finally {
+        await runtime.destroy();
+      }
     });
 
     it('does not treat a V2 message as committed just because it is not a Claude system message', async () => {
@@ -404,6 +436,7 @@ describe('AgentRuntime V2 contract', () => {
       // that heuristic would commit on the very first progress event — before the
       // provider had written anything recoverable to its own session.
       const store = new OSSAgentStore({ client: new MapStorageClient(), prefix: 'v2-cancel' });
+      const emitted = createSignal();
       const runtime = new AgentRuntime({
         executor: {
           // Emits, then stalls until aborted — the shape of a real provider
@@ -411,6 +444,7 @@ describe('AgentRuntime V2 contract', () => {
           async *execRun(_input, signal) {
             yield v2({ eventType: 'start', persistence: 'transient', payload: { kind: 'start' } });
             yield v2({ eventType: 'progress', persistence: 'durable', payload: { kind: 'progress' } });
+            emitted.resolve();
             await new Promise<void>((resolve) => {
               if (signal?.aborted) return resolve();
               signal?.addEventListener('abort', () => resolve(), { once: true });
@@ -427,8 +461,7 @@ describe('AgentRuntime V2 contract', () => {
           threadId: thread.id,
           input: { messages: [{ role: 'user' as const, content: 'hi' }] },
         } as CreateRunInput);
-        // Let the executor emit both messages before cancelling.
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await emitted.promise;
 
         await assert.rejects(
           () => runtime.cancelRun(run.id),

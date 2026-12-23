@@ -1,5 +1,13 @@
 import type { ObjectStorageClient } from '@eggjs/tegg-types/agent-runtime';
 
+export function createSignal(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 interface PutDelayRule {
   pattern: RegExp;
   ms: number;
