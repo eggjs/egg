@@ -64,7 +64,6 @@
   },
   "devDependencies": {
     "@eggjs/controller-plugin": "workspace:*",
-    "@eggjs/mock": "workspace:*",
     "@eggjs/static": "workspace:*",
     "@eggjs/tegg": "workspace:*",
     "@eggjs/tegg-config": "workspace:*",

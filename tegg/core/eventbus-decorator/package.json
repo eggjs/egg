@@ -43,7 +43,6 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "coffee": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

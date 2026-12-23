@@ -86,6 +86,45 @@ export class MCPServerHelper {
     }
   }
 
+  private buildResourceArgs(args: any[], resourceMeta: MCPResourceMeta) {
+    const newArgs = [...args];
+    if (resourceMeta.extra !== undefined) {
+      newArgs[resourceMeta.extra] = resourceMeta.template ? args[2] : args[1];
+    }
+    if (resourceMeta.contextParamIndex !== undefined) {
+      newArgs[resourceMeta.contextParamIndex] = this.getControllerContext?.();
+    }
+    return newArgs;
+  }
+
+  private buildToolArgs(args: any[], toolMeta: MCPToolMeta, hasSchema: boolean) {
+    const newArgs = [...args];
+    if (hasSchema && toolMeta.detail) {
+      newArgs[toolMeta.detail.index] = args[0];
+    }
+    if (toolMeta.extra !== undefined) {
+      newArgs[toolMeta.extra] = hasSchema ? args[1] : args[0];
+    }
+    if (toolMeta.contextParamIndex !== undefined) {
+      newArgs[toolMeta.contextParamIndex] = this.getControllerContext?.();
+    }
+    return newArgs;
+  }
+
+  private buildPromptArgs(args: any[], promptMeta: MCPPromptMeta, hasSchema: boolean) {
+    const newArgs = [...args];
+    if (hasSchema && promptMeta.detail) {
+      newArgs[promptMeta.detail.index] = args[0];
+    }
+    if (promptMeta.extra !== undefined) {
+      newArgs[promptMeta.extra] = hasSchema ? args[1] : args[0];
+    }
+    if (promptMeta.contextParamIndex !== undefined) {
+      newArgs[promptMeta.contextParamIndex] = this.getControllerContext?.();
+    }
+    return newArgs;
+  }
+
   async mcpResourceRegister(controllerProto: EggPrototype, resourceMeta: MCPResourceMeta): Promise<void> {
     const controllerMeta = controllerProto.getMetaData(CONTROLLER_META_DATA) as MCPControllerMeta;
     const handler = async (...args: any[]) => {
@@ -96,7 +135,7 @@ export class MCPServerHelper {
         controllerMeta,
         resourceMeta,
         realObj,
-        args,
+        this.buildResourceArgs(args, resourceMeta),
         async (invocationThat, invocationArgs) => Reflect.apply(realMethod, invocationThat, invocationArgs),
       ) as ReturnType<ReadResourceCallback>;
     };
@@ -124,16 +163,7 @@ export class MCPServerHelper {
       const eggObj = await this.eggContainerFactory.getOrCreateEggObject(controllerProto, controllerProto.name);
       const realObj = eggObj.obj;
       const realMethod = realObj[toolMeta.name];
-      let newArgs: any[] = [];
-      if (schema && toolMeta.detail) {
-        newArgs[toolMeta.detail.index] = args[0];
-        if (toolMeta.extra) {
-          newArgs[toolMeta.extra] = args[1];
-        }
-      } else if (toolMeta.extra) {
-        newArgs[toolMeta.extra] = args[0];
-      }
-      newArgs = [...newArgs, ...args];
+      const newArgs = this.buildToolArgs(args, toolMeta, !!schema);
       return this.invokeControllerAdvices(
         controllerMeta,
         toolMeta,
@@ -147,6 +177,8 @@ export class MCPServerHelper {
       {
         description,
         inputSchema: schema,
+        outputSchema: toolMeta.outputSchema,
+        _meta: toolMeta.meta,
       },
       handler,
     );
@@ -166,16 +198,7 @@ export class MCPServerHelper {
       const eggObj = await this.eggContainerFactory.getOrCreateEggObject(controllerProto, controllerProto.name);
       const realObj = eggObj.obj;
       const realMethod = realObj[promptMeta.name];
-      let newArgs: any[] = [];
-      if (schema && promptMeta.detail) {
-        newArgs[promptMeta.detail.index] = args[0];
-        if (promptMeta.extra) {
-          newArgs[promptMeta.extra] = args[1];
-        }
-      } else if (promptMeta.extra) {
-        newArgs[promptMeta.extra] = args[0];
-      }
-      newArgs = [...newArgs, ...args];
+      const newArgs = this.buildPromptArgs(args, promptMeta, !!schema);
       return this.invokeControllerAdvices(
         controllerMeta,
         promptMeta,

@@ -21,6 +21,10 @@ describe('plugin/controller/test/http/request.test.ts', () => {
     return app.close();
   });
 
+  it('does not install the MCP test helper on the application', () => {
+    expect(app).not.toHaveProperty('mcpRequest');
+  });
+
   it('Request should work', async () => {
     app.mockCsrf();
     const param = {

@@ -48,9 +48,7 @@
   "devDependencies": {
     "@eggjs/metadata": "workspace:*",
     "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/tegg-loader": "workspace:*",
     "@types/node": "catalog:",
-    "coffee": "catalog:",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

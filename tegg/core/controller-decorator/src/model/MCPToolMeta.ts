@@ -1,3 +1,4 @@
+import type { MCPToolRegistrationMeta, ToolOutputSchema } from '@eggjs/tegg-types';
 import type { EggProtoImplClass, IAdvice, MiddlewareFunc } from '@eggjs/tegg-types';
 
 import type { ToolArgsSchemaDetail } from '../util/MCPInfoUtil.ts';
@@ -11,6 +12,9 @@ export class MCPToolMeta {
   readonly detail?: ToolArgsSchemaDetail;
   readonly middlewares: readonly MiddlewareFunc[];
   readonly advices: readonly EggProtoImplClass<IAdvice>[];
+  readonly contextParamIndex?: number;
+  readonly meta?: MCPToolRegistrationMeta;
+  readonly outputSchema?: ToolOutputSchema;
   readonly extra?: number;
 
   constructor(opt: {
@@ -22,6 +26,9 @@ export class MCPToolMeta {
     description?: string;
     mcpName?: string;
     detail?: ToolArgsSchemaDetail;
+    contextParamIndex?: number;
+    meta?: MCPToolRegistrationMeta;
+    outputSchema?: ToolOutputSchema;
     extra?: number;
   }) {
     this.name = opt.name;
@@ -32,6 +39,9 @@ export class MCPToolMeta {
     this.advices = opt.advices ?? [];
     this.aclCode = opt.aclCode;
     this.detail = opt.detail;
+    this.contextParamIndex = opt.contextParamIndex;
+    this.meta = opt.meta;
+    this.outputSchema = opt.outputSchema;
     this.extra = opt.extra;
   }
 }

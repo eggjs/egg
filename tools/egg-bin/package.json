@@ -73,7 +73,6 @@
     "globby": "catalog:",
     "jest-changed-files": "catalog:",
     "tsconfig-paths": "catalog:",
-    "utility": "catalog:",
     "vitest": "catalog:"
   },
   "devDependencies": {
