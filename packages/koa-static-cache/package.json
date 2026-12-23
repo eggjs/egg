@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/koa-static-cache",
-  "version": "7.1.0",
+  "version": "7.2.0",
   "description": "Static cache middleware for koa",
   "keywords": [
     "cache",
