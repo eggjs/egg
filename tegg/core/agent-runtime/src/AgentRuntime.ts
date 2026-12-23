@@ -282,26 +282,7 @@ export class AgentRuntime {
         return RunBuilder.fromRecord(latest).snapshot();
       }
 
-      // Check, flush and complete as one critical section, so cancelRun or
-      // its commit watchdog cannot write between the check and the completed
-      // write. Another worker may also have moved the run out of in_progress
-      // while we finished the last iterator.next(); keep that status.
-      const notCompleted = await this.runExclusiveStatusWrite(run.id, async () => {
-        const currentRun = await this.store.getRun(run.id);
-        if (currentRun.status !== RunStatus.InProgress) return currentRun;
-
-        const usage = this.resolveUsage(normalized);
-
-        // Final flush on the success path: forces past the commit gate so a run
-        // that finished normally always persists its full transcript even if it
-        // never committed (a system-only run, or a conservative isSessionCommitted).
-        // Usually a no-op tail since the loop already mirrored each message.
-        // Errors propagate so a failed persist routes through the catch.
-        await flush(true);
-
-        await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
-        return undefined;
-      });
+      const notCompleted = await this.completeRun(run.id, rb, abortController.signal, normalized, flush);
       if (notCompleted) {
         await flushQuietly();
         await this.finaliseAbortedRun(run.id);
@@ -393,24 +374,10 @@ export class AgentRuntime {
           return;
         }
 
-        // Check, flush and complete under the status lock (see syncRun). Keep
-        // any status another actor set: cancelling, failed from the commit
-        // watchdog, or an external expiration.
-        const notCompleted = await this.runExclusiveStatusWrite(run.id, async () => {
-          const currentRun = await this.store.getRun(run.id);
-          if (currentRun.status !== RunStatus.InProgress) return currentRun;
-
-          const usage = this.resolveUsage(normalized);
-
-          // Final flush on the success path: forces past the commit gate (see
-          // syncRun) so a normally-finished run always persists its transcript.
-          await flush(true);
-
-          await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
-          return undefined;
-        });
+        const notCompleted = await this.completeRun(run.id, rb, abortController.signal, normalized, flush);
         if (notCompleted) {
           await flushQuietly();
+          await this.finaliseAbortedRun(run.id);
         }
       } catch (err: unknown) {
         if (!abortController.signal.aborted) {
@@ -585,23 +552,13 @@ export class AgentRuntime {
         return;
       }
 
-      // Check, flush and complete under the status lock (see syncRun). Keep
-      // any status another actor set: cancelling, failed from the commit
-      // watchdog, or an external expiration.
-      const notCompleted = await this.runExclusiveStatusWrite(runId, async () => {
-        const currentRun = await this.store.getRun(runId);
-        if (currentRun.status !== RunStatus.InProgress) return currentRun;
-
-        // Final flush on the success path: forces past the commit gate (see
-        // syncRun) so a normally-finished run always persists its transcript.
-        const usage = this.resolveUsage(normalized);
-        await flush(true);
-        await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
-        return undefined;
-      });
+      const notCompleted = await this.completeRun(runId, rb, abortController.signal, normalized, flush);
       if (notCompleted) {
         await flushQuietly();
-        this.pushEvent(buffer, 'error', { message: notCompleted.status, runId });
+        await this.finaliseAbortedRun(runId);
+        // Still in_progress means the abort stopped the completion.
+        const message = notCompleted.status === RunStatus.InProgress ? 'cancelled' : notCompleted.status;
+        this.pushEvent(buffer, 'error', { message, runId });
         return;
       }
 
@@ -945,13 +902,15 @@ export class AgentRuntime {
 
   /**
    * Serialize read-check-write sequences on one run's status within this
-   * AgentRuntime instance. `AgentStore.updateRun` is an unconditional read-merge-write, so
-   * the run task and cancelRun (with its commit watchdog) would otherwise act
-   * on a stale read and overwrite each other's verdict. Each `fn` re-reads the
-   * run and decides from the stored status.
+   * AgentRuntime instance. `AgentStore.updateRun` is an unconditional
+   * read-merge-write, so the run task and cancelRun (with its commit watchdog)
+   * would otherwise act on a stale read and overwrite each other's verdict.
+   * Each `fn` re-reads the run and decides from the stored status.
    *
    * Never wait for the executor, the commit or a task's promise inside `fn`:
-   * cancelRun waits for the task, and the task needs this lock to finish.
+   * cancelRun waits for the task, and the task needs this lock to finish. A
+   * store call inside `fn` delays cancelRun until it settles, so the store has
+   * to time out its own requests (oss-client does, after 60s by default).
    * Writers that go through another AgentRuntime instance are not serialized,
    * even when they share the store and run in this process.
    */
@@ -986,6 +945,41 @@ export class AgentRuntime {
       const current = await this.store.getRun(runId);
       if (current.status !== RunStatus.Queued) return current;
       await this.store.updateRun(runId, rb.start());
+      return undefined;
+    });
+  }
+
+  /**
+   * Check, flush and complete as one critical section, so cancelRun or its
+   * commit watchdog cannot write between the check and the completed write.
+   *
+   * Returns the stored record without completing in two cases, and the caller
+   * then runs finaliseAbortedRun:
+   * - another actor moved the run out of in_progress; that status stays.
+   * - `signal` aborted (an external signal or destroy(), which write no
+   *   status). The record is still in_progress.
+   */
+  private async completeRun(
+    runId: string,
+    rb: RunBuilder,
+    signal: AbortSignal,
+    normalized: NormalizedMessage[],
+    flush: (force?: boolean) => Promise<void>,
+  ): Promise<RunRecord | undefined> {
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.InProgress || signal.aborted) return current;
+
+      // Final flush on the success path: forces past the commit gate so a run
+      // that finished normally always persists its full transcript even if it
+      // never committed (a system-only run, or a conservative isSessionCommitted).
+      // Usually a no-op tail since the loop already mirrored each message.
+      // Errors propagate so a failed persist routes through the caller's catch.
+      await flush(true);
+      if (signal.aborted) return current;
+
+      const usage = this.resolveUsage(normalized);
+      await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
       return undefined;
     });
   }

@@ -2086,4 +2086,109 @@ describe('test/AgentRuntime.test.ts', () => {
       }
     });
   });
+
+  // An abort from the caller's signal or destroy() writes no status, so only the
+  // run task can notice it while it completes the run.
+  describe('external abort during the completion step', () => {
+    type Mode = 'syncRun' | 'asyncRun' | 'streamRun';
+
+    // Runs one turn whose executor ends without committing, so the completion
+    // step has a transcript to append. `arm` installs the abort trigger.
+    async function runUntilSettled(
+      mode: Mode,
+      arm: (abort: () => void) => void,
+    ): Promise<{ run: RunRecord; messages: AgentMessage[]; writer: MockSSEWriter }> {
+      const thread = await runtime.createThread();
+      const input: CreateRunInput = {
+        threadId: thread.id,
+        input: { messages: [{ role: 'user', content: 'Hi' }] },
+      };
+      const writer = new MockSSEWriter();
+      const ac = new AbortController();
+      let destroyed: Promise<void> | undefined;
+      arm(() => {
+        if (mode === 'syncRun') {
+          ac.abort();
+        } else {
+          // Not awaited here: destroy() waits for this run task.
+          destroyed ??= runtime.destroy();
+        }
+      });
+
+      if (mode === 'syncRun') {
+        const result = await runtime.syncRun(input, ac.signal);
+        assert.equal(result.status, RunStatus.Cancelled);
+      } else if (mode === 'asyncRun') {
+        await runtime.asyncRun(input);
+        await runtime.waitForPendingTasks();
+      } else {
+        await runtime.streamRun(input, writer);
+        await runtime.waitForPendingTasks();
+      }
+      await destroyed;
+
+      const runId = await store.getLatestRunId(thread.id);
+      assert(runId);
+      const { messages } = await store.getThread(thread.id, { includeAllMessages: true });
+      return { run: await store.getRun(runId), messages, writer };
+    }
+
+    function assertCancelled(mode: Mode, run: RunRecord, writer: MockSSEWriter): void {
+      assert.equal(run.status, RunStatus.Cancelled);
+      assert(run.cancelledAt);
+      assert.equal(run.completedAt, undefined);
+      if (mode === 'streamRun') {
+        const last = writer.events.at(-1);
+        assert(last);
+        assert.equal(last.event, 'error');
+        assert.equal(((last.data as StreamEvent).data as { message: string }).message, 'cancelled');
+      }
+    }
+
+    for (const mode of ['syncRun', 'asyncRun', 'streamRun'] as const) {
+      it(`${mode}: should cancel the run when the abort lands during the final append`, async () => {
+        executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+          yield { type: 'system', subtype: 'init' } as AgentMessage;
+        };
+
+        const { run, messages, writer } = await runUntilSettled(mode, (abort) => {
+          const origAppend = store.appendMessages.bind(store);
+          store.appendMessages = async (threadId, batch) => {
+            abort();
+            await origAppend(threadId, batch);
+          };
+        });
+
+        assertCancelled(mode, run, writer);
+        // The append was already in flight, so the transcript is stored once.
+        assert.deepEqual(
+          messages.map((m) => m.type),
+          ['user', 'system'],
+        );
+      });
+
+      it(`${mode}: should leave an uncommitted thread untouched when the abort lands before the final append`, async () => {
+        let ended = false;
+        executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+          yield { type: 'system', subtype: 'init' } as AgentMessage;
+          ended = true;
+        };
+
+        const { run, messages, writer } = await runUntilSettled(mode, (abort) => {
+          const origGetRun = store.getRun.bind(store);
+          store.getRun = async (runId) => {
+            // The first read after the executor ends is the completion check.
+            if (ended) {
+              ended = false;
+              abort();
+            }
+            return origGetRun(runId);
+          };
+        });
+
+        assertCancelled(mode, run, writer);
+        assert.deepEqual(messages, []);
+      });
+    }
+  });
 });
