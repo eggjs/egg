@@ -26,7 +26,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./app": "./src/app.ts",
-    "./app/extend/application": "./src/app/extend/application.ts",
     "./app/middleware/mcp_body_middleware": "./src/app/middleware/mcp_body_middleware.ts",
     "./app/middleware/tegg_root_proto": "./src/app/middleware/tegg_root_proto.ts",
     "./config/config.default": "./src/config/config.default.ts",
@@ -41,11 +40,11 @@
     "./lib/impl/mcp/EggMCPRegisterProvider": "./src/lib/impl/mcp/EggMCPRegisterProvider.ts",
     "./lib/impl/mcp/EggMcpRouter": "./src/lib/impl/mcp/EggMcpRouter.ts",
     "./lib/impl/mcp/MCPConfig": "./src/lib/impl/mcp/MCPConfig.ts",
-    "./lib/impl/mcp/MCPRequestUnitTest": "./src/lib/impl/mcp/MCPRequestUnitTest.ts",
     "./lib/impl/websocket/EggWebSocketRegisterProvider": "./src/lib/impl/websocket/EggWebSocketRegisterProvider.ts",
     "./lib/impl/websocket/WebSocketContext": "./src/lib/impl/websocket/WebSocketContext.ts",
     "./lib/impl/websocket/WebSocketControllerRegister": "./src/lib/impl/websocket/WebSocketControllerRegister.ts",
     "./lib/runtimeProtos": "./src/lib/runtimeProtos.ts",
+    "./test/mcp": "./src/test/mcp.ts",
     "./types": "./src/types.ts",
     "./package.json": "./package.json"
   },
@@ -53,7 +52,6 @@
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
-      "./app/extend/application": "./dist/app/extend/application.js",
       "./app/middleware/mcp_body_middleware": "./dist/app/middleware/mcp_body_middleware.js",
       "./app/middleware/tegg_root_proto": "./dist/app/middleware/tegg_root_proto.js",
       "./config/config.default": "./dist/config/config.default.js",
@@ -68,11 +66,11 @@
       "./lib/impl/mcp/EggMCPRegisterProvider": "./dist/lib/impl/mcp/EggMCPRegisterProvider.js",
       "./lib/impl/mcp/EggMcpRouter": "./dist/lib/impl/mcp/EggMcpRouter.js",
       "./lib/impl/mcp/MCPConfig": "./dist/lib/impl/mcp/MCPConfig.js",
-      "./lib/impl/mcp/MCPRequestUnitTest": "./dist/lib/impl/mcp/MCPRequestUnitTest.js",
       "./lib/impl/websocket/EggWebSocketRegisterProvider": "./dist/lib/impl/websocket/EggWebSocketRegisterProvider.js",
       "./lib/impl/websocket/WebSocketContext": "./dist/lib/impl/websocket/WebSocketContext.js",
       "./lib/impl/websocket/WebSocketControllerRegister": "./dist/lib/impl/websocket/WebSocketControllerRegister.js",
       "./lib/runtimeProtos": "./dist/lib/runtimeProtos.js",
+      "./test/mcp": "./dist/test/mcp.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
     },

@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 
+import type { MockApplication } from '@eggjs/mock';
 import { Client, type ClientOptions } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport, type SSEClientTransportOptions } from '@modelcontextprotocol/sdk/client/sse.js';
 import {
@@ -16,16 +17,8 @@ import type {
   ListToolsRequest,
   ReadResourceRequest,
 } from '@modelcontextprotocol/sdk/types.js';
-import type { Application } from 'egg';
 
 export type MCPTransportProtocol = 'streamable' | 'stateless' | 'sse';
-
-export type MCPRequestMockApplication = Application;
-
-export interface MCPRequestUnitTestOptions {
-  app: MCPRequestMockApplication;
-  serverName?: string;
-}
 
 export interface MCPConnectOptions {
   clientInfo?: Implementation;
@@ -130,8 +123,13 @@ export class MCPTestClient {
   }
 }
 
-export default class MCPRequestUnitTest {
-  readonly #app: MCPRequestMockApplication;
+/** Create a request builder for the default MCP server or a named server in a test app. */
+export function mcpRequest(app: MockApplication, serverName?: string): MCPRequestUnitTest {
+  return new MCPRequestUnitTest(app, serverName);
+}
+
+export class MCPRequestUnitTest {
+  readonly #app: MockApplication;
   #protocol: MCPTransportProtocol = 'streamable';
   #serverName?: string;
   readonly #headers = new Headers();
@@ -144,10 +142,10 @@ export default class MCPRequestUnitTest {
   #streamableTransportOptions?: StreamableHTTPClientTransportOptions;
   #sseTransportOptions?: SSEClientTransportOptions;
 
-  constructor(options: MCPRequestUnitTestOptions) {
-    assert(options.app, 'options.app is required to initialize MCPRequestUnitTest');
-    this.#app = options.app;
-    this.#serverName = options.serverName;
+  constructor(app: MockApplication, serverName?: string) {
+    assert(app, 'An application is required to create an MCP test request');
+    this.#app = app;
+    this.#serverName = serverName;
   }
 
   streamable(options?: StreamableHTTPClientTransportOptions): this {
@@ -305,19 +303,19 @@ export default class MCPRequestUnitTest {
   }
 
   async #ensureServerListening() {
-    const server = (this.#app as any).server;
+    const server = this.#app.server;
     if (!server || server.listening) {
       return;
     }
     await new Promise<void>((resolve, reject) => {
-      function onError(err: Error) {
+      const onError = (err: Error) => {
         server.removeListener('listening', onListening);
         reject(err);
-      }
-      function onListening() {
+      };
+      const onListening = () => {
         server.removeListener('error', onError);
         resolve();
-      }
+      };
       server.once('error', onError);
       server.listen(0, onListening);
     });
@@ -355,7 +353,7 @@ export default class MCPRequestUnitTest {
 
   get #url() {
     const path = this.#path;
-    const server = (this.#app as any).server;
+    const server = this.#app.server;
     const address = server?.address();
     const port = address && typeof address !== 'string' ? address.port : null;
     assert(port, 'app server must be listening before creating MCP request URL');

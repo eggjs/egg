@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import path from 'node:path';
 
+import { mcpRequest } from '@eggjs/controller-plugin/test/mcp';
 import { mm, type MockApplication } from '@eggjs/mock';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
@@ -60,8 +61,9 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
   });
 
   it('rejects a forwarded request for an earlier registration of the same session ID', async () => {
-    const client = await app.mcpRequest().streamable().connect();
+    const client = await mcpRequest(app).streamable().connect();
     try {
+      assert('sessionId' in client.transport);
       const sessionId = client.transport.sessionId;
       assert(sessionId);
       const response = await fetch(`http://127.0.0.1:${app.config.mcp.proxyPort}/`, {
@@ -82,8 +84,14 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
     }
   });
 
+  it('selects a named server without extending the application', async () => {
+    const { tools } = await mcpRequest(app, 'other').listTools();
+    expect(tools.map((tool) => tool.name)).toEqual(['identify']);
+    expect(app).not.toHaveProperty('mcpRequest');
+  });
+
   it('closes the local client even if session termination fails', async () => {
-    const client = await app.mcpRequest().streamable().connect();
+    const client = await mcpRequest(app).streamable().connect();
     assert('terminateSession' in client.transport);
     const close = vi.spyOn(client.client, 'close');
     const terminate = client.transport.terminateSession.bind(client.transport);
@@ -101,8 +109,7 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
 
   for (const protocol of ['streamable', 'stateless', 'sse'] as const) {
     it('injects context and advertises output schema and UI metadata over ' + protocol, async () => {
-      const client = await app
-        .mcpRequest()
+      const client = await mcpRequest(app)
         [protocol]({ requestInit: { headers: { 'X-Test': 'initial' } } })
         .set('x-test', 'old')
         .set('X-TEST', 'echo')
