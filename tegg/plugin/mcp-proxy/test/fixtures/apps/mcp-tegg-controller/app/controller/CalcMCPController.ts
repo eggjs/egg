@@ -1,4 +1,4 @@
-import { MCPController, MCPTool, ToolArgsSchema } from '@eggjs/tegg';
+import { InjectContext, MCPController, MCPTool, ToolArgsSchema } from '@eggjs/tegg';
 import { z } from 'zod';
 
 const AddArgsSchema = {
@@ -18,5 +18,24 @@ export class CalcMCPController {
         },
       ],
     };
+  }
+
+  @MCPTool({
+    description: 'inspect request context',
+    outputSchema: { value: z.string() },
+    meta: { ui: { resourceUri: 'ui://test/tool', visibility: ['model', 'app'] } },
+  })
+  async inspect(@InjectContext() ctx: import('egg').Context) {
+    return {
+      content: [{ type: 'text' as const, text: ctx.path }],
+      structuredContent: { value: ctx.get('x-test') },
+    };
+  }
+}
+@MCPController({ name: 'other' })
+export class OtherMCPController {
+  @MCPTool({ description: 'identify the other server' })
+  async identify() {
+    return { content: [{ type: 'text' as const, text: 'other' }] };
   }
 }

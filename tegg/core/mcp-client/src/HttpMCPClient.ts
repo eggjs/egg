@@ -1,5 +1,4 @@
 import type { Logger } from '@eggjs/tegg-types';
-import { loadMcpTools } from '@langchain/mcp-adapters';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { ClientOptions } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
@@ -113,6 +112,7 @@ export class HttpMCPClient extends Client {
     await this.connect(this.#transport, this.options.requestOptions);
   }
   async getLangChainTool(): Promise<any[]> {
+    const { loadMcpTools } = await import('@langchain/mcp-adapters');
     return await loadMcpTools(this.clientInfo.name, this as any, {
       throwOnLoadError: true,
       prefixToolNameWithServerName: false,

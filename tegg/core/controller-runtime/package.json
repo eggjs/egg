@@ -41,6 +41,7 @@
     "./lib/impl/mcp/MCPControllerRegister": "./src/lib/impl/mcp/MCPControllerRegister.ts",
     "./lib/impl/mcp/McpRouter": "./src/lib/impl/mcp/McpRouter.ts",
     "./lib/impl/mcp/MCPServerHelper": "./src/lib/impl/mcp/MCPServerHelper.ts",
+    "./lib/impl/websocket/WebSocketRuntime": "./src/lib/impl/websocket/WebSocketRuntime.ts",
     "./lib/MiddlewareGraphHook": "./src/lib/MiddlewareGraphHook.ts",
     "./lib/RootProtoManager": "./src/lib/RootProtoManager.ts",
     "./package.json": "./package.json"
@@ -62,6 +63,7 @@
       "./lib/impl/mcp/MCPControllerRegister": "./dist/lib/impl/mcp/MCPControllerRegister.js",
       "./lib/impl/mcp/McpRouter": "./dist/lib/impl/mcp/McpRouter.js",
       "./lib/impl/mcp/MCPServerHelper": "./dist/lib/impl/mcp/MCPServerHelper.js",
+      "./lib/impl/websocket/WebSocketRuntime": "./dist/lib/impl/websocket/WebSocketRuntime.js",
       "./lib/MiddlewareGraphHook": "./dist/lib/MiddlewareGraphHook.js",
       "./lib/RootProtoManager": "./dist/lib/RootProtoManager.js",
       "./package.json": "./package.json"
@@ -77,6 +79,7 @@
     "@eggjs/tegg-common-util": "workspace:*",
     "@eggjs/tegg-runtime": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
+    "@eggjs/tegg-websocket-runtime": "catalog:",
     "@modelcontextprotocol/sdk": "^1.23.0",
     "egg-errors": "catalog:",
     "path-to-regexp": "catalog:path-to-regexp1"

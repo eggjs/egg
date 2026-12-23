@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import compose from 'koa-compose';
-import { describe, it } from 'vite-plus/test';
+import { describe, it, vi } from 'vite-plus/test';
 
 import { EggMcpRouter } from '../../src/lib/impl/mcp/EggMcpRouter.ts';
 
@@ -19,6 +19,83 @@ function createRegister(mcp: any, middlewares: any) {
 }
 
 describe('plugin/controller/test/lib/MCPGlobalMiddleware.test.ts', () => {
+  it('only expires a stream session after its last active response finishes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { register } = createRegister({ streamSessionIdleTimeout: 100 }, {});
+      const transport = { close: vi.fn() };
+      register.streamTransports.session = transport;
+      register.scheduleStreamMcpServerCleanup('session');
+      const finishGet = register.beginStreamRequest('session', transport);
+      const finishPost = register.beginStreamRequest('session', transport);
+      await vi.advanceTimersByTimeAsync(150);
+      finishPost();
+      await vi.advanceTimersByTimeAsync(150);
+      assert.equal(transport.close.mock.calls.length, 0);
+      finishGet();
+      await vi.advanceTimersByTimeAsync(99);
+      assert.equal(transport.close.mock.calls.length, 0);
+      await vi.advanceTimersByTimeAsync(1);
+      assert.equal(transport.close.mock.calls.length, 1);
+      assert.equal(register.streamTransports.session, undefined);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a replacement stream alive when its predecessor finishes closing', async () => {
+    const { register } = createRegister({}, {});
+    const previous = { close: vi.fn() };
+    const next = { close: vi.fn() };
+    const nextServer = { close: vi.fn() };
+    register.streamTransports.session = previous;
+    const closing = register.closeStreamMcpServer('session');
+    register.streamTransports.session = next;
+    register.streamServers.session = nextServer;
+    await closing;
+    register.clearStreamMcpServer('session', previous);
+    await register.closeStreamMcpServer('session', undefined, previous);
+    assert.equal(previous.close.mock.calls.length, 1);
+    assert.equal(register.streamTransports.session, next);
+    assert.equal(next.close.mock.calls.length, 0);
+    assert.equal(nextServer.close.mock.calls.length, 0);
+    await register.close();
+    assert.equal(next.close.mock.calls.length, 1);
+    assert.equal(nextServer.close.mock.calls.length, 1);
+  });
+
+  it('defers ping retirement while a request is active and ignores a late ping on a reused ID', async () => {
+    vi.useFakeTimers();
+    try {
+      const { register } = createRegister({ pingInterval: 10, pingElapsed: 10 }, {});
+      const previous = { close: vi.fn() };
+      const server = { ping: vi.fn(), close: vi.fn() };
+      register.streamTransports.session = previous;
+      const finish = register.beginStreamRequest('session', previous);
+      register.mcpServerPing(server, 'session');
+      await vi.advanceTimersByTimeAsync(10);
+      assert.equal(register.streamTransports.session, previous);
+      finish();
+      let complete!: () => void;
+      server.ping.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          complete = resolve;
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(10);
+      register.clearStreamMcpServer('session', previous);
+      const replacement = { close: vi.fn() };
+      register.streamTransports.session = replacement;
+      complete();
+      await vi.advanceTimersByTimeAsync(1);
+      assert.equal(register.streamTransports.session, replacement);
+      assert.equal(replacement.close.mock.calls.length, 0);
+      await register.close();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not open an SSE session when tool registration fails', async () => {
     const { register, app } = createRegister({ sseInitPath: '/sse', sseMessagePath: '/messages' }, {});
     const ctx = { res: {}, respond: true };
@@ -37,7 +114,7 @@ describe('plugin/controller/test/lib/MCPGlobalMiddleware.test.ts', () => {
     await assert.rejects(init(ctx), /registration failed/);
     assert.equal(ctx.respond, true);
     assert.equal(register.sseConnections.size, 0);
-    assert.deepEqual(register.transports, {});
+    assert.deepEqual(Object.keys(register.transports), []);
   });
 
   it('does not read app.middlewares at registration time', () => {

@@ -44,3 +44,18 @@ export const CONTROLLER_AGENT_NOT_IMPLEMENTED: symbol = Symbol.for('EggPrototype
 export const CONTROLLER_AGENT_ENHANCED: symbol = Symbol.for('EggPrototype#controller#agent#enhanced');
 
 export const AGENT_CONTROLLER_PROTO_IMPL_TYPE = 'AGENT_CONTROLLER_PROTO';
+export const AGENT_CONTROLLER_V2_PROTO_IMPL_TYPE = 'AGENT_CONTROLLER_V2_PROTO';
+export const CONTROLLER_WEBSOCKET_PATH: symbol = Symbol.for('EggPrototype#controller#websocket#path');
+export const CONTROLLER_WEBSOCKET_METHOD_PATH_MAP: symbol = Symbol.for('EggPrototype#controller#method#websocket#path');
+export const CONTROLLER_WEBSOCKET_METHOD_PARAM_TYPE_MAP: symbol = Symbol.for(
+  'EggPrototype#controller#method#websocket#params#type',
+);
+export const CONTROLLER_WEBSOCKET_METHOD_PARAM_NAME_MAP: symbol = Symbol.for(
+  'EggPrototype#controller#method#websocket#params#name',
+);
+export const CONTROLLER_WEBSOCKET_METHOD_PRIORITY: symbol = Symbol.for(
+  'EggPrototype#controller#method#websocket#priority',
+);
+export const CONTROLLER_WEBSOCKET_FETCH_METHOD_TYPE_MAP: symbol = Symbol.for(
+  'EggPrototype#controller#method#websocketFetch#type',
+);

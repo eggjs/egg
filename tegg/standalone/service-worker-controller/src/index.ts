@@ -9,3 +9,6 @@ export * from './mcp/ServiceWorkerMcpRouter.ts';
 export * from './types.ts';
 export * from './utils/RequestUtils.ts';
 export * from './utils/ResponseUtils.ts';
+export * from './websocket/ServiceWorkerWebSocketContext.ts';
+export * from './websocket/WebSocketControllerRegister.ts';
+export * from './websocket/WebSocketEventHandler.ts';

@@ -1,5 +1,13 @@
 import type { ObjectStorageClient } from '@eggjs/tegg-types/agent-runtime';
 
+export function createSignal(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 interface PutDelayRule {
   pattern: RegExp;
   ms: number;
@@ -58,6 +66,14 @@ export class MapStorageClient implements ObjectStorageClient {
 
   async get(key: string): Promise<string | null> {
     return this.store.get(key) ?? null;
+  }
+
+  async getRange(key: string, start: number, end: number): Promise<string | null> {
+    const value = this.store.get(key);
+    if (value === undefined) return null;
+    return Buffer.from(value, 'utf8')
+      .subarray(start, end + 1)
+      .toString('utf8');
   }
 
   async append(key: string, value: string): Promise<void> {

@@ -12,4 +12,7 @@ export default class AppHook {
       await ((this.agent as any).mcpProxy as any)?.ready();
     }
   }
+  async beforeClose(): Promise<void> {
+    await (this.agent as any).mcpProxy?.close();
+  }
 }

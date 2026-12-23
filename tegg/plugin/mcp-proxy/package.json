@@ -52,13 +52,13 @@
     "@eggjs/lifecycle": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.23.0",
-    "await-event": "catalog:",
     "cluster-client": "^3.7.0",
     "content-type": "^1.0.5",
     "eventsource-parser": "^3.0.1",
-    "koa-compose": "catalog:",
+    "iconv-lite": "catalog:",
     "raw-body": "^2.5.2",
-    "sdk-base": "catalog:"
+    "sdk-base": "catalog:",
+    "undici": "catalog:"
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
@@ -67,7 +67,8 @@
     "@eggjs/tegg-plugin": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "urllib": "catalog:"
   },
   "peerDependencies": {
     "@eggjs/tegg-plugin": "workspace:*",

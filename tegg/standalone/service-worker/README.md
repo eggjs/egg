@@ -169,3 +169,12 @@ overridden through `innerObjectHandlers`.
 `BackgroundTaskHelper` is available in every request context. Context
 destruction waits for pending tasks according to
 `config.backgroundTask.timeout`; set the timeout to `0` to wait indefinitely.
+
+### WebSocket upgrades
+
+The Node.js host upgrades WebSocket connections separately from HTTP fetch
+events. Apply handshake authentication and incoming traffic limits at the
+gateway. Controller middleware runs after the upgrade and can take ownership
+of the connection. To deny access there, close the socket explicitly with
+`ctx.webSocket.close(1008, 'Forbidden')` before returning. WebSocket Fetch
+queues messages while the previous response is streaming.

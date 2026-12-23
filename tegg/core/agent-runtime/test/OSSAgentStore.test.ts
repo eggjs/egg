@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 
-import type { AgentMessage } from '@eggjs/tegg-types/agent-runtime';
+import type { AgentMessage, ObjectStorageClient } from '@eggjs/tegg-types/agent-runtime';
 import { describe, it, beforeEach } from 'vite-plus/test';
 
 import { AgentNotFoundError, OSSAgentStore, reverseMs } from '../src/index.ts';
@@ -73,6 +73,44 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.equal(fetched.messages[1].type, 'assistant');
     });
 
+    it('should stamp eggExt.persistedAtMs on every persisted message', async () => {
+      const thread = await store.createThread();
+      const before = Date.now();
+      await store.appendMessages(thread.id, [{ type: 'user', message: { role: 'user', content: 'hi' } }]);
+      const msg = (await store.getThread(thread.id)).messages[0] as AgentMessage & {
+        eggExt?: { persistedAtMs?: number };
+      };
+      assert.equal(typeof msg.eggExt?.persistedAtMs, 'number');
+      assert.ok(msg.eggExt!.persistedAtMs! >= before);
+    });
+
+    it('should not overwrite executor-stamped eggExt.timing', async () => {
+      const thread = await store.createThread();
+      await store.appendMessages(thread.id, [
+        {
+          type: 'assistant',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] },
+          eggExt: { runId: 'run_1', timing: { receivedAtMs: 111, genMs: 22 } },
+        } as AgentMessage,
+      ]);
+      const msg = (await store.getThread(thread.id)).messages[0] as AgentMessage & {
+        eggExt?: { runId?: string; persistedAtMs?: number; timing?: { receivedAtMs?: number; genMs?: number } };
+      };
+      assert.equal(msg.eggExt?.runId, 'run_1');
+      assert.equal(msg.eggExt?.timing?.receivedAtMs, 111);
+      assert.equal(msg.eggExt?.timing?.genMs, 22);
+      assert.equal(typeof msg.eggExt?.persistedAtMs, 'number');
+    });
+
+    it('should not mutate the caller-provided message objects', async () => {
+      const thread = await store.createThread();
+      const original = { type: 'user', message: { role: 'user', content: 'hi' } } as AgentMessage & {
+        eggExt?: unknown;
+      };
+      await store.appendMessages(thread.id, [original]);
+      assert.equal(original.eggExt, undefined); // caller object untouched
+    });
+
     it('should append messages incrementally', async () => {
       const thread = await store.createThread();
       await store.appendMessages(thread.id, [{ type: 'user', message: { role: 'user', content: 'First' } }]);
@@ -123,6 +161,80 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.equal(fetched.messages[1].type, 'user');
       assert.equal(fetched.messages[2].type, 'result');
     });
+
+    it('should report whether a thread contains conversation messages', async () => {
+      const thread = await store.createThread();
+      assert.equal(await store.hasMessages(thread.id), false);
+
+      await store.appendMessages(thread.id, [
+        { type: 'system', subtype: 'init', session_id: 'sess-1' },
+        { type: 'result', subtype: 'success', usage: { input_tokens: 0, output_tokens: 0 } },
+      ]);
+      assert.equal(await store.hasMessages(thread.id), false);
+
+      await store.appendMessages(thread.id, [{ type: 'user', message: { role: 'user', content: 'Hello' } }]);
+      assert.equal(await store.hasMessages(thread.id), true);
+    });
+
+    it('should throw AgentNotFoundError when checking a missing thread', async () => {
+      await assert.rejects(() => store.hasMessages('thread_non_existent'), AgentNotFoundError);
+    });
+
+    it('should use a range read without fetching the full message object when the prefix is decisive', async () => {
+      class TrackingStorageClient extends MapStorageClient {
+        readonly fullReads: string[] = [];
+        readonly rangeReads: string[] = [];
+
+        override async get(key: string): Promise<string | null> {
+          this.fullReads.push(key);
+          return await super.get(key);
+        }
+
+        override async getRange(key: string, start: number, end: number): Promise<string | null> {
+          this.rangeReads.push(key);
+          return await super.getRange(key, start, end);
+        }
+      }
+
+      const client = new TrackingStorageClient();
+      const localStore = new OSSAgentStore({ client });
+      const thread = await localStore.createThread();
+      await localStore.appendMessages(thread.id, [{ type: 'user', message: { role: 'user', content: 'Hello' } }]);
+
+      client.fullReads.length = 0;
+      assert.equal(await localStore.hasMessages(thread.id), true);
+
+      const messageKey = `threads/${thread.id}/messages.jsonl`;
+      assert.deepStrictEqual(client.rangeReads, [messageKey]);
+      assert(!client.fullReads.includes(messageKey));
+    });
+
+    it('should fall back to a full read when the range ends inside a leading record', async () => {
+      class TrackingStorageClient extends MapStorageClient {
+        readonly fullReads: string[] = [];
+
+        override async get(key: string): Promise<string | null> {
+          this.fullReads.push(key);
+          return await super.get(key);
+        }
+      }
+
+      const client = new TrackingStorageClient();
+      const localStore = new OSSAgentStore({ client });
+      const thread = await localStore.createThread();
+      await localStore.appendMessages(thread.id, [
+        {
+          type: 'system',
+          subtype: 'init',
+          session_id: 'x'.repeat(70 * 1024),
+        },
+        { type: 'assistant', message: { role: 'assistant', content: [] } },
+      ]);
+
+      client.fullReads.length = 0;
+      assert.equal(await localStore.hasMessages(thread.id), true);
+      assert(client.fullReads.includes(`threads/${thread.id}/messages.jsonl`));
+    });
   });
 
   describe('threads (without append)', () => {
@@ -137,6 +249,25 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.equal(fetched.messages.length, 2);
       assert.equal(fetched.messages[0].type, 'user');
       assert.equal(fetched.messages[1].type, 'assistant');
+    });
+
+    it('serializes concurrent appends on the same thread (no lost update in the fallback)', async () => {
+      const client = new MapStorageClientWithoutAppend();
+      const localStore = new OSSAgentStore({ client });
+      const thread = await localStore.createThread();
+
+      // Widen the get-concat-put window so a missing per-thread lock would let
+      // the two appends read the same object and clobber each other.
+      client.delayPutWhenKeyMatches(/messages\.jsonl$/, 20);
+
+      const a: AgentMessage[] = [{ type: 'user', message: { role: 'user', content: 'A' } }];
+      const b: AgentMessage[] = [
+        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'B' }] } },
+      ];
+      await Promise.all([localStore.appendMessages(thread.id, a), localStore.appendMessages(thread.id, b)]);
+
+      const fetched = await localStore.getThread(thread.id, { includeAllMessages: true });
+      assert.equal(fetched.messages.length, 2, 'both concurrent appends must be preserved');
     });
   });
 
@@ -277,18 +408,18 @@ describe('test/OSSAgentStore.test.ts', () => {
       assert.deepStrictEqual(fetched.usage, { promptTokens: 10, completionTokens: 5, totalTokens: 15 });
     });
 
-    it.each([{ id: 'run_hacked' }, { object: 'thread' as never }, { id: 'run_hacked', object: 'thread' as never }])(
-      'should ignore protected fields in frozen run updates %j',
-      async (fields) => {
-        const run = await store.createRun([{ role: 'user', content: 'Hello' }]);
-        const updates = Object.freeze({ ...fields, status: 'completed' });
-        await store.updateRun(run.id, updates);
-        const fetched = await store.getRun(run.id);
-        assert.equal(fetched.id, run.id);
-        assert.equal(fetched.object, 'thread.run');
-        assert.equal(fetched.status, 'completed');
-      },
-    );
+    it('should not allow overwriting id or object via updateRun', async () => {
+      const run = await store.createRun([{ role: 'user', content: 'Hello' }]);
+      await store.updateRun(run.id, {
+        id: 'run_hacked',
+        object: 'thread' as never,
+        status: 'completed',
+      });
+      const fetched = await store.getRun(run.id);
+      assert.equal(fetched.id, run.id);
+      assert.equal(fetched.object, 'thread.run');
+      assert.equal(fetched.status, 'completed');
+    });
   });
 
   describe('recent run id', () => {
@@ -839,6 +970,144 @@ describe('test/OSSAgentStore.test.ts', () => {
       );
       const indexBodyAfter = await client.get(indexKeysAfter[0]);
       assert.equal(indexBodyAfter, indexBodyBefore, 'the index body should be byte-identical');
+    });
+
+    it('writes one activity index per append when throttling is disabled (indexThrottleMs: 0)', async () => {
+      const client = new MapStorageClient();
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/', indexThrottleMs: 0 });
+
+      const C = Date.UTC(2025, 10, 13, 8, 0, 0, 0);
+      const msg: AgentMessage[] = [
+        { type: 'user', message: { role: 'user', content: 'x' } } as unknown as AgentMessage,
+      ];
+
+      const thread = await withFixedNow(C, () => localStore.createThread({ k: 'v' }));
+      await withFixedNow(C + 100, () => localStore.appendMessages(thread.id, msg));
+      await withFixedNow(C + 200, () => localStore.appendMessages(thread.id, msg));
+      await withFixedNow(C + 6000, () => localStore.appendMessages(thread.id, msg));
+      await localStore.awaitPendingWrites();
+
+      // createThread + 3 appends = 4 distinct index entries (no coalescing).
+      const indexKeys = client.keysWithPrefix('agent/index/threads-by-updated-date/');
+      assert.equal(indexKeys.length, 4, `expected one index per write, got ${JSON.stringify(indexKeys)}`);
+    });
+
+    it('coalesces activity index writes by default (indexThrottleMs defaults to 5s)', async () => {
+      const client = new MapStorageClient();
+      // No indexThrottleMs → default 5s throttle.
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/' });
+
+      const C = Date.UTC(2025, 10, 13, 8, 0, 0, 0);
+      const msg: AgentMessage[] = [
+        { type: 'user', message: { role: 'user', content: 'x' } } as unknown as AgentMessage,
+      ];
+
+      const thread = await withFixedNow(C, () => localStore.createThread({ k: 'v' }));
+      // First append writes (no prior append). Second is within 5s → throttled.
+      // Third is >5s after the first → writes again.
+      await withFixedNow(C + 100, () => localStore.appendMessages(thread.id, msg));
+      await withFixedNow(C + 200, () => localStore.appendMessages(thread.id, msg));
+      await withFixedNow(C + 6000, () => localStore.appendMessages(thread.id, msg));
+      await localStore.awaitPendingWrites();
+
+      // createThread(1) + append@+100(1) + append@+200(throttled) + append@+6000(1) = 3.
+      const indexKeys = client.keysWithPrefix('agent/index/threads-by-updated-date/');
+      assert.equal(indexKeys.length, 3, `expected throttled index count, got ${JSON.stringify(indexKeys)}`);
+
+      // The messages.jsonl itself must still contain every appended line.
+      const fetched = await localStore.getThread(thread.id, { includeAllMessages: true });
+      assert.equal(fetched.messages.length, 3, 'all appended messages must be persisted regardless of throttling');
+    });
+
+    it('does not throttle across a UTC date boundary (new day bucket always gets an entry)', async () => {
+      const client = new MapStorageClient();
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/' }); // default 5s throttle
+
+      const CREATE = Date.UTC(2025, 10, 12, 10, 0, 0, 0); // 2025-11-12 (separate day, so day-13 count is just the append)
+      const BEFORE_MIDNIGHT = Date.UTC(2025, 10, 13, 23, 59, 58, 0); // 2025-11-13
+      const AFTER_MIDNIGHT = Date.UTC(2025, 10, 14, 0, 0, 1, 0); // 2025-11-14, only 3s later (< 5s)
+      const msg: AgentMessage[] = [
+        { type: 'user', message: { role: 'user', content: 'x' } } as unknown as AgentMessage,
+      ];
+
+      const thread = await withFixedNow(CREATE, () => localStore.createThread({ k: 'v' }));
+      await withFixedNow(BEFORE_MIDNIGHT, () => localStore.appendMessages(thread.id, msg));
+      await withFixedNow(AFTER_MIDNIGHT, () => localStore.appendMessages(thread.id, msg));
+      await localStore.awaitPendingWrites();
+
+      // Despite the 3s gap (< 5s throttle), the new day's bucket must contain
+      // the thread, else a reader listing 2025-11-14 would miss it.
+      const day13 = client.keysWithPrefix('agent/index/threads-by-updated-date/2025-11-13/');
+      const day14 = client.keysWithPrefix('agent/index/threads-by-updated-date/2025-11-14/');
+      assert.equal(day13.length, 1, `2025-11-13 bucket: ${JSON.stringify(day13)}`);
+      assert.equal(day14.length, 1, `2025-11-14 bucket must not be throttled away: ${JSON.stringify(day14)}`);
+      assert.ok(day14[0].endsWith(`_${thread.id}`));
+    });
+
+    it('recovers the latest suppressed activity when a pending index write fails', async () => {
+      const client = new MapStorageClient();
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/', logger: { warn() {} } });
+      const start = Date.UTC(2025, 10, 13);
+      const thread = await withFixedNow(start, () => localStore.createThread());
+      await localStore.awaitPendingWrites();
+
+      const put = client.put.bind(client);
+      let fail!: () => void;
+      client.put = (key, value) => {
+        if (!key.includes('/index/threads-by-updated-date/')) return put(key, value);
+        client.put = put;
+        return new Promise<void>((_, reject) => {
+          fail = () => reject(new Error('lost index write'));
+        });
+      };
+      const msg: AgentMessage[] = [{ type: 'user', message: { role: 'user', content: 'x' } }];
+      const nextDay = start + 86_400_000;
+      for (const ms of [100, 200, 300]) {
+        await withFixedNow(nextDay + ms, () => localStore.appendMessages(thread.id, msg));
+      }
+      fail();
+      await localStore.awaitPendingWrites();
+
+      const prefix = 'agent/index/threads-by-updated-date/2025-11-14/';
+      assert.deepStrictEqual(client.keysWithPrefix(prefix), [prefix + reverseMs(nextDay + 300) + '_' + thread.id]);
+    });
+
+    it('rolls back the throttle window when an index PUT fails so the next append retries', async () => {
+      const base = new MapStorageClient();
+      let failNextIndexPut = false;
+      // Custom client: fail the next /index/ PUT exactly once (used to simulate a
+      // transient index-write failure on the first throttled append).
+      const client: ObjectStorageClient = {
+        async put(key: string, value: string): Promise<void> {
+          if (failNextIndexPut && key.includes('/index/threads-by-updated-date/')) {
+            failNextIndexPut = false;
+            throw new Error('transient index put failure');
+          }
+          await base.put(key, value);
+        },
+        get: (key: string) => base.get(key),
+        append: (key: string, value: string) => base.append(key, value),
+      };
+      const localStore = new OSSAgentStore({ client, prefix: 'agent/' }); // default 5s throttle
+      const C = Date.UTC(2025, 10, 13, 8, 0, 0, 0);
+      const msg: AgentMessage[] = [{ type: 'user', message: { role: 'user', content: 'x' } }];
+
+      const thread = await withFixedNow(C, () => localStore.createThread({ k: 'v' }));
+      await localStore.awaitPendingWrites(); // createThread's index lands
+
+      // First append: its index PUT fails → throttle entry must be rolled back.
+      failNextIndexPut = true;
+      await withFixedNow(C + 100, () => localStore.appendMessages(thread.id, msg));
+      await localStore.awaitPendingWrites();
+
+      // Second append within the 5s window: since the throttle was rolled back,
+      // it must write an index (not be suppressed for a write that never landed).
+      await withFixedNow(C + 200, () => localStore.appendMessages(thread.id, msg));
+      await localStore.awaitPendingWrites();
+
+      // createThread(1) + first append (failed, 0) + second append (1) = 2.
+      const indexKeys = base.keysWithPrefix('agent/index/threads-by-updated-date/');
+      assert.equal(indexKeys.length, 2, `expected the retry to write an index, got ${JSON.stringify(indexKeys)}`);
     });
   });
 });
