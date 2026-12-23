@@ -1,0 +1,35 @@
+tegg/plugin/controller/src/test/mcp.ts
+  s_76fa076f9e4b8e::t_3bc945249f4546 1-2,4-126,128-131,133-144,146-310,312-313,316-317,319-396
+  s_76fa076f9e4b8e::t_403607ea4a53fd 3,127,132,145,311,314-315,318
+tegg/plugin/mcp-proxy/test/mcp-tegg-register.test.ts
+  s_76fa076f9e4b8e::t_3bc945249f4546 4,64,66,87-92,94,112
+tegg/plugin/controller/package.json
+  s_76fa076f9e4b8e::t_3bc945249f4546 47,73
+tegg/plugin/controller/test/http/request.test.ts
+  s_76fa076f9e4b8e::t_98d425ee9f5e2b 24-27
+tegg/plugin/controller/test/lib/EggControllerLoader.test.ts
+  s_76fa076f9e4b8e::t_349e1b10fd7e25 1-3,5-6,13-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "aa1b4e90695a06e1a2e421577604af9c8bfc570c",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1c18fe85babe23": 14,
+    "t_2b53cc1d428699": 14,
+    "t_3bc945249f4546": 14,
+    "t_403607ea4a53fd": 14,
+    "t_98d425ee9f5e2b": 14
+  }
+}
