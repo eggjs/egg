@@ -4,16 +4,19 @@ import { IncomingMessage, type Server } from 'node:http';
 import { type AddressInfo, Socket } from 'node:net';
 import path from 'node:path';
 
+import { TeggScope } from '@eggjs/tegg-types';
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vite-plus/test';
 import { createWebSocketStream, WebSocket } from 'ws';
 
 import { ServiceWorkerApp } from '../../src/ServiceWorkerApp.ts';
-import { fetchCloseEvents, fetchStreamCloseEvents } from '../fixtures/websocket/WebSocketController.ts';
+import { getWebSocketTestEvents } from '../fixtures/websocket/WebSocketController.ts';
 
 describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
   let app: ServiceWorkerApp;
   let server: Server;
   let port: number;
+  let fetchCloseEvents: string[];
+  let fetchStreamCloseEvents: string[];
 
   beforeAll(async () => {
     app = new ServiceWorkerApp(path.join(import.meta.dirname, '../fixtures/websocket'));
@@ -26,6 +29,9 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
   });
 
   beforeEach(() => {
+    const events = TeggScope.run(app.app.scopeBag, getWebSocketTestEvents);
+    fetchCloseEvents = events.close;
+    fetchStreamCloseEvents = events.streamClose;
     fetchCloseEvents.length = 0;
     fetchStreamCloseEvents.length = 0;
   });
@@ -72,6 +78,7 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
     const second = new ServiceWorkerApp(path.join(import.meta.dirname, '../fixtures/websocket'));
     const listener = await second.serve();
     const otherPort = (listener.address() as AddressInfo).port;
+    const events = TeggScope.run(second.app.scopeBag, getWebSocketTestEvents);
     const socket = new WebSocket('ws://127.0.0.1:' + otherPort + '/ws-fetch/shutdown');
     try {
       const queue = createJSONMessageQueue(socket);
@@ -79,7 +86,8 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
     } finally {
       await second.destroy();
     }
-    assert.ok(fetchCloseEvents.some((event) => event.startsWith('shutdown:')));
+    assert.ok(events.close.some((event) => event.startsWith('shutdown:')));
+    assert.deepStrictEqual(fetchCloseEvents, []);
   });
 
   it('should handle websocket controller in standalone service worker', async () => {
@@ -176,6 +184,18 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
     await assert.rejects(() => waitOpen(createClient('/ws/not-found')), /Unexpected server response: 404/);
   });
 
+  it('runs the error hook before close when a socket error arrives during a response', async () => {
+    const socket = createClient('/ws-fetch/queued-error');
+    const messages = createJSONMessageQueue(socket);
+    await messages.nextMany(2);
+    socket.send(JSON.stringify({ content: 'pending', holdOpen: true }));
+    assert.equal((await messages.next()).phase, 1);
+    await closeClient(socket);
+    await waitFor(() => fetchCloseEvents.some((event) => event.startsWith('queued-error:')));
+    assert.equal(fetchCloseEvents[0], 'error:while streaming');
+    assert.equal(fetchCloseEvents.length, 2);
+  });
+
   it('should handle websocket fetch connection lifecycle errors before closing', async () => {
     const socket = createClient('/ws-fetch/connection-error', {
       'x-client-id': 'connection-error-client',
@@ -228,13 +248,18 @@ describe('standalone/service-worker/test/websocket/websocket.test.ts', () => {
       },
     ]);
 
-    first.send(JSON.stringify({ content: 'slow', delayMs: 40 }));
+    const arrivals: string[] = [];
+    first.on('message', () => arrivals.push('first'));
+    second.on('message', () => arrivals.push('second'));
+    first.send(JSON.stringify({ content: 'slow', waitForPing: true }));
     const firstPhase1 = await firstMessages.next();
-    second.send(JSON.stringify({ content: 'fast', delayMs: 5, close: true }));
+    second.send(JSON.stringify({ content: 'fast', close: true }));
     const secondPhase1 = await secondMessages.next();
     const secondPhase2 = await secondMessages.next();
+    first.ping();
     const firstPhase2 = await firstMessages.next();
 
+    assert.deepStrictEqual(arrivals, ['first', 'second', 'second', 'first']);
     assert.deepStrictEqual(
       [firstPhase1, secondPhase1, secondPhase2, firstPhase2],
       [

@@ -27,6 +27,7 @@ import {
   WebSocketSocket,
   WebSocketStream,
 } from '@eggjs/tegg';
+import { TeggScope } from '@eggjs/tegg-types';
 import type { Context as EggContext } from 'egg';
 import type { RawData, WebSocket } from 'ws';
 
@@ -35,13 +36,17 @@ interface WebSocketFetchRequest {
   close?: boolean;
   error?: boolean;
   delayMs?: number;
+  waitForPing?: boolean;
   holdOpen?: boolean;
   observeClose?: boolean;
   pipeline?: boolean;
 }
 
-export const fetchCloseEvents: string[] = [];
-export const fetchStreamCloseEvents: string[] = [];
+const eventsSlot = Symbol('webSocketTestEvents');
+
+export function getWebSocketTestEvents(): { close: string[]; streamClose: string[] } {
+  return TeggScope.resolve(eventsSlot, () => ({ close: [], streamClose: [] }), 'WebSocketTestEvents');
+}
 
 async function webSocketShortCircuit(ctx: EggContext) {
   const webSocketCtx = ctx as unknown as ServiceWorkerWebSocketContext;
@@ -212,21 +217,23 @@ export class StandaloneWebSocketFetchController {
     );
 
     if (body.observeClose) {
+      const { streamClose } = getWebSocketTestEvents();
       output.once('close', () => {
-        fetchStreamCloseEvents.push(`${id}:${body.content}:${output.readableEnded}:${output.destroyed}`);
+        streamClose.push(`${id}:${body.content}:${output.readableEnded}:${output.destroyed}`);
       });
       if (body.pipeline) {
         source.once('close', () => {
-          fetchStreamCloseEvents.push(`source:${id}:${body.content}:${source.readableEnded}:${source.destroyed}`);
+          streamClose.push(`source:${id}:${body.content}:${source.readableEnded}:${source.destroyed}`);
         });
       }
     }
 
     if (body.holdOpen) {
+      if (id === 'queued-error') ctx.webSocket.emit('error', new Error('while streaming'));
       return output;
     }
 
-    setTimeout(() => {
+    const finish = () => {
       if (source.destroyed) {
         return;
       }
@@ -243,7 +250,14 @@ export class StandaloneWebSocketFetchController {
         }),
       );
       source.end();
-    }, body.delayMs ?? 10);
+    };
+    if (body.waitForPing) {
+      // A control frame can release this response while data frames are serialized.
+      ctx.webSocket.once('ping', finish);
+      source.once('close', () => ctx.webSocket.off('ping', finish));
+    } else {
+      setTimeout(finish, body.delayMs ?? 10);
+    }
 
     if (body.close) {
       output.once('end', () => setImmediate(() => close(1000, 'server done')));
@@ -257,6 +271,10 @@ export class StandaloneWebSocketFetchController {
     @HTTPHeaders() headers: IncomingHttpHeaders,
     @InjectContext() ctx: ServiceWorkerWebSocketContext,
   ) {
+    if (ctx.path === '/ws-fetch/queued-error') {
+      getWebSocketTestEvents().close.push('error:' + error.message);
+      return;
+    }
     ctx.webSocket.send(
       JSON.stringify({
         type: 'error',
@@ -270,6 +288,6 @@ export class StandaloneWebSocketFetchController {
   @WebSocketFetchOnClose()
   async onClose(@WebSocketCloseCode() code: number, @WebSocketCloseReason() reason: Buffer, @HTTPParam() id: string) {
     if (id === 'shutdown') await new Promise((resolve) => setImmediate(resolve));
-    fetchCloseEvents.push(`${id}:${code}:${reason.toString()}`);
+    getWebSocketTestEvents().close.push(`${id}:${code}:${reason.toString()}`);
   }
 }

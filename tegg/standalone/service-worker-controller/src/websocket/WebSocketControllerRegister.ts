@@ -4,11 +4,6 @@ import { type Duplex } from 'node:stream';
 import { CONTROLLER_META_DATA, ControllerType, type Next } from '@eggjs/controller-decorator';
 import { RouterConflictError, type ControllerRegister } from '@eggjs/controller-runtime';
 import type { RootProtoManager } from '@eggjs/controller-runtime';
-import { FrameworkErrorFormatter } from '@eggjs/errors';
-import type { EggPrototype } from '@eggjs/metadata';
-import { Router as KoaRouter } from '@eggjs/router';
-import { EggContainerFactory } from '@eggjs/tegg-runtime';
-import { type WebSocketUpgradeEvent } from '@eggjs/tegg-types/standalone';
 import {
   WebSocketControllerRuntime,
   WebSocketEventStream,
@@ -24,7 +19,12 @@ import {
   waitForWebSocketClose,
   WEBSOCKET_INTERNAL_ERROR_CODE,
   WEBSOCKET_INTERNAL_ERROR_REASON,
-} from '@eggjs/tegg-websocket-runtime';
+} from '@eggjs/controller-runtime/lib/impl/websocket/WebSocketRuntime';
+import { FrameworkErrorFormatter } from '@eggjs/errors';
+import type { EggPrototype } from '@eggjs/metadata';
+import { Router as KoaRouter } from '@eggjs/router';
+import { EggContainerFactory } from '@eggjs/tegg-runtime';
+import { type WebSocketUpgradeEvent } from '@eggjs/tegg-types/standalone';
 import { createWebSocketStream, type RawData, WebSocket, WebSocketServer } from 'ws';
 
 import { ServiceWorkerWebSocketContext } from './ServiceWorkerWebSocketContext.ts';

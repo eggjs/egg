@@ -92,7 +92,6 @@
     "@eggjs/tegg-loader": "workspace:*",
     "@eggjs/tegg-runtime": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
-    "@eggjs/tegg-websocket-runtime": "catalog:",
     "@modelcontextprotocol/sdk": "^1.23.0",
     "@types/ws": "catalog:",
     "content-type": "catalog:",

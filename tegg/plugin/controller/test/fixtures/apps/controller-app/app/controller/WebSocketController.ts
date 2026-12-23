@@ -33,13 +33,14 @@ import type { Context as EggContext } from 'egg';
 import type { RawData, WebSocket } from 'ws';
 
 import AppService from '../../modules/multi-module-service/AppService.ts';
-import { webSocketFetchStreamCloseEvents } from './WebSocketTestState.ts';
+import { getStreamCloseEvents } from './WebSocketTestState.ts';
 
 interface WebSocketFetchRequest {
   content: string;
   close?: boolean;
   error?: boolean;
   delayMs?: number;
+  waitForPing?: boolean;
   holdOpen?: boolean;
   observeClose?: boolean;
   pipeline?: boolean;
@@ -249,18 +250,13 @@ export class AppWebSocketFetchController {
     );
 
     if (body.observeClose) {
+      const closeEvents = getStreamCloseEvents();
       output.once('close', () => {
-        webSocketFetchStreamCloseEvents.set(
-          `ws-fetch-stream-close-${id}-${body.content}`,
-          `${output.readableEnded}:${output.destroyed}`,
-        );
+        closeEvents.set(`ws-fetch-stream-close-${id}-${body.content}`, `${output.readableEnded}:${output.destroyed}`);
       });
       if (body.pipeline) {
         source.once('close', () => {
-          webSocketFetchStreamCloseEvents.set(
-            `ws-fetch-source-close-${id}-${body.content}`,
-            `${source.readableEnded}:${source.destroyed}`,
-          );
+          closeEvents.set(`ws-fetch-source-close-${id}-${body.content}`, `${source.readableEnded}:${source.destroyed}`);
         });
       }
     }
@@ -269,7 +265,7 @@ export class AppWebSocketFetchController {
       return output;
     }
 
-    setTimeout(() => {
+    const finish = () => {
       if (source.destroyed) {
         return;
       }
@@ -287,7 +283,14 @@ export class AppWebSocketFetchController {
         }),
       );
       source.end();
-    }, body.delayMs ?? 10);
+    };
+    if (body.waitForPing) {
+      // A control frame can release this response while data frames are serialized.
+      ctx.webSocket.once('ping', finish);
+      source.once('close', () => ctx.webSocket.off('ping', finish));
+    } else {
+      setTimeout(finish, body.delayMs ?? 10);
+    }
 
     if (body.close) {
       output.once('end', () => setImmediate(() => close(1000, 'server done')));

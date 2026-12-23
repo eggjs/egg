@@ -498,7 +498,7 @@ describe('plugin/controller/test/websocket/websocket.test.ts', () => {
       firstSocket.send(
         JSON.stringify({
           content: 'from-first',
-          delayMs: 80,
+          waitForPing: true,
         }),
       );
       const firstPhase1 = await receiver.next();
@@ -518,7 +518,6 @@ describe('plugin/controller/test/websocket/websocket.test.ts', () => {
       secondSocket.send(
         JSON.stringify({
           content: 'from-second',
-          delayMs: 10,
         }),
       );
       const secondPhase1 = await receiver.next();
@@ -547,6 +546,7 @@ describe('plugin/controller/test/websocket/websocket.test.ts', () => {
         },
       });
 
+      firstSocket.ping();
       const firstPhase2 = await receiver.next();
       assert.deepEqual(firstPhase2, {
         name: 'first',

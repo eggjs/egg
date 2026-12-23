@@ -17,7 +17,7 @@ import type { Context } from 'egg';
 import App from '../../modules/multi-module-common/model/App.js';
 import AppService from '../../modules/multi-module-service/AppService.js';
 import { countMw } from '../middleware/count_mw.js';
-import { webSocketFetchStreamCloseEvents } from './WebSocketTestState.ts';
+import { getStreamCloseEvents } from './WebSocketTestState.ts';
 
 @HTTPController({
   path: '/apps',
@@ -93,7 +93,7 @@ export class AppController {
   })
   getWebSocketStreamEvent(@HTTPParam() id: string) {
     return {
-      event: webSocketFetchStreamCloseEvents.get(id),
+      event: getStreamCloseEvents().get(id),
       pid: process.pid,
     };
   }
