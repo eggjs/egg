@@ -51,11 +51,14 @@ export class InvalidRunStateTransitionError extends Error {
 }
 
 /**
- * Error thrown when cancelRun waits for the executor's session to be
- * committed to persistent storage (e.g. Claude Code SDK jsonl on disk)
- * but the commit never arrives within the configured timeout. The run is
- * transitioned to `failed` rather than `cancelled` to reflect that the
- * executor never reached a resumable state.
+ * Error thrown by cancelRun in two cases. Both store the run as `failed`
+ * rather than `cancelled`:
+ *
+ * - The executor's session was not committed to persistent storage (e.g.
+ *   Claude Code SDK jsonl on disk) within the configured timeout, so the
+ *   executor never reached a resumable state.
+ * - The executor did not stop within the configured timeout after its signal
+ *   was aborted, so it may still be running.
  */
 export class AgentTimeoutError extends Error {
   status = 408;
