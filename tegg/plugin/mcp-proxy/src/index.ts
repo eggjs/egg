@@ -1,5 +1,6 @@
 import http from 'http';
 import cluster from 'node:cluster';
+import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -42,6 +43,8 @@ export interface ProxyMessageOptions {
 export interface ClientDetail {
   pid: number;
   port: number;
+  serverName?: string;
+  registrationId?: string;
 }
 
 const IGNORE_HEADERS = [
@@ -54,6 +57,7 @@ const IGNORE_HEADERS = [
   'te',
   'trailer',
   'transfer-encoding',
+  'mcp-proxy-registration-id',
 ];
 
 function buildProxyRequestHeaders(headers: http.IncomingHttpHeaders, action: ProxyAction, sessionId: string) {
@@ -122,7 +126,7 @@ function getSseProxyHandler(self: EggMcpRouter): SseProxyHandler {
   };
 }
 
-function getStreamProxyHandler(self: EggMcpRouter): StreamProxyHandler {
+function getStreamProxyHandler(self: EggMcpRouter, proxy: MCPProxyApiClient): StreamProxyHandler {
   return async (req: http.IncomingMessage, res: http.ServerResponse) => {
     const mw = self.composeGlobalMiddleware(() => (self.app.middleware as any).teggCtxLifecycleMiddleware());
     const ctx = self.app.createContext(req, res) as unknown as Context;
@@ -146,6 +150,13 @@ function getStreamProxyHandler(self: EggMcpRouter): StreamProxyHandler {
       let transport: StreamableHTTPServerTransport;
       const existingTransport = self.streamTransports[sessionId];
       if (existingTransport instanceof StreamableHTTPServerTransport) {
+        // The sender selected a particular registration before reading the request body.
+        const registrationId = proxy.streamRegistrations.get(existingTransport);
+        if (!registrationId || req.headers['mcp-proxy-registration-id'] !== registrationId) {
+          res.writeHead(404, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Session not found' }, id: null }));
+          return;
+        }
         transport = existingTransport;
       } else {
         res.writeHead(400, { 'content-type': 'application/json' });
@@ -205,27 +216,26 @@ export const MCPProxyHook: MCPControllerHook = {
         );
     });
   },
-  async onStreamSessionInitialized(_ctx, transport, _server, self) {
+  async onStreamSessionInitialized(_ctx, transport, _server, self, serverName) {
     const sessionId = transport.sessionId!;
-    self.streamTransports[sessionId] = transport;
-    (self.app as any).mcpProxy.setProxyHandler(MCPProtocols.STREAM, getStreamProxyHandler(self));
-    await (self.app as any).mcpProxy.registerClient(sessionId, process.pid);
+    const proxy: MCPProxyApiClient = (self.app as any).mcpProxy;
+    const registrationId = randomUUID();
+    proxy.streamRegistrations.set(transport, registrationId);
+    proxy.setProxyHandler(MCPProtocols.STREAM, getStreamProxyHandler(self, proxy));
     const closeFunc = transport.onclose;
     transport.onclose = async () => {
-      const sid = transport.sessionId ?? sessionId;
       try {
         await Promise.resolve(closeFunc?.());
       } finally {
-        if (sid) {
-          self.clearStreamMcpServer(sid);
-          await (self.app as any).mcpProxy.unregisterClient(sid);
-        }
+        self.clearStreamMcpServer(sessionId, transport);
+        await proxy.unregisterClient(sessionId, registrationId);
       }
     };
+    await proxy.registerClient(sessionId, process.pid, { serverName, registrationId });
   },
-  async checkAndRunProxy(ctx, type, sessionId) {
-    const detail = await (ctx.app as any).mcpProxy.getClient(sessionId);
-    if (!detail) {
+  async checkAndRunProxy(ctx, type, sessionId, serverName) {
+    const detail: ClientDetail | undefined = await (ctx.app as any).mcpProxy.getClient(sessionId);
+    if (!detail || (type === MCPProtocols.STREAM && detail.serverName !== serverName)) {
       return false;
     }
     if (detail.pid !== process.pid) {
@@ -260,6 +270,7 @@ export class MCPProxyApiClient extends APIClientBase {
   // value, so registerClient()/getClient() hit `undefined`.
   declare private _client: any;
   private logger: EggLogger;
+  readonly streamRegistrations: WeakMap<StreamableHTTPServerTransport, string> = new WeakMap();
   private readonly proxyHandlerMap = new Map<ProxyAction, StreamableHTTPServerTransport['handleRequest']>();
   private port: number;
   private app: Application;
@@ -372,15 +383,21 @@ export class MCPProxyApiClient extends APIClientBase {
     this.proxyHandlerMap.set(action, handler);
   }
 
-  async registerClient(sessionId: string, pid: number): Promise<void> {
+  async registerClient(
+    sessionId: string,
+    pid: number,
+    registration?: Pick<ClientDetail, 'serverName' | 'registrationId'>,
+  ): Promise<void> {
     await this._client.registerClient(sessionId, {
+      ...registration,
       pid,
       port: this.port,
     });
   }
 
-  async unregisterClient(sessionId: string): Promise<void> {
-    await this._client.unregisterClient(sessionId);
+  async unregisterClient(sessionId: string, registrationId?: string): Promise<void> {
+    if (registrationId) await this._client.unregisterClient(sessionId, registrationId);
+    else await this._client.unregisterClient(sessionId);
   }
 
   async getClient(sessionId: string): Promise<ClientDetail | undefined> {
@@ -469,6 +486,7 @@ export class MCPProxyApiClient extends APIClientBase {
           action = 'MCP_STREAM_PROXY';
           ctx.respond = false;
           const requestHeaders = buildProxyRequestHeaders(ctx.req.headers, action, sessionId);
+          if (detail.registrationId) requestHeaders['mcp-proxy-registration-id'] = detail.registrationId;
           const dispatcher = new Agent({
             bodyTimeout: 10 * 60 * 1000,
             headersTimeout: 30 * 1000,

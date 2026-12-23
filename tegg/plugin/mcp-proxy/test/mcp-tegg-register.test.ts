@@ -6,6 +6,7 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { MCPProxyHook } from '../src/index.ts';
+import { MCPProxyDataClient } from '../src/lib/MCPProxyDataClient.ts';
 
 // End-to-end coverage for Egg MCP controller registration and route mounting.
 describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
@@ -44,6 +45,40 @@ describe('plugin/mcp-proxy/test/mcp-tegg-register.test.ts', () => {
         error: { code: -32600, message: 'Invalid proxy type' },
         id: null,
       });
+    }
+  });
+
+  it('keeps the current worker registered after an old session unregisters', async () => {
+    const registry = new MCPProxyDataClient({ logger: app.logger });
+    const current = { pid: 1, port: 1000, registrationId: 'current' };
+    await registry.registerClient('reused', { ...current, registrationId: 'previous' });
+    await registry.registerClient('reused', current);
+    await registry.unregisterClient('reused', 'previous');
+    expect(await registry.getClient('reused')).toEqual(current);
+    await registry.unregisterClient('reused', 'current');
+    expect(await registry.getClient('reused')).toBeUndefined();
+  });
+
+  it('rejects a forwarded request for an earlier registration of the same session ID', async () => {
+    const client = await app.mcpRequest().streamable().connect();
+    try {
+      const sessionId = client.transport.sessionId;
+      assert(sessionId);
+      const response = await fetch(`http://127.0.0.1:${app.config.mcp.proxyPort}/`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'mcp-session-id': sessionId,
+          'mcp-proxy-type': 'MCP_STREAM_PROXY',
+          'mcp-proxy-registration-id': 'previous',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 10, method: 'tools/list' }),
+      });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ error: { code: -32001 } });
+      expect((await client.listTools()).tools.some((tool: Tool) => tool.name === 'inspect')).toBe(true);
+    } finally {
+      await client.close();
     }
   });
 

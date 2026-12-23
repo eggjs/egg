@@ -32,3 +32,10 @@ export class CalcMCPController {
     };
   }
 }
+@MCPController({ name: 'other' })
+export class OtherMCPController {
+  @MCPTool({ description: 'identify the other server' })
+  async identify() {
+    return { content: [{ type: 'text' as const, text: 'other' }] };
+  }
+}

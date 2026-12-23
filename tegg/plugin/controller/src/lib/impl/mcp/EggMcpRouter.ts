@@ -30,6 +30,7 @@ export interface MCPControllerHook {
     transport: StreamableHTTPServerTransport,
     server: McpServer,
     router: EggMcpRouter,
+    serverName?: string,
   ) => Promise<void>;
 
   // COMMON
@@ -38,7 +39,7 @@ export interface MCPControllerHook {
     controllerMeta: MCPControllerMeta,
     meta: MCPPromptMeta | MCPToolMeta,
   ) => Promise<Parameters<McpServer['tool']>['2']>;
-  checkAndRunProxy?: (ctx: Context, type: MCPProtocols, sessionId: string) => Promise<boolean>;
+  checkAndRunProxy?: (ctx: Context, type: MCPProtocols, sessionId: string, serverName?: string) => Promise<boolean>;
 
   // middleware
   middlewareStart?: (ctx: Context) => Promise<void>;
@@ -86,16 +87,16 @@ export class EggMcpRouter implements McpRouter {
   private readonly router: Router;
   mcpConfig: MCPConfig;
 
-  transports: Record<string, InnerSSEServerTransport> = {};
+  transports: Record<string, InnerSSEServerTransport> = Object.create(null);
   sseConnections: Map<string, { res: ServerResponse; intervalId: NodeJS.Timeout }> = new Map();
   mcpServerHelperMap: Record<string, () => MCPServerHelper> = {};
-  private streamServers: Partial<Record<string, { close(): Promise<void> }>> = {};
-  private streamServerNames: Partial<Record<string, string>> = {};
+  private streamServers: Partial<Record<string, { close(): Promise<void> }>> = Object.create(null);
+  private streamServerNames: Partial<Record<string, string>> = Object.create(null);
   private readonly activeStreamRequests = new WeakMap<StreamableHTTPServerTransport, number>();
-  private streamCleanupTimers: Partial<Record<string, NodeJS.Timeout>> = {};
-  private streamClosePromises: Partial<Record<string, Promise<void>>> = {};
-  streamTransports: Record<string, StreamableHTTPServerTransport> = {};
-  pingIntervals: Record<string, NodeJS.Timeout> = {};
+  private streamCleanupTimers: Partial<Record<string, NodeJS.Timeout>> = Object.create(null);
+  private readonly streamClosePromises = new WeakMap<StreamableHTTPServerTransport, Promise<void>>();
+  streamTransports: Record<string, StreamableHTTPServerTransport> = Object.create(null);
+  pingIntervals: Record<string, NodeJS.Timeout> = Object.create(null);
   sseTransportsRequestMap: Map<
     SSEServerTransport,
     Record<
@@ -256,15 +257,13 @@ export class EggMcpRouter implements McpRouter {
             sessionIdGenerator: () => this.mcpConfig.getSessionIdGenerator(name)(ctx),
             eventStore,
             onsessionclosed: async (sessionId) => {
-              this.clearStreamMcpServer(sessionId);
+              this.clearStreamMcpServer(sessionId, transport);
             },
             onsessioninitialized: async (sessionId) => {
               streamSessionId = sessionId;
               this.streamTransports[sessionId] = transport;
               this.streamServers[sessionId] = mcpServerHelper.server;
-              if (name) {
-                this.streamServerNames[sessionId] = name;
-              }
+              this.streamServerNames[sessionId] = name;
               finishInit = this.beginStreamRequest(sessionId, transport);
               for (const hook of this.hooks) {
                 await hook.onStreamSessionInitialized?.(
@@ -272,6 +271,7 @@ export class EggMcpRouter implements McpRouter {
                   transport,
                   mcpServerHelper.server,
                   this,
+                  name,
                 );
               }
               if (this.mcpConfig.getStreamPingEnabled(name)) {
@@ -333,7 +333,7 @@ export class EggMcpRouter implements McpRouter {
         const transport = Object.hasOwn(this.streamTransports, sessionId)
           ? this.streamTransports[sessionId]
           : undefined;
-        if (transport) {
+        if (transport && this.streamServerNames[sessionId] === name) {
           const finishRequest = this.beginStreamRequest(sessionId, transport);
           ctx.respond = false;
           try {
@@ -349,7 +349,7 @@ export class EggMcpRouter implements McpRouter {
           return;
         }
         for (const hook of this.hooks) {
-          const checked = await hook.checkAndRunProxy?.(ctx, MCPProtocols.STREAM, sessionId);
+          const checked = await hook.checkAndRunProxy?.(ctx, MCPProtocols.STREAM, sessionId, name);
           if (checked) {
             return;
           }
@@ -482,8 +482,10 @@ export class EggMcpRouter implements McpRouter {
       return;
     }
     this.clearStreamCleanupTimer(sessionId);
+    const transport = this.streamTransports[sessionId];
     const timer = setTimeout(() => {
-      this.closeStreamMcpServer(sessionId).catch((error) => {
+      if (this.streamCleanupTimers[sessionId] !== timer || this.streamTransports[sessionId] !== transport) return;
+      this.closeStreamMcpServer(sessionId, undefined, transport).catch((error) => {
         this.app.logger.error('[mcp] close idle stream session %s failed: %s', sessionId, String(error));
       });
     }, timeout);
@@ -496,17 +498,16 @@ export class EggMcpRouter implements McpRouter {
     server?: { close(): Promise<void> },
     transport?: StreamableHTTPServerTransport,
   ): Promise<void> {
-    const existingClosePromise = this.streamClosePromises[sessionId];
-    if (existingClosePromise) {
-      await existingClosePromise;
-      return;
-    }
+    const targetTransport = transport ?? this.streamTransports[sessionId];
+    if (!targetTransport) return;
+    const closing = this.streamClosePromises.get(targetTransport);
+    if (closing) return closing;
 
+    // A custom generator can reuse the session ID while the old transport drains.
+    const isOwner = this.streamTransports[sessionId] === targetTransport;
+    const targetServer = server ?? (isOwner ? this.streamServers[sessionId] : undefined);
+    this.clearStreamMcpServer(sessionId, targetTransport);
     const closePromise = Promise.resolve().then(async () => {
-      const targetServer = server ?? this.streamServers[sessionId];
-      const targetTransport = transport ?? this.streamTransports[sessionId];
-      this.clearStreamMcpServer(sessionId);
-
       try {
         await targetServer?.close();
       } catch (error) {
@@ -514,21 +515,18 @@ export class EggMcpRouter implements McpRouter {
       }
 
       try {
-        await targetTransport?.close();
+        await targetTransport.close();
       } catch (error) {
         this.app.logger.error('[mcp] close stream transport %s failed: %s', sessionId, String(error));
       }
     });
 
-    this.streamClosePromises[sessionId] = closePromise;
-    try {
-      await closePromise;
-    } finally {
-      delete this.streamClosePromises[sessionId];
-    }
+    this.streamClosePromises.set(targetTransport, closePromise);
+    return closePromise;
   }
 
-  clearStreamMcpServer(sessionId: string): void {
+  clearStreamMcpServer(sessionId: string, transport?: StreamableHTTPServerTransport): void {
+    if (transport && this.streamTransports[sessionId] !== transport) return;
     this.clearStreamCleanupTimer(sessionId);
     delete this.streamTransports[sessionId];
     delete this.streamServers[sessionId];
@@ -729,7 +727,8 @@ export class EggMcpRouter implements McpRouter {
     const interval = this.mcpConfig.getPingInterval(name);
 
     const startTime = Date.now();
-
+    const sseTransport = this.transports[sessionId];
+    const streamTransport = this.streamTransports[sessionId];
     let errCount = 0;
 
     const timerId = setInterval(async () => {
@@ -739,22 +738,21 @@ export class EggMcpRouter implements McpRouter {
       } catch (e) {
         errCount++;
         this.app.logger.warn('mcp server ping failed: %s, errCount: %s', e, errCount);
-      } finally {
-        if ((duration && elapsed >= duration) || errCount > 10) {
-          const sseTransport = this.transports[sessionId];
-          const streamTransport = this.streamTransports[sessionId];
-          if (sseTransport) {
-            this.clearSseMcpServer(sseTransport);
-            await server.close();
-          } else if (streamTransport) {
-            await this.closeStreamMcpServer(sessionId, server, streamTransport);
-          } else {
-            this.app.logger.warn('mcp server ping clear fail, sessionId: ', sessionId);
-          }
+      }
+      if ((duration && elapsed >= duration) || errCount > 10) {
+        if (this.pingIntervals[sessionId] !== timerId) return;
+        if (sseTransport && this.transports[sessionId] === sseTransport) {
+          if (Object.keys(this.sseTransportsRequestMap.get(sseTransport) ?? {}).length > 0) return;
+          this.clearSseMcpServer(sseTransport);
+          await server.close();
+        } else if (streamTransport && this.streamTransports[sessionId] === streamTransport) {
+          if (this.activeStreamRequests.has(streamTransport)) return;
+          await this.closeStreamMcpServer(sessionId, server, streamTransport);
         }
       }
     }, interval);
 
+    clearInterval(this.pingIntervals[sessionId]);
     this.pingIntervals[sessionId] = timerId;
   }
 

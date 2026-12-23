@@ -1,8 +1,10 @@
 import type { EggLogger } from 'egg';
 import { Base } from 'sdk-base';
 
+import type { ClientDetail } from '../index.ts';
+
 export class MCPProxyDataClient extends Base {
-  private readonly clients: Map<string, number>;
+  private readonly clients: Map<string, ClientDetail>;
   private readonly logger: EggLogger;
   constructor(options: { logger: EggLogger }) {
     const superOptions = Object.assign(
@@ -19,22 +21,16 @@ export class MCPProxyDataClient extends Base {
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   async _init(): Promise<void> {}
 
-  async registerClient(sessionId: string, pid: number): Promise<void> {
-    if (this.clients.has(sessionId)) {
-      const oldPid = this.clients.get(sessionId)!;
-      this.logger.info('[MCPClientManager] duplicate register client %s new pid %s old pid', sessionId, pid, oldPid);
-      this.clients.set(sessionId, pid);
-    } else {
-      this.logger.info('[MCPClientManager] register client %s pid %s', sessionId, pid);
-      this.clients.set(sessionId, pid);
-    }
+  async registerClient(sessionId: string, client: ClientDetail): Promise<void> {
+    this.logger.info('[MCPClientManager] register client %s pid %s', sessionId, client.pid);
+    this.clients.set(sessionId, client);
   }
 
-  async getClient(sessionId: string): Promise<number | undefined> {
+  async getClient(sessionId: string): Promise<ClientDetail | undefined> {
     return this.clients.get(sessionId);
   }
 
-  async unregisterClient(sessionId: string): Promise<void> {
-    this.clients.delete(sessionId);
+  async unregisterClient(sessionId: string, registrationId?: string): Promise<void> {
+    if (this.clients.get(sessionId)?.registrationId === registrationId) this.clients.delete(sessionId);
   }
 }

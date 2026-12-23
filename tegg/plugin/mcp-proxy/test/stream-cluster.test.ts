@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { mm } from '@eggjs/mock';
-import { Client as HttpClient } from 'undici';
+import { Client as HttpClient, type Dispatcher } from 'undici';
 import { describe, beforeAll, afterAll, it } from 'vite-plus/test';
 
 describe('MCP stream proxy', () => {
@@ -117,7 +117,24 @@ describe('MCP stream proxy', () => {
       await init.body.dump();
       const session = init.headers['mcp-session-id'];
       assert(typeof session === 'string');
-      const ack = await post(proxy.client, { method: 'notifications/initialized' }, session);
+      // A live ID is bound to its original route on both workers.
+      for (const { client } of [owner, proxy]) {
+        const other: Dispatcher.ResponseData = await client.request({
+          method: 'POST',
+          path: '/mcp/other/stream',
+          headers: { ...headers, 'mcp-session-id': session },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list' }),
+        });
+        assert.equal(other.statusCode, 404);
+        assert.deepEqual(await other.body.json(), {
+          jsonrpc: '2.0',
+          error: { code: -32001, message: 'Session not found' },
+          id: null,
+        });
+      }
+      const ack = await post(proxy.client, { method: 'notifications/initialized' }, session, {
+        'mcp-proxy-registration-id': 'overridden-by-forwarder',
+      });
       assert.equal(ack.statusCode, 202);
       assert.equal(ack.headers['content-type'], undefined);
       assert.equal(await ack.body.text(), '');
