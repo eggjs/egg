@@ -1,0 +1,30 @@
+tegg/standalone/service-worker-controller/vite.config.ts
+  s_76fa076f9e4b8e::t_a87a2f68d2a79e 10-13
+tegg/plugin/controller/vite.config.ts
+  s_76fa076f9e4b8e::t_0b2b29dfb5c16b 1,3,11
+  s_76fa076f9e4b8e::t_a87a2f68d2a79e 2,4-10
+tegg/plugin/controller/package.json
+  s_76fa076f9e4b8e::t_6bab39a2214645 97
+tegg/standalone/service-worker-controller/package.json
+  s_76fa076f9e4b8e::t_2c31dcb0aac646 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "de97c6f85baf608f3522d82953f8e77bf0101ff0",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0b2b29dfb5c16b": 10,
+    "t_a87a2f68d2a79e": 10
+  }
+}

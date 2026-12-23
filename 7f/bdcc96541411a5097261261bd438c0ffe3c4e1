@@ -1,0 +1,327 @@
+tegg/core/types/src/agent-runtime/AgentStore.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 56-68,76,79-90,100-115
+tegg/core/agent-runtime/test/OSSAgentStore.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 3,76-113,164-237,253-271,411-422,974-980,982-1001,1003-1029,1031-1083
+  s_76fa076f9e4b8e::t_ee702046b96e29 981,1002,1030
+tegg/core/agent-runtime/src/AgentStoreUtils.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 7-11
+tegg/core/types/src/agent-runtime/ObjectStorageClient.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 16-23
+  s_76fa076f9e4b8e::t_f1bd8104b55462 15
+tegg/core/types/package.json
+  s_76fa076f9e4b8e::t_b08ef573c7fdb6 35,60-65,139,152,177-182,256
+tegg/core/types/src/agent-runtime/AgentMessage.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 41-111,117,124,131,137,143,156
+tegg/core/agent-runtime/src/AgentRuntime.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 16-17,21-25,71,75-103,139,197-199,249-259,265,270-289,298,304,306-311,313,318,327,368-372,378,382-396,404,408,410-412,414,421,431,546-551,557,563-565,567-569,571-584,592,597-601,610,621,633-642,644-691,694-705,713-746,748,750-772,818-833,835-852,854-855,857,860-872,875-908
+  s_76fa076f9e4b8e::t_13dff6bb4e26b9 747,749,873-874
+tegg/core/controller-decorator/test/websocket/WebSocketMeta.test.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 8-110
+  s_76fa076f9e4b8e::t_d152e235567edf 1-7,111-137
+tegg/core/types/src/controller-decorator/MCPToolParams.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 2,8-9,17-21,27-37,43-44
+  s_76fa076f9e4b8e::t_fd47f4587df5da 10-16,22-26
+tegg/plugin/controller/package.json
+  s_76fa076f9e4b8e::t_faec39eb1b4206 44,71
+  s_76fa076f9e4b8e::t_b08ef573c7fdb6 29,56
+  s_76fa076f9e4b8e::t_d1582883f3703a 45-47,72-74,86,90,95,102-103,113
+tegg/core/types/src/controller-decorator/MetadataKey.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 47
+  s_76fa076f9e4b8e::t_cedfe7b3fb3b54 48-61
+tegg/plugin/controller/src/app/extend/application.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 1,3-9
+  s_76fa076f9e4b8e::t_fd47f4587df5da 2
+tegg/plugin/mcp-proxy/src/agent.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 15-17
+tegg/core/controller-decorator/test/AgentController.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 5-7,9,23,265-273,275-304
+  s_76fa076f9e4b8e::t_2ad2aab4c849b5 3-4,8,274,305
+tegg/core/agent-runtime/src/RunBuilder.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1,9,11-22,44-48,80-83,97-100,103-111,116-120,126-128,195-198
+tegg/plugin/mcp-proxy/src/app.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 15-17
+tegg/plugin/mcp-proxy/src/index.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 5,12,21,23,27,35-36,51-52,61-111,113-115,117-156,159-160,173,175-182,185-186,197-206,208-210,213,216,219,221,223-224,226-230,236-240,242,275-276,279-290,295,299-300,302-306,309-315,319,328-353,390-397,399-419,428,430,434-435,441,443,466-471,473-497,499-500,502-516,558-559,561,567-571
+  s_76fa076f9e4b8e::t_263bb2e4a58a90 112,211-212,225,501
+tegg/core/controller-decorator/src/impl/mcp/MCPControllerToolMetaBuilder.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 38
+tegg/core/agent-runtime/test/RunBuilder.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 227-264,266-279
+  s_76fa076f9e4b8e::t_b4675cb81f5672 10,265,280-281
+.utoo.toml
+  s_76fa076f9e4b8e::t_fd47f4587df5da 183
+  s_76fa076f9e4b8e::t_c1c6b16d790485 4,11-12,56,193
+tegg/core/agent-runtime/test/OSSObjectStorageClient.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 154-162,164-181
+  s_76fa076f9e4b8e::t_3ef67306503f40 163,182-183
+tegg/core/controller-decorator/src/model/MCPPromptMeta.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 14,27,39
+tegg/core/controller-decorator/src/decorator/agent/AgentController.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 7,116-124,131,136,178-202
+  s_76fa076f9e4b8e::t_5dd2c4db14f02f 125
+tegg/core/agent-runtime/src/MessageConverter.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 2,4-26,58-59,61-91
+  s_76fa076f9e4b8e::t_363589e66ec57d 1,93
+tegg/core/agent-runtime/test/AgentRuntime.v2.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1-107,109-144,146-155,157-183,185-209,211-214,216-279,281-283,285,287-294,296-300,302-350,352-391,393-408,410-435,437-463,465-468,470-471,473-504
+  s_76fa076f9e4b8e::t_ca697675fa795f 108,145,156,184,210,215,280,284,286,295,301,351,392,409,436,464,469,472
+tegg/core/controller-decorator/src/decorator/agent/index.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 3
+tegg/core/tegg/src/agent.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1-6,37-39,41-45
+tegg/core/types/src/agent-runtime/RuntimeMessage.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1-156
+tegg/core/agent-runtime/src/OSSAgentStore.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 14-29,32,50-65,68-83,111,114-129,136-137,163,175-190,266,272-296,310-318,324,331-332,367-370,372-373,375,380-382,385-415,417-420
+  s_76fa076f9e4b8e::t_24dc756d232cae 30-31,371,374,376
+tegg/core/agent-runtime/src/OSSObjectStorageClient.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 56-83
+tegg/plugin/controller/src/app.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 160
+  s_76fa076f9e4b8e::t_6516216cb67443 12,20,33-34
+  s_76fa076f9e4b8e::t_87e9a47923b121 35-36,134,154-157,159
+tegg/core/controller-decorator/src/model/MCPToolMeta.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 1,15-17,29-31,42-44
+tegg/plugin/controller/src/types.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 15
+  s_76fa076f9e4b8e::t_fd47f4587df5da 3,6
+  s_76fa076f9e4b8e::t_d3de388e2c717f 7,11
+tegg/plugin/mcp-proxy/src/config/config.default.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 1,5
+tegg/core/controller-decorator/src/impl/mcp/MCPControllerResourceMetaBuilder.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 36
+tegg/plugin/controller/src/lib/impl/mcp/MCPConfig.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 14,28,31-32,45,47-48,111,117,137,143,181-182
+  s_76fa076f9e4b8e::t_28ccf700c5016e 183-184
+tegg/core/controller-decorator/src/decorator/agent/AgentHandlerV2.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1-42
+tegg/core/controller-decorator/src/model/MCPResourceMeta.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 15,28,42
+tegg/core/controller-runtime/src/lib/impl/mcp/MCPServerHelper.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 89,91-100,102-114,116-127,138,166,180-181,201
+  s_76fa076f9e4b8e::t_fd47f4587df5da 90,101,115
+tegg/plugin/controller/src/lib/impl/mcp/MCPRequestUnitTest.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 1,3,5-54,56-60,63-67,70-72,74-83,89-105,111-113,115-117,119-122,124-150,152-156,158-162,164-168,170-173,175-181,183-186,188-191,193,195-201,204-209,212-215,219-222,226-227,230-238,240-244,246-254,256-325,332-358,360-363,365-409
+  s_76fa076f9e4b8e::t_fd47f4587df5da 2,4,84-88,106-110,194,203,211,218,225,229,239,245,255,326-331,359,364
+  s_76fa076f9e4b8e::t_0aebf7c0a467c0 55,61-62,68-69,73,114,118,123,151,157,163,169,174,182,187,192,202,210,216-217,223-224,228
+tegg/plugin/mcp-proxy/package.json
+  s_76fa076f9e4b8e::t_fd47f4587df5da 58,60-61,70-71
+tegg/plugin/controller/src/lib/impl/mcp/EggMcpRouter.ts
+  s_76fa076f9e4b8e::t_fd47f4587df5da 92-95,180-186,192,218,226-227,233,241,252,256-258,260-267,284,286,288-295,309-314,316-318,331-334,336,342-347,349-351,355,360-361,382-385,406,416-468,470-494,497-500,503-529,531,537,550-560,562-569,571-572,574-579,581,583-591,598,600,613,616,624,637-648,715-716,722-723,725-734,742-751
+  s_76fa076f9e4b8e::t_7ac876a9bdb83f 99,172,287,305,308,400-405,415,469,495,501,535,561,570,582
+tegg/core/agent-tracing/package.json
+  s_76fa076f9e4b8e::t_b08ef573c7fdb6 34-49
+  s_76fa076f9e4b8e::t_2e9ccdbe1ed30a 1-33,50-93
+tegg/core/agent-runtime/test/MessageConverter.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 3-8,107-109,112-116,119-126,128-136,138-145,147-150,152-162,166-171,174,183-187,190
+  s_76fa076f9e4b8e::t_a57bd09dfad45d 110-111,117-118,127,137,146
+tegg/core/controller-decorator/test/fixtures/AgentBarControllerV2.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 1-27
+tegg/core/types/src/agent-runtime/AgentRuntime.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 33-43,55-56,99-102
+tegg/core/types/src/agent-runtime/index.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 3
+tegg/core/controller-decorator/src/impl/mcp/MCPControllerPromptMetaBuilder.ts
+  s_76fa076f9e4b8e::t_faec39eb1b4206 38
+tegg/core/agent-runtime/test/AgentRuntime.test.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 8,295-299,301-339,342-343,422-451,622-647,649-659,661-669,702-703,1564-1575,1577-1590,1592-1671,1673-1701
+  s_76fa076f9e4b8e::t_22d78756fbad0e 300,648,660,1576,1591,1672,1702
+tegg/core/agent-runtime/src/index.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 8
+tegg/core/agent-runtime/test/helpers.ts
+  s_76fa076f9e4b8e::t_6516216cb67443 63-70
+tegg/core/agent-tracing/src/AbstractLogServiceClient.ts
+  s_76fa076f9e4b8e::t_4cd3223999dacb 1-31
+tegg/core/agent-tracing/src/AbstractOssClient.ts
+  s_76fa076f9e4b8e::t_09828026c83681 1-27
+tegg/core/agent-tracing/src/ClaudeAgentTracer.ts
+  s_76fa076f9e4b8e::t_05bbcebc8a5276 1-553
+tegg/core/agent-tracing/src/LangGraphTracer.ts
+  s_76fa076f9e4b8e::t_3a6a23de8632db 1-83
+tegg/core/agent-tracing/src/TracingService.ts
+  s_76fa076f9e4b8e::t_eea681733a26c5 1-156
+tegg/core/agent-tracing/src/claude.ts
+  s_76fa076f9e4b8e::t_93c045f90ea8e8 1-2
+tegg/core/agent-tracing/src/index.ts
+  s_76fa076f9e4b8e::t_13b042203781c7 1-3
+tegg/core/agent-tracing/src/langgraph.ts
+  s_76fa076f9e4b8e::t_f2ef2e046d8ecd 1-2
+tegg/core/agent-tracing/src/types.ts
+  s_76fa076f9e4b8e::t_bc81ba77896aa1 1-157
+tegg/core/agent-tracing/test/ClaudeAgentTracer.test.ts
+  s_76fa076f9e4b8e::t_9aea5abd80cff7 1-568
+tegg/core/agent-tracing/test/Configure.test.ts
+  s_76fa076f9e4b8e::t_562103de7fbde2 1-65
+tegg/core/agent-tracing/test/LangGraphTracer.test.ts
+  s_76fa076f9e4b8e::t_22de471469263c 1-321
+tegg/core/agent-tracing/test/TestUtils.ts
+  s_76fa076f9e4b8e::t_46ce5e9644c6d4 1-64
+tegg/core/agent-tracing/test/TracingService.test.ts
+  s_76fa076f9e4b8e::t_b01557d33fb55f 1-343
+tegg/core/agent-tracing/tsconfig.json
+  s_76fa076f9e4b8e::t_e0f99dcdb4f96b 1-3
+tegg/core/agent-tracing/vite.config.ts
+  s_76fa076f9e4b8e::t_b15ad01df049a7 1-3
+tegg/core/controller-decorator/src/decorator/index.ts
+  s_76fa076f9e4b8e::t_c00085532111b3 7-12
+tegg/core/controller-decorator/src/decorator/websocket-fetch/WebSocketFetchController.ts
+  s_76fa076f9e4b8e::t_c02af1931cf04e 1-30
+tegg/core/controller-decorator/src/decorator/websocket-fetch/WebSocketFetchMethod.ts
+  s_76fa076f9e4b8e::t_28b9618e24a690 1-70
+tegg/core/controller-decorator/src/decorator/websocket-fetch/WebSocketFetchParam.ts
+  s_76fa076f9e4b8e::t_4d54f36edb1ad1 1-51
+tegg/core/controller-decorator/src/decorator/websocket/WebSocketController.ts
+  s_76fa076f9e4b8e::t_f91277aa61c8c4 1-30
+tegg/core/controller-decorator/src/decorator/websocket/WebSocketMethod.ts
+  s_76fa076f9e4b8e::t_e127edde02687d 1-26
+tegg/core/controller-decorator/src/decorator/websocket/WebSocketParam.ts
+  s_76fa076f9e4b8e::t_c3b5e2eb7938a3 1-40
+tegg/core/controller-decorator/src/impl/index.ts
+  s_76fa076f9e4b8e::t_b0811a42f9c1ef 3-6
+tegg/core/controller-decorator/src/impl/websocket-fetch/WebSocketFetchControllerMetaBuilder.ts
+  s_76fa076f9e4b8e::t_8837bf7f9200c5 1-132
+tegg/core/controller-decorator/src/impl/websocket-fetch/WebSocketFetchControllerMethodMetaBuilder.ts
+  s_76fa076f9e4b8e::t_b2fabe310a8cdb 1-167
+tegg/core/controller-decorator/src/impl/websocket/WebSocketControllerMetaBuilder.ts
+  s_76fa076f9e4b8e::t_8a8ff37459edcb 1-79
+tegg/core/controller-decorator/src/impl/websocket/WebSocketControllerMethodMetaBuilder.ts
+  s_76fa076f9e4b8e::t_e69d2533a65e41 1-124
+tegg/core/controller-decorator/src/model/WebSocketControllerMeta.ts
+  s_76fa076f9e4b8e::t_bec84125d3b9e4 1-67
+tegg/core/controller-decorator/src/model/WebSocketFetchControllerMeta.ts
+  s_76fa076f9e4b8e::t_dfe3afb5299809 1-79
+tegg/core/controller-decorator/src/model/WebSocketFetchMethodMeta.ts
+  s_76fa076f9e4b8e::t_eb72d741eaf58b 1-38
+tegg/core/controller-decorator/src/model/WebSocketMethodMeta.ts
+  s_76fa076f9e4b8e::t_9cc962495a2a50 1-208
+tegg/core/controller-decorator/src/model/index.ts
+  s_76fa076f9e4b8e::t_8bcb75dcd0dfd3 11-14
+tegg/core/controller-decorator/src/util/WebSocketInfoUtil.ts
+  s_76fa076f9e4b8e::t_5815d57a7cabd1 1-199
+tegg/core/controller-decorator/src/util/index.ts
+  s_76fa076f9e4b8e::t_f9c5d88cb7ddbf 10
+tegg/core/controller-decorator/test/__snapshots__/index.test.ts.snap
+  s_76fa076f9e4b8e::t_36e2fd0aa96b96 6,10,42-47,62-63,142-143,155-213
+tegg/core/mcp-client/src/HttpMCPClient.ts
+  s_76fa076f9e4b8e::t_975b812d103cb3 115
+tegg/core/tegg/src/standalone.ts
+  s_76fa076f9e4b8e::t_065a78566011a7 2
+tegg/core/tegg/test/__snapshots__/exports.test.ts.snap
+  s_76fa076f9e4b8e::t_c9e76bdb3336d3 6,14,48-53,72-73,198-199,233-291
+tegg/core/types/src/controller-decorator/WebSocketContext.ts
+  s_76fa076f9e4b8e::t_fc49e99bbbc4fd 1-14
+tegg/core/types/src/controller-decorator/WebSocketController.ts
+  s_76fa076f9e4b8e::t_929911ee1ef4cf 1-6
+tegg/core/types/src/controller-decorator/WebSocketFetchController.ts
+  s_76fa076f9e4b8e::t_54b7c9d089d252 1-6
+tegg/core/types/src/controller-decorator/WebSocketFetchMethod.ts
+  s_76fa076f9e4b8e::t_7aa312ea18d4cb 1-8
+tegg/core/types/src/controller-decorator/WebSocketFetchParam.ts
+  s_76fa076f9e4b8e::t_1d6ad4ed5c20be 1
+tegg/core/types/src/controller-decorator/WebSocketMethod.ts
+  s_76fa076f9e4b8e::t_dfe8ee2d6a6b9d 1-5
+tegg/core/types/src/controller-decorator/index.ts
+  s_76fa076f9e4b8e::t_d97dfd2007f80c 11-16
+tegg/core/types/src/controller-decorator/model/types.ts
+  s_76fa076f9e4b8e::t_be07e24ae973b0 17-18,36-37,77-99
+tegg/core/types/src/standalone/index.ts
+  s_76fa076f9e4b8e::t_6fb4aa8922d294 26
+tegg/core/types/src/standalone/websocket.ts
+  s_76fa076f9e4b8e::t_3bd51da2516ec3 1-9
+tegg/core/types/test/__snapshots__/index.test.ts.snap
+  s_76fa076f9e4b8e::t_329a07689875be 6,53-58,121-122,234-235,262-264,303-326
+tegg/core/websocket-runtime/package.json
+  s_76fa076f9e4b8e::t_8e9863629555ac 1-59
+tegg/core/websocket-runtime/src/WebSocketControllerRuntime.ts
+  s_76fa076f9e4b8e::t_b42e1c92bc86ea 1-217
+tegg/core/websocket-runtime/src/WebSocketFetchSession.ts
+  s_76fa076f9e4b8e::t_fa031d578bdb67 1-354
+tegg/core/websocket-runtime/src/WebSocketRouteRegistry.ts
+  s_76fa076f9e4b8e::t_3ac8abcc99d997 1-140
+tegg/core/websocket-runtime/src/index.ts
+  s_76fa076f9e4b8e::t_c37e4560e7c144 1-3
+tegg/core/websocket-runtime/test/WebSocketFetchSession.test.ts
+  s_76fa076f9e4b8e::t_260594bf9b9455 1-216
+tegg/core/websocket-runtime/test/WebSocketRouteRegistry.test.ts
+  s_76fa076f9e4b8e::t_28c096b2249c66 1-52
+tegg/core/websocket-runtime/tsconfig.json
+  s_76fa076f9e4b8e::t_136afff8013a7a 1-3
+tegg/core/websocket-runtime/vite.config.ts
+  s_76fa076f9e4b8e::t_278f79a8f03bf0 1-3
+tegg/plugin/controller/src/lib/impl/websocket/EggWebSocketRegisterProvider.ts
+  s_76fa076f9e4b8e::t_24f3caad039331 1-31
+tegg/plugin/controller/src/lib/impl/websocket/WebSocketContext.ts
+  s_76fa076f9e4b8e::t_0bf6556e30501d 1-17
+tegg/plugin/controller/src/lib/impl/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_bee8f725eb64e0 1-328
+tegg/plugin/controller/test/fixtures/apps/controller-app/app/controller/AppController.ts
+  s_76fa076f9e4b8e::t_db810c8050dc30 14,20,89-99
+tegg/plugin/controller/test/fixtures/apps/controller-app/app/controller/WebSocketController.ts
+  s_76fa076f9e4b8e::t_dd67081869cbb0 1-322
+tegg/plugin/controller/test/fixtures/apps/controller-app/app/controller/WebSocketTestState.ts
+  s_76fa076f9e4b8e::t_22d5d40f06ba31 1
+tegg/plugin/controller/test/fixtures/apps/controller-app/config/config.default.ts
+  s_76fa076f9e4b8e::t_2e1225962d9f6a 4-5
+tegg/plugin/controller/test/lib/EggControllerLoader.test.ts
+  s_76fa076f9e4b8e::t_2da5bf9367a8dc 13
+tegg/plugin/controller/test/websocket/websocket.test.ts
+  s_76fa076f9e4b8e::t_a2b49c5c9dc096 1-656
+tegg/plugin/controller/test/websocket/websocketCluster.test.ts
+  s_76fa076f9e4b8e::t_c0cf8773325246 1-373
+tegg/plugin/mcp-proxy/test/fixtures/apps/mcp-tegg-controller/app/controller/CalcMCPController.ts
+  s_76fa076f9e4b8e::t_de8baaf1b5b3b3 1,22-33
+tegg/plugin/mcp-proxy/test/fixtures/apps/mcp-tegg-controller/app/router.ts
+  s_76fa076f9e4b8e::t_194e93b19bcb02 1-12
+tegg/plugin/mcp-proxy/test/fixtures/apps/mcp-tegg-controller/config/config.default.js
+  s_76fa076f9e4b8e::t_d2ed9d5218776e 1,4,14
+tegg/plugin/mcp-proxy/test/fixtures/apps/mcp-tegg-controller/config/plugin.js
+  s_76fa076f9e4b8e::t_49f33d80258652 1-5,7-10,12-15,17-20,22
+tegg/plugin/mcp-proxy/test/mcp-tegg-register.test.ts
+  s_76fa076f9e4b8e::t_fc4e90b1018ec2 4,35-50
+tegg/plugin/mcp-proxy/test/stream-cluster.test.ts
+  s_76fa076f9e4b8e::t_89deb3097d6794 1-102
+tegg/standalone/service-worker-controller/package.json
+  s_76fa076f9e4b8e::t_3cbf595c58f9db 43-44,49-51,55
+tegg/standalone/service-worker-controller/src/index.ts
+  s_76fa076f9e4b8e::t_5d7d37cd98b37f 12-14
+tegg/standalone/service-worker-controller/src/websocket/ServiceWorkerWebSocketContext.ts
+  s_76fa076f9e4b8e::t_baf57e3c817669 1-35
+tegg/standalone/service-worker-controller/src/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_e798f4fe991a7a 1-295
+tegg/standalone/service-worker-controller/src/websocket/WebSocketEventHandler.ts
+  s_76fa076f9e4b8e::t_d482526a376cb6 1-61
+tegg/standalone/service-worker/package.json
+  s_76fa076f9e4b8e::t_234b4a40e5ba86 48,50
+tegg/standalone/service-worker/src/ServiceWorkerApp.ts
+  s_76fa076f9e4b8e::t_ff7822ec12f7b2 4,14,29,100-108,166-167
+tegg/standalone/service-worker/src/index.ts
+  s_76fa076f9e4b8e::t_003321385c95bb 12-16
+tegg/standalone/service-worker/test/fixtures/websocket/WebSocketController.ts
+  s_76fa076f9e4b8e::t_3f4ceefebad2e9 1-274
+tegg/standalone/service-worker/test/fixtures/websocket/package.json
+  s_76fa076f9e4b8e::t_14f40104e2517b 1-7
+tegg/standalone/service-worker/test/websocket/websocket.test.ts
+  s_76fa076f9e4b8e::t_59e0f79c573974 1-436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "7fbdcc96541411a5097261261bd438c0ffe3c4e1",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6516216cb67443": 5,
+    "t_b08ef573c7fdb6": 5,
+    "t_faec39eb1b4206": 5,
+    "t_fd47f4587df5da": 5
+  }
+}

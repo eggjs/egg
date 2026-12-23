@@ -1,0 +1,45 @@
+tegg/core/types/src/controller-decorator/MCPToolParams.ts
+  s_76fa076f9e4b8e::t_4c5572888bd701 10,15
+tegg/core/websocket-runtime/src/WebSocketFetchSession.ts
+  s_76fa076f9e4b8e::t_f55ebc3894ad52 49,62,68,86
+tegg/core/websocket-runtime/test/WebSocketFetchSession.test.ts
+  s_76fa076f9e4b8e::t_39c8acad248c1a 45-57
+tegg/plugin/controller/src/app.ts
+  s_76fa076f9e4b8e::t_4fc50bb813f15c 159
+tegg/plugin/controller/src/lib/impl/mcp/EggMcpRouter.ts
+  s_76fa076f9e4b8e::t_460def8b756bbe 94,254,268,318,337,347,455-471,473-477
+tegg/plugin/controller/src/lib/impl/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_50f5b7ac699428 53,99,106,181-182,185,190,198-199
+tegg/plugin/controller/test/lib/MCPGlobalMiddleware.test.ts
+  s_76fa076f9e4b8e::t_c0e4e7537744bf 4,22-45
+tegg/plugin/controller/test/websocket/websocket.test.ts
+  s_76fa076f9e4b8e::t_4e1b24070b268c 633,637
+tegg/plugin/mcp-proxy/src/index.ts
+  s_76fa076f9e4b8e::t_b522a44f60c259 60,68-69,75,103-107,165,174,431-438,451-452
+tegg/plugin/mcp-proxy/test/stream-cluster.test.ts
+  s_76fa076f9e4b8e::t_7377d9c79d1a9a 31,48-93,150
+tegg/standalone/service-worker-controller/src/websocket/ServiceWorkerWebSocketContext.ts
+  s_76fa076f9e4b8e::t_d9893b24c8a661 27-28
+tegg/standalone/service-worker/src/ServiceWorkerApp.ts
+  s_76fa076f9e4b8e::t_0936039991efe2 30,105,109-110,181-182
+tegg/standalone/service-worker/test/fixtures/websocket/WebSocketController.ts
+  s_76fa076f9e4b8e::t_edf8729065cfcf 271-272
+tegg/standalone/service-worker/test/websocket/websocket.test.ts
+  s_76fa076f9e4b8e::t_aa21a4598a047d 55-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "cdd67de89d597f9634df9cca68654cb574da8173",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  }
+}

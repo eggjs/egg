@@ -1,0 +1,57 @@
+tegg/core/agent-runtime/test/AgentRuntime.test.ts
+  s_76fa076f9e4b8e::t_31f62d0f321bc4 1539-1541,1563-1566
+  s_76fa076f9e4b8e::t_4654a823875a4f 1534-1538,1542-1562,1567-1570
+  s_76fa076f9e4b8e::t_d067dd1d9ecbe9 658
+tegg/core/types/src/agent-runtime/AgentMessage.ts
+  s_76fa076f9e4b8e::t_31f62d0f321bc4 79-80
+tegg/core/agent-runtime/test/OSSAgentStore.test.ts
+  s_76fa076f9e4b8e::t_4654a823875a4f 1047-1074
+tegg/core/agent-runtime/src/AgentRuntime.ts
+  s_76fa076f9e4b8e::t_c6843416222d9c 879
+  s_76fa076f9e4b8e::t_31f62d0f321bc4 259,372,551,752-753,847-850,859,866-867,880-883,885-890,892,895-896
+tegg/core/agent-runtime/src/OSSAgentStore.ts
+  s_76fa076f9e4b8e::t_31f62d0f321bc4 91-96,135,169,181-182,186-187,197,403,407-411
+tegg/core/agent-runtime/test/AgentRuntime.v2.test.ts
+  s_76fa076f9e4b8e::t_c6f0f1b8fd91a6 196-217
+tegg/core/controller-decorator/src/impl/websocket-fetch/WebSocketFetchControllerMetaBuilder.ts
+  s_76fa076f9e4b8e::t_1dc978685fce85 25
+tegg/core/controller-decorator/src/impl/websocket-fetch/WebSocketFetchControllerMethodMetaBuilder.ts
+  s_76fa076f9e4b8e::t_51307057150f69 101-107
+tegg/core/controller-decorator/src/impl/websocket/WebSocketControllerMetaBuilder.ts
+  s_76fa076f9e4b8e::t_aede8048d3f5ed 25
+tegg/core/controller-decorator/src/util/WebSocketInfoUtil.ts
+  s_76fa076f9e4b8e::t_74f2b5c702d8a7 56,58,114,116
+tegg/core/controller-decorator/test/websocket/WebSocketMeta.test.ts
+  s_76fa076f9e4b8e::t_a277e0e3c1e1f0 4-9,122-167
+tegg/core/types/src/agent-runtime/RuntimeMessage.ts
+  s_76fa076f9e4b8e::t_b0f1d207c0049e 129-130,138-153
+tegg/plugin/controller/src/lib/impl/mcp/MCPRequestUnitTest.ts
+  s_76fa076f9e4b8e::t_efe4b297c7c43a 123-128,137,190,349-351,353
+tegg/plugin/mcp-proxy/test/mcp-tegg-register.test.ts
+  s_76fa076f9e4b8e::t_395ff2e97527d2 1,6,50-66,69-74
+tegg/standalone/service-worker-controller/src/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_951175f4139923 103-105
+tegg/standalone/service-worker/test/websocket/websocket.test.ts
+  s_76fa076f9e4b8e::t_25a1f99170ede6 2-4,56-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f72ee5803f2859e753b7f0e8ffdbdd8a78c6dbf8",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_31f62d0f321bc4": 10,
+    "t_4654a823875a4f": 10,
+    "t_c6843416222d9c": 10
+  }
+}

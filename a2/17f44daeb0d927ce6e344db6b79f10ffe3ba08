@@ -1,0 +1,31 @@
+tegg/core/dal-runtime/README.md
+  s_76fa076f9e4b8e::t_a4415044a9f242 18-34
+tegg/core/dal-runtime/src/NunjucksUtil.ts
+  s_76fa076f9e4b8e::t_8a346e98eb544e 1,9-36,47-51,67-73,92-94,96-99,101-107,113-114,118
+tegg/core/dal-runtime/src/SqlMapLoader.ts
+  s_76fa076f9e4b8e::t_e4ff8d0d1f676b 2,5,19,22,26-38
+tegg/core/dal-runtime/test/TableSqlMap.test.ts
+  s_76fa076f9e4b8e::t_7d07114c852172 2,5-6,8,10,14-111
+tegg/core/dal-runtime/test/__snapshots__/index.test.ts.snap
+  s_76fa076f9e4b8e::t_341f000e108e07 19
+tegg/core/runtime/src/impl/ContextObjectGraph.ts
+  s_76fa076f9e4b8e::t_7f622b996a97b8 30,36-38,43
+tegg/core/runtime/test/ContextObjectGraph.test.ts
+  s_76fa076f9e4b8e::t_b94c2912f10fef 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a217f44daeb0d927ce6e344db6b79f10ffe3ba08",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  }
+}

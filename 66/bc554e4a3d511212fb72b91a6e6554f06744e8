@@ -1,0 +1,22 @@
+tegg/plugin/mcp-proxy/test/stream-cluster.test.ts
+  s_76fa076f9e4b8e::t_25ec0f313cbf21 11-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "66bc554e4a3d511212fb72b91a6e6554f06744e8",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_25ec0f313cbf21": 5
+  }
+}

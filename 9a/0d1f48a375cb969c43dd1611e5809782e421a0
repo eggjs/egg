@@ -1,0 +1,30 @@
+tegg/plugin/controller/src/lib/impl/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_aa82c6ab6a3720 4,17-18,68,109,131-132,141-142,243-247,249
+tegg/standalone/service-worker-controller/src/websocket/WebSocketControllerRegister.ts
+  s_76fa076f9e4b8e::t_aa82c6ab6a3720 4,16-17,61,132,154-155,164-165,227-231,233
+.utoo.toml
+  s_76fa076f9e4b8e::t_d5fb0f6544e19c 8
+tegg/plugin/controller/package.json
+  s_76fa076f9e4b8e::t_317299a20fb929 95
+tegg/standalone/service-worker-controller/package.json
+  s_76fa076f9e4b8e::t_50ec8e059e84f7 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "9a0d1f48a375cb969c43dd1611e5809782e421a0",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_aa82c6ab6a3720": 10
+  }
+}
