@@ -1,0 +1,6 @@
+{
+  "orders": {
+    "title": "订单",
+    "welcome": "你好，{name}"
+  }
+}
