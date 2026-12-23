@@ -1,0 +1,29 @@
+tegg/core/agent-runtime/test/AgentRuntime.v2.test.ts
+  s_76fa076f9e4b8e::t_f6e65ed439f1c5 18,394-431,439
+  s_76fa076f9e4b8e::t_08de0507423bd8 447,464
+tegg/core/agent-runtime/test/helpers.ts
+  s_76fa076f9e4b8e::t_f6e65ed439f1c5 3-10
+tegg/core/dal-runtime/README.md
+  s_76fa076f9e4b8e::t_ba616db3b088e1 26-49
+tegg/core/agent-runtime/test/AgentRuntime.test.ts
+  s_76fa076f9e4b8e::t_f6e65ed439f1c5 25,1619-1620,1623-1624,1642,1650,1659,1666-1672,1683,1685,1691,1702-1703
+  s_76fa076f9e4b8e::t_7950d0c5bb6077 1706-1707,1721,1723,1728
+tegg/core/types/src/agent-runtime/RuntimeMessage.ts
+  s_76fa076f9e4b8e::t_6af162035e2a7b 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "bbf55040f421b305f41829a29d61526d6c74253b",
+  "prompts": {},
+  "sessions": {
+    "s_76fa076f9e4b8e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977f-46aa-78f3-9f9d-a274a9fc2660",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "akitasummer <akitasummer@outlook.com>"
+    }
+  }
+}
