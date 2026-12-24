@@ -190,7 +190,12 @@ export function startAppWorker(
       }
       if (debugPortServer) {
         debug('listen on debug port: %s', debugPort);
-        debugPortServer.listen(debugPort);
+        // a separate debug server needs reusePort too, or worker threads collide on debugPort
+        if (reusePort && debugPortServer !== server) {
+          debugPortServer.listen({ port: debugPort, reusePort });
+        } else {
+          debugPortServer.listen(debugPort);
+        }
       }
     }
 
