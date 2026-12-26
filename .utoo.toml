@@ -68,7 +68,7 @@
 "body-parser" = "^2.4.0"
 "bytes" = "^3.1.2"
 "cache-content-type" = "^2.1.0"
-"camelcase" = "^9.0.0"
+"camelcase" = "^10.0.1"
 "cfork" = "^2.0.0"
 "chalk" = "^6.0.1"
 "cheerio" = "^1.2.0"
