@@ -41,6 +41,8 @@ const HEARTBEAT_INTERVAL_MS = 10_000;
 const EVENT_DIR = join(tmpdir(), 'agent-runtime-events');
 const DEFAULT_CANCEL_COMMIT_TIMEOUT_MS = 30_000;
 const DEFAULT_ABORT_TIMEOUT_MS = 10_000;
+// Node runs a timer with a longer delay, or with Infinity, after about 1ms.
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 
 function validateMetadata(value: unknown): Record<string, unknown> | undefined {
   if (value === undefined) return undefined;
@@ -118,7 +120,7 @@ export interface AgentRuntimeOptions {
    * (cancelRun, the caller's signal or destroy()), cleanup included. Store calls
    * do not count. When it expires, the runtime stops reading the executor and
    * stores the run as failed. The executor may still be running at that point.
-   * Defaults to 10 seconds.
+   * Must be between 0 and 2147483647. Defaults to 10 seconds.
    */
   abortTimeoutMs?: number;
 }
@@ -169,6 +171,12 @@ export class AgentRuntime {
     this.logger = options.logger;
     this.cancelCommitTimeoutMs = options.cancelCommitTimeoutMs ?? DEFAULT_CANCEL_COMMIT_TIMEOUT_MS;
     this.abortTimeoutMs = options.abortTimeoutMs ?? DEFAULT_ABORT_TIMEOUT_MS;
+    // Negated so NaN fails too.
+    if (!(this.abortTimeoutMs >= 0 && this.abortTimeoutMs <= MAX_TIMER_DELAY_MS)) {
+      throw new RangeError(
+        `AgentRuntimeOptions.abortTimeoutMs must be between 0 and ${MAX_TIMER_DELAY_MS}, got ${this.abortTimeoutMs}`,
+      );
+    }
     this.runningTasks = new Map();
     this.runBuffers = new Map();
     this.runStatusWriteTails = new Map();

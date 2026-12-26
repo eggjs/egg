@@ -2549,6 +2549,28 @@ describe('test/AgentRuntime.test.ts', () => {
       assert.equal(cancelled.status, RunStatus.Cancelled);
     });
 
+    // Node runs a timer with a delay outside this range after about 1ms.
+    for (const abortTimeoutMs of [Number.NaN, -1, 2 ** 31, Number.POSITIVE_INFINITY]) {
+      it(`should reject abortTimeoutMs ${abortTimeoutMs}`, async () => {
+        await assert.rejects(rebuild({ abortTimeoutMs }), {
+          name: 'RangeError',
+          message: `AgentRuntimeOptions.abortTimeoutMs must be between 0 and 2147483647, got ${abortTimeoutMs}`,
+        });
+      });
+    }
+
+    it('should accept the longest abortTimeoutMs a timer supports', async () => {
+      await rebuild({ abortTimeoutMs: 2 ** 31 - 1 });
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      const cancel = runtime.cancelRun(runId);
+      await setTimeout(50);
+      gate.resolve();
+      assert.equal((await settleWithin(cancel, 'cancelRun')).status, RunStatus.Cancelled);
+    });
+
     it('should not limit a run that was not aborted', async () => {
       blockAfter(ASSISTANT);
       const { runId } = await startAsyncRun();
