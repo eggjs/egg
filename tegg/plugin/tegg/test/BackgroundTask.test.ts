@@ -8,6 +8,8 @@ import { TimerUtil } from '@eggjs/tegg-common-util';
 import { type EggContext, EggContextLifecycleUtil } from '@eggjs/tegg-runtime';
 import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
+// The controllers use these classes. Evaluate them once before the app boots, see DynamicInject.test.ts.
+import './fixtures/apps/background-app/modules/multi-module-background/BackgroundService.ts';
 import { CountService } from './fixtures/apps/background-app/modules/multi-module-background/CountService.ts';
 import { getAppBaseDir } from './utils.ts';
 

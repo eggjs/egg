@@ -100,11 +100,13 @@ describe('test/EggObject.test.ts', () => {
 
   describe('inject context to singleton', () => {
     it('should work', async () => {
-      mock.method(ContextHandler, 'getContext', () => {
+      const noContext = mock.method(ContextHandler, 'getContext', () => {
         return;
       });
       const instance = await TestUtil.createLoadUnitInstance('inject-context-to-singleton');
       const barProto = EggPrototypeFactory.instance.getPrototype('singletonBar');
+      // `mock.reset()` would leave this first mock in place if the second one wrapped it.
+      noContext.mock.restore();
       mock.method(ContextHandler, 'getContext', () => {
         return ctx;
       });
@@ -119,11 +121,13 @@ describe('test/EggObject.test.ts', () => {
 
   describe('constructor inject context to singleton', () => {
     it('should work', async () => {
-      mock.method(ContextHandler, 'getContext', () => {
+      const noContext = mock.method(ContextHandler, 'getContext', () => {
         return;
       });
       const instance = await TestUtil.createLoadUnitInstance('inject-constructor-context-to-singleton');
       const barProto = EggPrototypeFactory.instance.getPrototype('singletonConstructorBar');
+      // `mock.reset()` would leave this first mock in place if the second one wrapped it.
+      noContext.mock.restore();
       mock.method(ContextHandler, 'getContext', () => {
         return ctx;
       });
