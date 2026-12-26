@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/mock",
-  "version": "7.1.0",
+  "version": "7.2.0",
   "description": "mock server plugin for egg",
   "keywords": [
     "egg",

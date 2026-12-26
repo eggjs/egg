@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/schedule",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "description": "schedule plugin for egg, support corn job.",
   "keywords": [
     "cron",
