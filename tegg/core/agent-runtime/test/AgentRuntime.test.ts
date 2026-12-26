@@ -2437,6 +2437,30 @@ describe('test/AgentRuntime.test.ts', () => {
       assert.equal(rejected, 2);
     });
 
+    for (const [name, first] of [
+      ['an uncommitted', SYSTEM],
+      ['a committed', ASSISTANT],
+    ] as const) {
+      it(`should store failed, not cancelled, when ${name} run is cancelled again after a store outage`, async () => {
+        blockAfter(first);
+        const { runId } = await startAsyncRun();
+        await blocked.promise;
+
+        const origUpdateRun = store.updateRun.bind(store);
+        store.updateRun = async (id: string, updates: Partial<RunRecord>) => {
+          if (updates.status === RunStatus.Failed) throw new Error('store unavailable');
+          await origUpdateRun(id, updates);
+        };
+        await assert.rejects(settleWithin(runtime.cancelRun(runId), 'cancelRun'), AgentTimeoutError);
+        assert.equal((await store.getRun(runId)).status, RunStatus.Cancelling);
+
+        // The executor is still blocked, so cancelled would be wrong.
+        store.updateRun = origUpdateRun;
+        await assertCancelTimesOut(runId, /executor to stop after the abort/);
+        await assert.rejects(runtime.cancelRun(runId), AgentConflictError);
+      });
+    }
+
     it('should not wait forever for executor cleanup that never finishes', async () => {
       executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
         try {

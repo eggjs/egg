@@ -138,6 +138,9 @@ interface RunTaskState {
   /** What is left of `abortTimeoutMs` after the waits so far. Unset until the
    *  first wait after the abort settles. */
   abortBudgetMs?: number;
+  /** True when the store rejected the `failed` status of an abort timeout. The
+   *  task then stays registered, see releaseTask. */
+  abortTimeoutUnstored?: boolean;
 }
 
 export class AgentRuntime {
@@ -325,7 +328,7 @@ export class AgentRuntime {
     } finally {
       task.emitter.emit('end');
       resolveTask();
-      this.runningTasks.delete(run.id);
+      this.releaseTask(run.id, task);
     }
   }
 
@@ -408,7 +411,7 @@ export class AgentRuntime {
       } finally {
         task.emitter.emit('end');
         resolveTask();
-        this.runningTasks.delete(run.id);
+        this.releaseTask(run.id, task);
       }
     })();
 
@@ -459,7 +462,7 @@ export class AgentRuntime {
     void this.executeStreamBackground(input, run.id, threadId, rb, buffer, task).finally(() => {
       task.emitter.emit('end');
       resolveTask();
-      this.runningTasks.delete(run.id);
+      this.releaseTask(run.id, task);
       this.runBuffers.delete(run.id);
       buffer.emitter.removeAllListeners();
     });
@@ -994,9 +997,20 @@ export class AgentRuntime {
         await this.store.updateRun(runId, rb.cancelling());
         await this.store.updateRun(runId, rb.cancel());
       });
+      task.abortTimeoutUnstored = false;
     } catch (err) {
+      task.abortTimeoutUnstored = task.abortTimeoutError !== undefined;
       this.logger.error('[AgentRuntime] failed to finalise aborted run:', err);
     }
+  }
+
+  /**
+   * Forget a finished run task. A task whose abort timeout is not stored yet
+   * stays registered: its executor may still be running, so a later cancelRun
+   * has to retry the `failed` write. Without a task it would store `cancelled`.
+   */
+  private releaseTask(runId: string, task: RunTaskState): void {
+    if (!task.abortTimeoutUnstored) this.runningTasks.delete(runId);
   }
 
   /**
@@ -1241,7 +1255,7 @@ export class AgentRuntime {
 
     const task = this.runningTasks.get(runId);
     if (task) {
-      if (!task.committed) {
+      if (!task.committed && !task.abortTimeoutError) {
         this.logger.info(
           '[AgentRuntime] cancelRun %s holding up to %dms for executor session to commit',
           runId,
@@ -1281,12 +1295,13 @@ export class AgentRuntime {
       });
       if (task.abortTimeoutError) {
         this.logger.error(
-          '[AgentRuntime] cancelRun %s timed out after %dms waiting for executor to stop; run marked failed',
+          '[AgentRuntime] cancelRun %s timed out after %dms waiting for executor to stop',
           runId,
           this.abortTimeoutMs,
         );
         // The run task already stored failed. This retries if that write was lost.
         await this.finaliseAbortedRun(runId, task);
+        this.releaseTask(runId, task);
         throw task.abortTimeoutError;
       }
     }
