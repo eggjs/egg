@@ -115,9 +115,10 @@ export interface AgentRuntimeOptions {
   cancelCommitTimeoutMs?: number;
   /**
    * How long a run waits for its executor to stop after the abort signal fires
-   * (cancelRun, the caller's signal or destroy()). When it expires, the runtime
-   * stops reading the executor and stores the run as failed. The executor may
-   * still be running at that point. Defaults to 10 seconds.
+   * (cancelRun, the caller's signal or destroy()), cleanup included. Store calls
+   * do not count. When it expires, the runtime stops reading the executor and
+   * stores the run as failed. The executor may still be running at that point.
+   * Defaults to 10 seconds.
    */
   abortTimeoutMs?: number;
 }
@@ -134,6 +135,9 @@ interface RunTaskState {
   /** Set when the executor did not stop within `abortTimeoutMs` after the abort
    *  and the runtime stopped waiting for it. */
   abortTimeoutError?: AgentTimeoutError;
+  /** What is left of `abortTimeoutMs` after the waits so far. Unset until the
+   *  first wait after the abort settles. */
+  abortBudgetMs?: number;
 }
 
 export class AgentRuntime {
@@ -627,25 +631,32 @@ export class AgentRuntime {
 
   /**
    * Settle with `pending`, a promise that depends on executor code. Before an
-   * abort the wait has no limit. After it, reject with AgentTimeoutError once
-   * `abortTimeoutMs` pass. A wait that starts after the abort gets the full
-   * limit, so slow store calls do not count against the executor.
+   * abort the wait has no limit. After it, all waits of the task share one
+   * `abortTimeoutMs` budget, and the wait that uses it up rejects with
+   * AgentTimeoutError. Time between waits, such as slow store calls, does not
+   * count against the executor.
    */
   private waitForExecutor<T>(task: RunTaskState, pending: Promise<T>): Promise<T> {
     const { signal } = task.abortController;
     return new Promise<T>((resolve, reject) => {
+      const budgetMs = task.abortBudgetMs ?? this.abortTimeoutMs;
+      let startedAt: number | undefined;
       let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
       const startTimer = (): void => {
+        startedAt = performance.now();
         timer = globalThis.setTimeout(() => {
           task.abortTimeoutError ??= new AgentTimeoutError(
             `Timed out waiting ${this.abortTimeoutMs}ms for executor to stop after the abort`,
           );
           reject(task.abortTimeoutError);
-        }, this.abortTimeoutMs);
+        }, budgetMs);
       };
       const cleanup = (): void => {
         clearTimeout(timer);
         signal.removeEventListener('abort', startTimer);
+        if (startedAt !== undefined) {
+          task.abortBudgetMs = Math.max(0, budgetMs - (performance.now() - startedAt));
+        }
       };
       if (signal.aborted) {
         startTimer();
@@ -960,9 +971,10 @@ export class AgentRuntime {
    *
    * Behaviour:
    * - terminal status (completed/failed/cancelled/expired): no-op.
+   * - executor did not stop within `abortTimeoutMs`: write `failed`, also from
+   *   `cancelling`, so a syncRun caller gets the final status.
    * - `cancelling`: no-op, let `cancelRun` finish the transition.
-   * - `in_progress` / `queued`: write `cancelling` then `cancelled`, or
-   *   `failed` when the executor did not stop within `abortTimeoutMs`.
+   * - `in_progress` / `queued`: write `cancelling` then `cancelled`.
    *
    * Errors are swallowed so a store failure cannot mask the abort.
    */
@@ -971,13 +983,14 @@ export class AgentRuntime {
       await this.runExclusiveStatusWrite(runId, async () => {
         const current = await this.store.getRun(runId);
         if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
-        if (current.status === RunStatus.Cancelling) return;
 
         const rb = RunBuilder.fromRecord(current);
         if (task.abortTimeoutError) {
           await this.store.updateRun(runId, rb.fail(task.abortTimeoutError));
           return;
         }
+        if (current.status === RunStatus.Cancelling) return;
+
         await this.store.updateRun(runId, rb.cancelling());
         await this.store.updateRun(runId, rb.cancel());
       });
@@ -1266,23 +1279,15 @@ export class AgentRuntime {
       await task.promise.catch(() => {
         /* ignore */
       });
-      const { abortTimeoutError } = task;
-      if (abortTimeoutError) {
+      if (task.abortTimeoutError) {
         this.logger.error(
-          '[AgentRuntime] cancelRun %s timed out after %dms waiting for executor to stop; marking run failed',
+          '[AgentRuntime] cancelRun %s timed out after %dms waiting for executor to stop; run marked failed',
           runId,
           this.abortTimeoutMs,
         );
-        try {
-          await this.runExclusiveStatusWrite(runId, async () => {
-            const current = await this.store.getRun(runId);
-            if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
-            await this.store.updateRun(runId, RunBuilder.fromRecord(current).fail(abortTimeoutError));
-          });
-        } catch (storeErr) {
-          this.logger.error('[AgentRuntime] failed to mark run failed after abort timeout:', storeErr);
-        }
-        throw abortTimeoutError;
+        // The run task already stored failed. This retries if that write was lost.
+        await this.finaliseAbortedRun(runId, task);
+        throw task.abortTimeoutError;
       }
     }
 
