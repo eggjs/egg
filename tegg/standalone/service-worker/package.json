@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/service-worker",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "tegg standalone service worker runtime: fetch event model, HTTP controller support and a node:http serve() bridge",
   "keywords": [
     "egg",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -47,7 +45,9 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.23.0",
     "@types/node": "catalog:",
+    "@types/ws": "catalog:",
     "typescript": "catalog:",
+    "ws": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

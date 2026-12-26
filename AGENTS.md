@@ -22,6 +22,7 @@ The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspac
 
 - `npm install --global utoo@latest` installs the latest utoo release on a clean machine.
 - `ut install` hydrates the workspace.
+- The root `prepare` script runs `vp config --no-agent` to configure Git hooks. `.vite-hooks/pre-commit` runs `vp staged`, which applies `vp check --fix` to staged files.
 - `ut run build` builds all packages with `vp pack`.
 - `ut run test` runs the main Vitest suite with `vp test`.
 - `ut run check` runs the same formatting, lint, and type checks as CI with `vp check`.
@@ -32,7 +33,7 @@ The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspac
 
 Run tests **without building first**. The CI workflow (`ut install → ut run ci`) never runs `build` before tests. If `dist/` directories exist from a prior build, tegg plugin tests will fail with `duplicate proto` errors because globby scans both `src/*.ts` and `dist/*.js`, loading the same decorated class twice.
 
-When you see `duplicate proto` failures locally:
+The root `pretest` script runs workspace `pretest` scripts and leaves existing `dist/` directories in place. If you see `duplicate proto` failures, clean the build outputs before retrying.
 
 ```bash
 find tegg packages plugins tools -name dist -type d \

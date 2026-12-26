@@ -108,10 +108,12 @@ describe('test/commands/test.test.ts', () => {
         .end();
     });
 
-    it('should success on ts', async () => {
-      const cwd = getFixtures('example-ts-test');
+    it.each([
+      { fixture: 'example-ts-test', args: [] },
+      { fixture: 'example-ts-pkg', args: ['--pool', 'forks'] },
+    ])('runs TypeScript tests in $fixture', async ({ fixture, args }) => {
       await coffee
-        .fork(eggBin, ['test'], { cwd })
+        .fork(eggBin, ['test', ...args], { cwd: getFixtures(fixture) })
         .debug()
         .expect('stdout', /index\.test\.ts/)
         .expect('stdout', /Tests.*passed/)

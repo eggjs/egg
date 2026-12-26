@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/watcher",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "file watcher plugin for egg",
   "keywords": [
     "egg",
@@ -19,8 +19,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -66,7 +64,6 @@
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
-    "@eggjs/utils": "workspace:*",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

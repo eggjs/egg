@@ -20,7 +20,6 @@ function graceful(proc: ChildProcess) {
   children.add(proc);
 
   // only hook once
-  /* c8 ignore else */
   if (!hadHook) {
     hadHook = true;
     let signal: NodeJS.Signals;

@@ -1,6 +1,6 @@
 {
   "name": "create-egg",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "Scaffolding Your First Egg.js Project",
   "homepage": "https://github.com/eggjs/egg/tree/next/tools/create-egg",
   "bugs": {
@@ -14,14 +14,12 @@
     "directory": "tools/create-egg"
   },
   "bin": {
-    "create-egg": "./dist/cli.js"
+    "create-egg": "./src/cli.ts"
   },
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -29,6 +27,9 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "create-egg": "./dist/cli.js"
+    },
     "exports": {
       ".": "./dist/index.js",
       "./cli": "./dist/cli.js",
@@ -45,7 +46,6 @@
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
     "@eggjs/tracer": "workspace:*",
-    "@types/cross-spawn": "catalog:",
     "egg": "workspace:*",
     "execa": "catalog:"
   },

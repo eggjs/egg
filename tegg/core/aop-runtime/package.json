@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/aop-runtime",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "tegg aop runtime",
   "keywords": [
     "aop",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -50,7 +48,6 @@
   },
   "devDependencies": {
     "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/tegg-loader": "workspace:*",
     "@types/koa-compose": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

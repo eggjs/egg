@@ -5,9 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import semver from 'semver';
-
-import { assertValidNpmPackageName, getPublishablePackages } from './utils.js';
+import { assertValidNpmPackageName, bumpPackageVersions, getPublishablePackages } from './utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,7 +50,7 @@ try {
 }
 
 const baseDir = path.join(__dirname, '..');
-const packageFolders = getPublishablePackages(baseDir);
+const packageFolders = bumpPackageVersions(getPublishablePackages(baseDir), versionType, prereleaseTag);
 for (const pkg of packageFolders) assertValidNpmPackageName(pkg.name);
 
 console.log(`🚀 ${isDryRun ? '[DRY RUN] ' : ''}Bumping ${versionType} version for all packages...`);
@@ -63,7 +61,7 @@ const updatedVersions = [];
 const backups = [];
 
 // Update each package version
-packageFolders.forEach(({ folder, directory }) => {
+packageFolders.forEach(({ folder, directory, version: newVersion }) => {
   const packageJsonPath = path.join(baseDir, directory, folder, 'package.json');
 
   if (fs.existsSync(packageJsonPath)) {
@@ -75,15 +73,6 @@ packageFolders.forEach(({ folder, directory }) => {
     }
 
     const currentVersion = packageJson.version;
-    let newVersion;
-
-    if (versionType.includes('pre')) {
-      // For prerelease versions, pass the prerelease tag
-      newVersion = semver.inc(currentVersion, versionType, prereleaseTag);
-    } else {
-      newVersion = semver.inc(currentVersion, versionType);
-    }
-
     packageJson.version = newVersion;
 
     if (!isDryRun) {

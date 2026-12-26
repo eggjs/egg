@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/core",
-  "version": "7.1.0",
+  "version": "7.2.0",
   "description": "A core plugin framework based on @eggjs/koa",
   "keywords": [
     "egg",
@@ -21,8 +21,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -58,10 +56,8 @@
     "@eggjs/supertest": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
     "@types/js-yaml": "catalog:",
-    "await-event": "catalog:",
     "coffee": "catalog:",
     "gals": "catalog:",
-    "husky": "catalog:",
     "js-yaml": "catalog:",
     "mm": "catalog:",
     "typescript": "catalog:",

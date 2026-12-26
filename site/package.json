@@ -12,9 +12,6 @@
     "vitepress": "catalog:",
     "vitepress-plugin-llms": "catalog:"
   },
-  "devDependencies": {
-    "oxc-minify": "catalog:"
-  },
   "engines": {
     "node": ">=22.18.0"
   }

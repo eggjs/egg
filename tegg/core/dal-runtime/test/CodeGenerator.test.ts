@@ -70,7 +70,7 @@ assert.match(code, /class FooDAO extends BaseFooDAO/);
     const env = { ...process.env };
     delete env.NODE_OPTIONS;
 
-    await execFileAsync(process.execPath, ['--import=tsx/esm', '--input-type=module', '-e', script], {
+    await execFileAsync(process.execPath, ['--import=vite-plus/register', '--input-type=module', '-e', script], {
       cwd: repoDir,
       env,
     });

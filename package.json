@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/monorepo",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "private": true,
   "description": "Eggjs framework monorepo",
   "license": "MIT",
@@ -13,12 +13,11 @@
   ],
   "type": "module",
   "scripts": {
-    "clean-dist": "ut run clean --workspaces --if-present",
     "prebuild": "node --test scripts/test/check-package.test.js",
     "build": "vp pack",
     "check": "vp check",
     "fmt": "vp fmt",
-    "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
+    "pretest": "ut run pretest --workspaces --if-present",
     "test": "vp test run --no-isolate --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
     "ci": "ut run test -- --coverage",
     "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
@@ -33,7 +32,7 @@
     "example:dev:typescript": "ut run dev --workspace helloworld-typescript",
     "example:dev:tegg": "ut run dev --workspace helloworld-tegg",
     "example:test:all": "ut run test --workspace 'helloworld-*' --if-present",
-    "prepare": "husky",
+    "prepare": "vp config --no-agent",
     "version:patch": "node scripts/version.js patch",
     "version:minor": "node scripts/version.js minor",
     "version:major": "node scripts/version.js major",
@@ -54,34 +53,25 @@
     "@types/js-yaml": "catalog:",
     "@types/koa-compose": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
-    "c8": "catalog:",
-    "husky": "catalog:",
     "js-yaml": "catalog:",
-    "lint-staged": "catalog:",
     "mocha": "catalog:",
     "publint": "catalog:",
-    "rimraf": "catalog:",
-    "semver": "catalog:",
     "smol-toml": "catalog:",
-    "tsx": "catalog:",
-    "typescript": "catalog:compiler-api",
+    "typescript": "catalog:",
     "unplugin-unused": "catalog:",
     "urllib": "catalog:",
     "utoo": "catalog:",
+    "verkit": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
-  },
-  "lint-staged": {
-    "*": "vp check --fix"
   },
   "engines": {
     "node": ">=22.18.0"
   },
   "optionalDependencies": {
-    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.0.28"
+    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.1.14"
   },
   "workspaces": [
     "packages/*",
@@ -94,7 +84,7 @@
     "tegg/standalone/*"
   ],
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
     "vitest": "5.1.2"
   }
 }

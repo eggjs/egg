@@ -39,7 +39,7 @@ jobs:
           - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
       redis:
-        image: redis:8.10.2@sha256:97ec88159e6d7cfb5ddef9015386087d58a912de80112f06ebdfa78fa5989901
+        image: redis:8.12.2@sha256:1a83f8503a70bf0197c8a1dbf96a12ade5954714e9170955cc6e9159431b7a71
         ports:
           - 6379:6379
     strategy:
@@ -181,7 +181,7 @@ jobs:
               node ../../scripts/verify-manifest.mjs
               cd ..
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Clone ecosystem project
@@ -200,7 +200,7 @@ jobs:
               utoo-version: 'latest'
 
           - name: Set up Node.js
-            uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+            uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
             with:
               node-version: ${{ matrix.project.node-version }}
               check-latest: true

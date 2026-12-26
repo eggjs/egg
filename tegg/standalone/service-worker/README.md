@@ -1,7 +1,8 @@
 # @eggjs/service-worker
 
 Run HTTP controllers and MCP tools from a tegg module using the Fetch API,
-without starting an Egg application.
+without starting an Egg application. The built-in Node.js server also supports
+WebSocket controllers.
 
 ## Install
 
@@ -23,6 +24,22 @@ await app.serve({ port: 7001 });
 
 // Call await app.destroy() during application shutdown.
 ```
+
+### WebSocket upgrades
+
+`app.serve()` dispatches Node.js HTTP upgrades as `websocket` events. Use
+`@WebSocketController` to manage a connection or `@WebSocketFetchController`
+to handle each incoming message. Both require an upgrade, so forwarding only
+the `fetch` events shown below will not invoke either controller.
+
+Apply handshake authentication and incoming traffic limits at the
+gateway. Controller middleware runs after the upgrade and can take ownership
+of the connection. To deny access there, close the socket explicitly with
+`ctx.webSocket.close(1008, 'Forbidden')` before returning. WebSocket Fetch
+queues messages while the previous response is streaming.
+
+Call `await app.destroy()` on shutdown to close upgraded sockets along with
+the HTTP server.
 
 ## Fetch runtimes
 

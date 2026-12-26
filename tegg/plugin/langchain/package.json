@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/langchain-plugin",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "langchain for egg",
   "keywords": [
     "egg",
@@ -23,8 +23,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -84,8 +82,6 @@
     "@eggjs/controller-plugin": "workspace:*",
     "@eggjs/mcp-client-plugin": "workspace:*",
     "@eggjs/mock": "workspace:*",
-    "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/router": "workspace:*",
     "@eggjs/tegg-config": "workspace:*",
     "@eggjs/tegg-plugin": "workspace:*",
     "@eggjs/tracer": "workspace:*",

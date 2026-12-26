@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/bin",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "egg developer tool",
   "homepage": "https://github.com/eggjs/egg/tree/next/tools/egg-bin",
   "bugs": {
@@ -22,8 +22,6 @@
     "scripts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -75,27 +73,21 @@
     "globby": "catalog:",
     "jest-changed-files": "catalog:",
     "tsconfig-paths": "catalog:",
-    "utility": "catalog:",
     "vitest": "catalog:"
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
     "@eggjs/supertest": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
-    "@swc-node/register": "catalog:",
-    "@swc/core": "catalog:",
     "@types/node": "catalog:",
     "assert-file": "catalog:",
     "coffee": "catalog:",
     "cpy": "catalog:",
     "egg": "workspace:*",
-    "esbuild": "catalog:",
-    "esbuild-register": "catalog:",
     "npminstall": "catalog:",
-    "rimraf": "catalog:",
     "runscript": "catalog:",
     "sdk-base": "catalog:",
-    "typescript": "catalog:compiler-api",
+    "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {

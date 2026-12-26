@@ -381,7 +381,7 @@ export class Response {
    *     // => "text/plain"
    */
   get<T = string | string[] | number>(field: string): T {
-    return (this.header[field.toLowerCase()] || '') as T;
+    return (this.res.getHeader(field) || '') as T;
   }
 
   /**

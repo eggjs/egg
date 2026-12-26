@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/mock",
-  "version": "7.1.0",
+  "version": "7.2.0",
   "description": "mock server plugin for egg",
   "keywords": [
     "egg",
@@ -17,12 +17,13 @@
     "url": "git+https://github.com/eggjs/egg.git",
     "directory": "plugins/mock"
   },
+  "bin": {
+    "mock": "./src/lib/start-cluster.ts"
+  },
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -59,6 +60,9 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "bin": {
+      "mock": "./dist/lib/start-cluster.js"
+    },
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -113,7 +117,6 @@
   "devDependencies": {
     "@eggjs/errors": "workspace:*",
     "@eggjs/tracer": "workspace:*",
-    "@types/methods": "catalog:",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

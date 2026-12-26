@@ -135,24 +135,10 @@ describe.skip('test/ts.test.ts', () => {
       );
     });
 
-    it.skip('should correct error stack line number in testing app with tscompiler=esbuild-register', () => {
+    it('should correct error stack line number in testing app with tscompiler=vite-plus/register', () => {
       return (
         coffee
-          .fork(eggBin, ['test', '--tscompiler=esbuild-register'], { cwd })
-          // .debug()
-          .expect('stdout', /error/)
-          .expect('stdout', /2 failing/)
-          .expect('stdout', /test[/\\]index\.test\.ts:\d+:\d+\)/)
-          .expect('stdout', /AssertionError \[ERR_ASSERTION]: '111' == '222'/)
-          .expect('code', 1)
-          .end()
-      );
-    });
-
-    it('should correct error stack line number in testing app with tscompiler=@swc-node/register', () => {
-      return (
-        coffee
-          .fork(eggBin, ['test', '--tscompiler=@swc-node/register'], { cwd })
+          .fork(eggBin, ['test', '--tscompiler=vite-plus/register'], { cwd })
           // .debug()
           .expect('stdout', /error/)
           .expect('stdout', /2 failing/)
@@ -169,7 +155,7 @@ describe.skip('test/ts.test.ts', () => {
           .fork(eggBin, ['test'], {
             cwd,
             env: {
-              TS_COMPILER: 'esbuild-register',
+              TS_COMPILER: 'vite-plus/register',
               NODE_DEBUG: 'egg-bin*',
             },
           })
@@ -258,7 +244,7 @@ describe.skip('test/ts.test.ts', () => {
         .end();
 
       await coffee
-        .fork(eggBin, ['dev', '--tsc=esbuild-register'], { cwd })
+        .fork(eggBin, ['dev', '--tsc=vite-plus/register'], { cwd })
         // .debug()
         .expect('stdout', /started/)
         .expect('code', 0)
@@ -366,13 +352,13 @@ describe.skip('test/ts.test.ts', () => {
     it('should start app with other tscompiler without error', () => {
       return (
         coffee
-          .fork(eggBin, ['dev', '--tscompiler=esbuild-register'], {
+          .fork(eggBin, ['dev', '--tscompiler=vite-plus/register'], {
             cwd: getFixtures('example-ts'),
           })
           // .debug()
           .expect('stdout', /agent.options.typescript = true/)
           .expect('stdout', /agent.options.tscompiler =/)
-          .expect('stdout', /esbuild-register/)
+          .expect('stdout', /vite-plus[/\\]/)
           .expect('stdout', /started/)
           .expect('code', 0)
           .end()
@@ -382,7 +368,7 @@ describe.skip('test/ts.test.ts', () => {
     it('should skip ts-node on env.EGG_TYPESCRIPT="false"', () => {
       return (
         coffee
-          .fork(eggBin, ['dev', '--tscompiler=esbuild-register'], {
+          .fork(eggBin, ['dev', '--tscompiler=vite-plus/register'], {
             cwd: getFixtures('example-ts'),
             env: {
               EGG_TYPESCRIPT: 'false',
@@ -391,7 +377,7 @@ describe.skip('test/ts.test.ts', () => {
           // .debug()
           .expect('stdout', /agent.options.typescript = false/)
           .expect('stdout', /agent.options.tscompiler =/)
-          .expect('stdout', /esbuild-register/)
+          .expect('stdout', /vite-plus[/\\]/)
           .expect('stdout', /started/)
           .expect('code', 0)
           .end()
@@ -401,7 +387,7 @@ describe.skip('test/ts.test.ts', () => {
     it('should enable ts-node on env.EGG_TYPESCRIPT="true"', () => {
       return (
         coffee
-          .fork(eggBin, ['dev', '--tscompiler=esbuild-register'], {
+          .fork(eggBin, ['dev', '--tscompiler=vite-plus/register'], {
             cwd: getFixtures('example-ts'),
             env: {
               EGG_TYPESCRIPT: 'true',
@@ -410,7 +396,7 @@ describe.skip('test/ts.test.ts', () => {
           // .debug()
           .expect('stdout', /agent.options.typescript = true/)
           .expect('stdout', /agent.options.tscompiler =/)
-          .expect('stdout', /esbuild-register/)
+          .expect('stdout', /vite-plus[/\\]/)
           .expect('stdout', /started/)
           .expect('code', 0)
           .end()
@@ -426,7 +412,7 @@ describe.skip('test/ts.test.ts', () => {
           // .debug()
           .expect('stdout', /agent.options.typescript = true/)
           .expect('stdout', /agent.options.tscompiler =/)
-          .expect('stdout', /esbuild-register/)
+          .expect('stdout', /vite-plus[/\\]/)
           .expect('stdout', /started/)
           .expect('code', 0)
           .end()

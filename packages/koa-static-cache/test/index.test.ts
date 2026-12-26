@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
-import { Application as Koa } from '@eggjs/koa';
+import { Application as Koa, type Context } from '@eggjs/koa';
 import { request } from '@eggjs/supertest';
 import { describe, it } from 'vite-plus/test';
 import { LRU } from 'ylru';
@@ -274,6 +274,42 @@ describe.skipIf(process.platform === 'win32')('Static Cache', () => {
     assert.deepEqual(files[filename].mtime, mtime);
     await scheduler.wait(1000);
     assert.equal(files[filename].md5, md5);
+  });
+
+  it('should stream gzip without setting the file length and clear an upstream length', async () => {
+    let lengthWrites = 0;
+    app4.once('request', (ctx: Context) => {
+      ctx.length = 1;
+      const setHeader = ctx.res.setHeader.bind(ctx.res);
+      ctx.res.setHeader = (name, value) => {
+        if (name.toLowerCase() === 'content-length') lengthWrites++;
+        return setHeader(name, value);
+      };
+    });
+
+    const res = await request(app4.callback())
+      .get('/CHANGELOG.md')
+      .set('Accept-Encoding', 'gzip')
+      .expect('Content-Encoding', 'gzip')
+      .expect('Vary', 'Accept-Encoding')
+      .expect(fs.readFileSync(path.join(__dirname, '../CHANGELOG.md'), 'utf8'))
+      .expect(200);
+    assert.equal(res.headers['content-length'], undefined);
+    assert.equal(lengthWrites, 0);
+  });
+
+  it('should keep the file length for HEAD and uncompressed streams with gzip enabled', async () => {
+    const length = String(fs.statSync(path.join(__dirname, '../CHANGELOG.md')).size);
+    await request(app4.callback())
+      .head('/CHANGELOG.md')
+      .set('Accept-Encoding', 'gzip')
+      .expect('Content-Length', length)
+      .expect(200);
+    await request(app4.callback())
+      .get('/CHANGELOG.md')
+      .set('Accept-Encoding', 'identity')
+      .expect('Content-Length', length)
+      .expect(200);
   });
 
   it('should serve files with gzip buffer', async () => {

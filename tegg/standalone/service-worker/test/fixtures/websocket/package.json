@@ -1,0 +1,7 @@
+{
+  "name": "websocket-app",
+  "type": "module",
+  "eggModule": {
+    "name": "websocketApp"
+  }
+}

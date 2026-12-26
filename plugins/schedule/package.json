@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/schedule",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "description": "schedule plugin for egg, support corn job.",
   "keywords": [
     "cron",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -77,7 +75,6 @@
     "utility": "catalog:"
   },
   "devDependencies": {
-    "@eggjs/bin": "workspace:*",
     "@eggjs/mock": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
     "@types/safe-timers": "catalog:",

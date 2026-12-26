@@ -4,10 +4,9 @@ import { scheduler } from 'node:timers/promises';
 import { createUnzip } from 'node:zlib';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import moment from 'moment';
-import { describe, it, beforeEach, afterEach, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, beforeEach, afterEach, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
-import { getFixtures } from './utils.ts';
+import { daysAgo, getFixtures } from './utils.ts';
 
 // TODO: flaky test
 describe.skip('reload logger', () => {
@@ -40,7 +39,7 @@ describe.skip('reload logger', () => {
   it('should reload worker loggers', async () => {
     await scheduler.wait(2000);
 
-    const logname = moment().subtract(1, 'days').format('.YYYY-MM-DD');
+    const logname = `.${daysAgo(1)}`;
     const logfile1 = path.join(baseDir, 'logs/logger-reload/logger-reload-web.log');
     const content1 = fs.readFileSync(logfile1, 'utf8');
     expect(content1).toBe('');
@@ -61,6 +60,14 @@ describe.skip('reload logger', () => {
   });
 });
 
+const rotationTime = new Date('2024-03-01T00:00:01');
+const dailySuffix = '2024-02-29';
+const hourlySuffix = '2024-02-29-23';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('rotate_by_hour', () => {
   let app: MockApplication;
   beforeAll(() => {
@@ -76,11 +83,11 @@ describe('rotate_by_hour', () => {
   const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_hour.ts');
 
   it('should rotate log file default', async () => {
+    vi.setSystemTime(rotationTime);
     await app.runSchedule(schedule);
 
     const logDir = app.config.logger.dir;
-    const date = moment().subtract(1, 'hours').format('YYYY-MM-DD-HH');
-    expect(fs.existsSync(path.join(logDir, `egg-web.log.${date}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `egg-web.log.${hourlySuffix}`))).toBe(true);
     expect(fs.existsSync(path.join(logDir, 'egg-web.log'))).toBe(false);
   });
 });
@@ -100,10 +107,11 @@ describe('rotate_by_hour, use custom hourDelimiter', () => {
   const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_hour.ts');
 
   it('should rotate log file default', async () => {
+    vi.setSystemTime(new Date('2024-03-01T09:00:01'));
+    const date = '2024-03-01_08';
     await app.runSchedule(schedule);
 
     const logDir = app.config.logger.dir;
-    const date = moment().subtract(1, 'hours').format('YYYY-MM-DD_HH');
     expect(fs.existsSync(path.join(logDir, `egg-web.log.${date}`))).toBe(true);
     expect(fs.existsSync(path.join(logDir, 'egg-web.log'))).toBe(false);
   });
@@ -148,12 +156,11 @@ describe('rotateLogDirs not exist', () => {
 
   it('should not throw', async () => {
     const logDir = app.config.logger.dir;
-    const now = moment().startOf('date');
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
+    vi.setSystemTime(rotationTime);
     const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_file.ts');
     await app.runSchedule(schedule);
 
-    const content = fs.readFileSync(path.join(logDir, `common-error.log.${date}`), 'utf8');
+    const content = fs.readFileSync(path.join(logDir, `common-error.log.${dailySuffix}`), 'utf8');
     expect(content).toBe('');
   });
 });
@@ -171,12 +178,11 @@ describe('agent logger', () => {
 
   it('should be rotated', async () => {
     const logDir = app.config.logger.dir;
-    const now = moment().startOf('date');
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
+    vi.setSystemTime(rotationTime);
     const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_file.ts');
     await app.runSchedule(schedule);
 
-    expect(fs.existsSync(path.join(logDir, `my-agent.log.${date}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `my-agent.log.${dailySuffix}`))).toBe(true);
   });
 });
 
@@ -193,23 +199,22 @@ describe('json logger', () => {
 
   it('should be rotated by day', async () => {
     const logDir = app.config.logger.dir;
-    const now = moment().startOf('date');
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
+    vi.setSystemTime(rotationTime);
     const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_file.ts');
     await app.runSchedule(schedule);
 
-    expect(fs.existsSync(path.join(logDir, `day.log.${date}`))).toBe(true);
-    expect(fs.existsSync(path.join(logDir, `day.json.log.${date}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `day.log.${dailySuffix}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `day.json.log.${dailySuffix}`))).toBe(true);
   });
 
   it('should be rotated by hour', async () => {
     const logDir = app.config.logger.dir;
-    const date = moment().subtract(1, 'hours').format('YYYY-MM-DD-HH');
+    vi.setSystemTime(rotationTime);
     const schedule = path.join(import.meta.dirname, '../src/app/schedule/rotate_by_hour.ts');
     await app.runSchedule(schedule);
 
-    expect(fs.existsSync(path.join(logDir, `hour.log.${date}`))).toBe(true);
-    expect(fs.existsSync(path.join(logDir, `hour.json.log.${date}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `hour.log.${hourlySuffix}`))).toBe(true);
+    expect(fs.existsSync(path.join(logDir, `hour.json.log.${hourlySuffix}`))).toBe(true);
   });
 
   it('should be rotated by size', async () => {
@@ -239,11 +244,11 @@ describe('rotate_by_hour_gzip', () => {
   afterEach(mm.restore);
 
   it('should rotate by size and use zlib.gzip compress', async () => {
+    vi.setSystemTime(rotationTime);
     await app.runSchedule(schedule);
     await scheduler.wait(100);
     const logDir = app.config.logger.dir;
-    const date = moment().subtract(1, 'hours').format('YYYY-MM-DD-HH');
-    const file = path.join(logDir, `egg-web.log.${date}.gz`);
+    const file = path.join(logDir, `egg-web.log.${hourlySuffix}.gz`);
     expect(fs.existsSync(file)).toBe(true);
     const gzip = createUnzip();
     fs.createReadStream(file).pipe(gzip);
@@ -267,12 +272,11 @@ describe('rotate_by_day_gzip', () => {
   afterEach(mm.restore);
 
   it('should rotate by size and use zlib.gzip compress', async () => {
+    vi.setSystemTime(rotationTime);
     await app.runSchedule(schedule);
     await scheduler.wait(100);
     const logDir = app.config.logger.dir;
-    const now = moment().startOf('date');
-    const date = now.clone().subtract(1, 'days').format('YYYY-MM-DD');
-    const file = path.join(logDir, `egg-web.log.${date}.gz`);
+    const file = path.join(logDir, `egg-web.log.${dailySuffix}.gz`);
     expect(fs.existsSync(file)).toBe(true);
     const gzip = createUnzip();
     fs.createReadStream(file).pipe(gzip);

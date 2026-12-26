@@ -1,8 +1,7 @@
-'use strict';
-
-module.exports = function () {
+export default function () {
   return {
     keys: 'test key',
+    mcp: { proxyConnectTimeout: 30_000 },
     security: {
       csrf: {
         enable: false,
@@ -12,4 +11,4 @@ module.exports = function () {
       enable: false,
     },
   };
-};
+}

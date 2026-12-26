@@ -1,6 +1,11 @@
 import assert from 'node:assert';
 
-import type { AgentMessage, InputMessage, SDKResultMessage } from '@eggjs/tegg-types/agent-runtime';
+import type {
+  AgentMessage,
+  InputMessage,
+  SDKAssistantMessage,
+  SDKResultMessage,
+} from '@eggjs/tegg-types/agent-runtime';
 import { describe, it } from 'vite-plus/test';
 
 import { MessageConverter } from '../src/MessageConverter.ts';
@@ -99,14 +104,74 @@ describe('test/MessageConverter.test.ts', () => {
     });
   });
 
+  describe('extractApiDurationMs', () => {
+    it('should return undefined when no result messages', () => {
+      assert.equal(
+        MessageConverter.extractApiDurationMs([{ type: 'assistant', message: { role: 'assistant', content: [] } }]),
+        undefined,
+      );
+    });
+
+    it('should return undefined when result has no duration_api_ms', () => {
+      assert.equal(
+        MessageConverter.extractApiDurationMs([{ type: 'result', subtype: 'success' } as SDKResultMessage]),
+        undefined,
+      );
+    });
+
+    it('should extract duration_api_ms from a single result', () => {
+      assert.equal(
+        MessageConverter.extractApiDurationMs([
+          { type: 'result', subtype: 'success', duration_api_ms: 5200 } as unknown as SDKResultMessage,
+        ]),
+        5200,
+      );
+    });
+
+    it('should accumulate duration_api_ms across multiple results', () => {
+      assert.equal(
+        MessageConverter.extractApiDurationMs([
+          { type: 'result', subtype: 'success', duration_api_ms: 5200 } as unknown as SDKResultMessage,
+          { type: 'result', subtype: 'success', duration_api_ms: 800 } as unknown as SDKResultMessage,
+        ]),
+        6000,
+      );
+    });
+
+    it('should ignore non-numeric duration_api_ms', () => {
+      assert.equal(
+        MessageConverter.extractApiDurationMs([
+          { type: 'result', subtype: 'success', duration_api_ms: 'x' } as unknown as SDKResultMessage,
+        ]),
+        undefined,
+      );
+    });
+  });
+
   describe('filterForStorage', () => {
-    it('should filter out stream_event messages', () => {
+    it('should filter out stream_event and thinking_tokens messages', () => {
+      const assistant = {
+        type: 'assistant',
+        message: {
+          role: 'assistant',
+          content: [
+            { type: 'thinking', thinking: 'complete reasoning' },
+            { type: 'text', text: 'hi' },
+          ],
+        },
+      } satisfies SDKAssistantMessage;
       const messages: AgentMessage[] = [
         { type: 'system', subtype: 'init', session_id: 'sess-1' },
         { type: 'user', message: { role: 'user', content: 'hello' } },
+        {
+          type: 'system',
+          subtype: 'thinking_tokens',
+          estimated_tokens: 1,
+          estimated_tokens_delta: 1,
+        },
         { type: 'stream_event', event: { type: 'content_block_delta' }, session_id: 'sess-1' },
         { type: 'stream_event', event: { type: 'content_block_delta' }, session_id: 'sess-1' },
-        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] } },
+        assistant,
         { type: 'result', subtype: 'success', usage: { input_tokens: 10, output_tokens: 5 } } as SDKResultMessage,
       ];
       const result = MessageConverter.filterForStorage(messages);
@@ -115,9 +180,14 @@ describe('test/MessageConverter.test.ts', () => {
       assert.equal(result[1].type, 'user');
       assert.equal(result[2].type, 'assistant');
       assert.equal(result[3].type, 'result');
+      assert.strictEqual(result[2], assistant);
+      assert.deepStrictEqual(assistant.message.content, [
+        { type: 'thinking', thinking: 'complete reasoning' },
+        { type: 'text', text: 'hi' },
+      ]);
     });
 
-    it('should return all messages when no stream_event present', () => {
+    it('should return all messages when no transient messages are present', () => {
       const messages: AgentMessage[] = [
         { type: 'user', message: { role: 'user', content: 'hello' } },
         { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'hi' }] } },

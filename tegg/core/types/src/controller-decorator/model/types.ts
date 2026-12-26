@@ -14,6 +14,8 @@ export interface ControllerAdviceContext<TContext = unknown> extends AdviceConte
 
 export const ControllerType = {
   HTTP: 'HTTP',
+  WEBSOCKET: 'WEBSOCKET',
+  WEBSOCKET_FETCH: 'WEBSOCKET_FETCH',
   SOFA_RPC: 'SOFA_RPC',
   SOFA_RPC_STREAM: 'SOFA_RPC_STREAM',
   MGW_RPC: 'MGW_RPC',
@@ -31,6 +33,8 @@ export type ControllerTypeLike = string;
 
 export const MethodType = {
   HTTP: 'HTTP',
+  WEBSOCKET: 'WEBSOCKET',
+  WEBSOCKET_FETCH: 'WEBSOCKET_FETCH',
   SOFA_RPC: 'SOFA_RPC',
   SOFA_RPC_STREAM: 'SOFA_RPC_STREAM',
   MGW_RPC: 'MGW_RPC',
@@ -70,3 +74,26 @@ export const MCPProtocols = {
   STREAM: 'STREAM',
 } as const;
 export type MCPProtocols = (typeof MCPProtocols)[keyof typeof MCPProtocols];
+export const WebSocketParamType = {
+  PARAM: 'PARAM',
+  QUERY: 'QUERY',
+  QUERIES: 'QUERIES',
+  HEADERS: 'HEADERS',
+  REQUEST: 'REQUEST',
+  SOCKET: 'SOCKET',
+  STREAM: 'STREAM',
+  DATA: 'DATA',
+  CLOSE: 'CLOSE',
+  ERROR: 'ERROR',
+  CLOSE_CODE: 'CLOSE_CODE',
+  CLOSE_REASON: 'CLOSE_REASON',
+} as const;
+export type WebSocketParamType = (typeof WebSocketParamType)[keyof typeof WebSocketParamType];
+export const WebSocketFetchMethodType = {
+  DATA: 'DATA',
+  CONNECTION: 'CONNECTION',
+  OPEN: 'OPEN',
+  ERROR: 'ERROR',
+  CLOSE: 'CLOSE',
+} as const;
+export type WebSocketFetchMethodType = (typeof WebSocketFetchMethodType)[keyof typeof WebSocketFetchMethodType];

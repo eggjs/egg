@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/eventbus-runtime",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "tegg eventbus runtime",
   "keywords": [
     "egg",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -50,9 +48,7 @@
   "devDependencies": {
     "@eggjs/metadata": "workspace:*",
     "@eggjs/module-test-util": "workspace:*",
-    "@eggjs/tegg-loader": "workspace:*",
     "@types/node": "catalog:",
-    "coffee": "catalog:",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },

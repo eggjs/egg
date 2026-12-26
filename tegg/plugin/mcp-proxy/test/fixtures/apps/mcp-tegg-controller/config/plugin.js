@@ -1,23 +1,23 @@
-'use strict';
+export default {
+  tegg: {
+    package: '@eggjs/tegg-plugin',
+    enable: true,
+  },
 
-exports.tegg = {
-  package: '@eggjs/tegg-plugin',
-  enable: true,
+  teggConfig: {
+    package: '@eggjs/tegg-config',
+    enable: true,
+  },
+
+  teggController: {
+    package: '@eggjs/controller-plugin',
+    enable: true,
+  },
+
+  mcpProxy: {
+    enable: true,
+    package: '@eggjs/mcp-proxy-plugin',
+  },
+
+  watcher: false,
 };
-
-exports.teggConfig = {
-  package: '@eggjs/tegg-config',
-  enable: true,
-};
-
-exports.teggController = {
-  package: '@eggjs/controller-plugin',
-  enable: true,
-};
-
-exports.mcpProxy = {
-  enable: true,
-  package: '@eggjs/mcp-proxy-plugin',
-};
-
-exports.watcher = false;

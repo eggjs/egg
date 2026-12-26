@@ -63,6 +63,27 @@ describe('test/app/extend/context.test.ts', () => {
   });
 
   describe('runInBackground', () => {
+    it('should keep the task name on the wrapper passed to Egg', async () => {
+      const names: unknown[] = [];
+      await app.mockModuleContextScope(async (ctx) => {
+        const run = ctx._runInBackground.bind(ctx);
+        ctx._runInBackground = (scope, taskName) => {
+          names.push(scope.name);
+          return run(scope, taskName);
+        };
+
+        const refresh = async () => {};
+        ctx.runInBackground(refresh);
+        ctx.runInBackground(Object.assign(async function cleanup() {}, { _name: 'cache:cleanup' }));
+        ctx.runInBackground(Object.assign(async () => {}, { _name: 42 }));
+        ctx.runInBackground(async () => {});
+      });
+      const fallback = names.pop();
+      assert.deepEqual(names, ['refresh', 'cache:cleanup', 42]);
+      assert(typeof fallback === 'string');
+      assert.match(fallback, /context\.test\.ts:\d+:\d+$/);
+    });
+
     it('should notify background task helper', async () => {
       let backgroundIsDone = false;
       await app.mockModuleContextScope(async (ctx) => {

@@ -59,6 +59,8 @@ ut install
 
 工作区已包含 Vite+。请先运行 `ut run test`，再运行 `ut run build`，避免 Vitest 同时加载源码和构建产物。构建脚本使用 `vp pack` 打包各个库。
 
+根目录的 `pretest` 脚本会保留已有的 `dist/` 目录。如果构建后运行 tegg 测试出现 `duplicate proto`，请按[本地清理说明](AGENTS.md#local-ci)清理构建产物后重试。
+
 ### 提交 Pull Request
 
 如果你有仓库的开发者权限，而且希望贡献代码，那么你可以创建分支修改代码提交 PR，egg 开发团队会 review 代码合并到主干。
@@ -87,6 +89,8 @@ $ git push origin branch-name
 ### 代码风格
 
 运行 `ut run check` 一次完成格式、代码规范和类型检查。需要格式化文件时，运行 `ut run fmt`。Vite+ 的检查和格式化规则位于仓库根目录的 `vite.config.ts`。
+
+提交前，Vite+ 的 Git 钩子会运行 `vp staged`。根配置中的 `staged` 规则会对暂存文件执行 `vp check --fix`，因此提交时文件内容可能会自动修正。
 
 ### Commit 提交规范
 

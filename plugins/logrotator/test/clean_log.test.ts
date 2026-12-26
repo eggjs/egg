@@ -4,17 +4,17 @@ import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { FileTransport } from 'egg-logger';
-import { glob } from 'glob';
-import moment from 'moment';
-import { describe, it, beforeEach, afterEach, expect } from 'vite-plus/test';
+import { describe, it, beforeEach, afterEach, expect, vi } from 'vite-plus/test';
 
-import { getFixtures } from './utils.ts';
+import { daysAgo, getFixtures } from './utils.ts';
 
 const schedule = path.join(import.meta.dirname, '../src/app/schedule/clean_log');
-const now = moment().startOf('date');
 
 describe('test/clean_log.test.ts', () => {
   afterEach(mm.restore);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   let app: MockApplication;
   let logDir: string;
@@ -41,153 +41,51 @@ describe('test/clean_log.test.ts', () => {
   });
 
   it.skipIf(process.platform === 'win32')('should clean log by maxDays', async () => {
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(1, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(7, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(30, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(
-      path.join(
-        app.config.customLogger.bizLogger.file,
-        '..',
-        `biz.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`,
-      ),
-      'foo',
+    vi.setSystemTime(new Date('2024-03-31T00:30:00'));
+    const customDir = path.dirname(app.config.customLogger.bizLogger.file);
+    const keep = ['2024-03-31', '2024-03-30', '2024-03-24', '2024-03-01', '2024-02-29'].map((date) =>
+      path.join(logDir, `foo.log.${date}`),
     );
-    fs.writeFileSync(
-      path.join(
-        app.config.customLogger.bizLogger.file,
-        '..',
-        `another-biz.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`,
-      ),
-      'foo',
+    const expired = ['2024-02-28', '2024-02-27', '2024-02-10', '2023-09-30', '2023-03-31'].map((date) =>
+      path.join(logDir, `foo.log.${date}`),
     );
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(32, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(50, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(6, 'months').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(
-      path.join(
-        app.config.customLogger.bizLogger.file,
-        '..',
-        `biz.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`,
-      ),
-      'foo',
-    );
-    fs.writeFileSync(
-      path.join(
-        app.config.customLogger.bizLogger.file,
-        '..',
-        `another-biz.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`,
-      ),
-      'foo',
-    );
+    for (const name of ['biz.log', 'another-biz.log']) {
+      keep.push(path.join(customDir, `${name}.2024-02-29`));
+      expired.push(path.join(customDir, `${name}.2023-03-31`));
+    }
 
+    for (const file of [...keep, ...expired]) {
+      fs.writeFileSync(file, 'foo');
+    }
     await app.runSchedule(schedule);
 
-    const files = glob.sync(path.join(logDir, '*.log.*'));
-    expect(files.length).toBeGreaterThanOrEqual(5);
-    expect(
-      files.some((name) => name.includes('foo.log.')),
-      `files: ${JSON.stringify(files)}`,
-    );
-
-    let filepath: string;
-    filepath = `foo.log.${now.format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-
-    // won't clean, because maxDay is 31
-    filepath = `foo.log.${now.clone().subtract(1, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-
-    filepath = `foo.log.${now.clone().subtract(7, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-
-    filepath = `foo.log.${now.clone().subtract(30, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-
-    filepath = `foo.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-
-    filepath = path.join(
-      app.config.customLogger.bizLogger.file,
-      '..',
-      `biz.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`,
-    );
-    expect(fs.existsSync(filepath)).toBe(true);
-
-    filepath = path.join(
-      app.config.customLogger.bizLogger.file,
-      '..',
-      `another-biz.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`,
-    );
-    expect(fs.existsSync(filepath)).toBe(true);
-
-    // clean below
-    filepath = `foo.log.${now.clone().subtract(32, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
-
-    filepath = `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
-
-    filepath = `foo.log.${now.clone().subtract(50, 'days').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
-
-    filepath = `foo.log.${now.clone().subtract(6, 'months').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
-
-    filepath = `foo.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
-
-    expect(
-      fs.existsSync(
-        path.join(
-          app.config.customLogger.bizLogger.file,
-          '..',
-          `biz.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`,
-        ),
-      ),
-    ).toBe(false);
-
-    expect(
-      fs.existsSync(
-        path.join(
-          app.config.customLogger.bizLogger.file,
-          '..',
-          `another-biz.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`,
-        ),
-      ),
-    ).toBe(false);
+    for (const file of keep) {
+      expect(fs.existsSync(file), file).toBe(true);
+    }
+    for (const file of expired) {
+      expect(fs.existsSync(file), file).toBe(false);
+    }
   });
 
-  it('should not clean log with invalid date', async () => {
-    // invalid date
-    fs.writeFileSync(path.join(logDir, 'foo.log.0000-00-00'), 'foo');
+  it.each(['0000-00-00', '2023-02-29', '20230228'])(
+    'should keep logs with an invalid date or format (%s)',
+    async (suffix) => {
+      const file = path.join(logDir, `foo.log.${suffix}`);
+      fs.writeFileSync(file, 'foo');
+
+      await app.runSchedule(schedule);
+
+      expect(fs.existsSync(file)).toBe(true);
+    },
+  );
+
+  it.each(['-', '_'])('should clean hourly logs with delimiter %s', async (delimiter) => {
+    const file = path.join(logDir, `foo.log.${daysAgo(33)}${delimiter}00`);
+    fs.writeFileSync(file, 'foo');
 
     await app.runSchedule(schedule);
 
-    const filepath = 'foo.log.0000-00-00';
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-  });
-
-  it('should not clean log with invalid format', async () => {
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(33, 'days').format('YYYYMMDD')}`), 'foo');
-
-    await app.runSchedule(schedule);
-
-    const filepath = `foo.log.${now.clone().subtract(33, 'days').format('YYYYMMDD')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(true);
-  });
-
-  it('should clean log with YYYY-MM-DD-HH', async () => {
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD-HH')}`), 'foo');
-
-    await app.runSchedule(schedule);
-
-    // should clean log.YYYY-MM-DD-HH
-    const filepath = `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD-HH')}`;
-    expect(fs.existsSync(path.join(logDir, filepath))).toBe(false);
+    expect(fs.existsSync(file)).toBe(false);
   });
 
   it('should error when readdir err', async () => {
@@ -197,7 +95,7 @@ describe('test/clean_log.test.ts', () => {
     let message = '';
     mm(app.coreLogger, 'error', (err: Error) => (message = err.message));
 
-    const filepath = `foo.log.${now.clone().subtract(35, 'days').format('YYYY-MM-DD')}`;
+    const filepath = `foo.log.${daysAgo(35)}`;
     fs.writeFileSync(path.join(logDir, filepath), 'foo');
 
     await app.runSchedule(schedule);
@@ -214,7 +112,7 @@ describe('test/clean_log.test.ts', () => {
     let message = '';
     mm(app.coreLogger, 'error', (err: Error) => (message = err.message));
 
-    const filepath = `foo.log.${now.clone().subtract(34, 'days').format('YYYY-MM-DD')}`;
+    const filepath = `foo.log.${daysAgo(34)}`;
     fs.writeFileSync(path.join(logDir, filepath), 'foo');
 
     await app.runSchedule(schedule);
@@ -226,31 +124,16 @@ describe('test/clean_log.test.ts', () => {
 
   it('should disable clean log when set maxDays = 0', async () => {
     mm(app.config.logrotator, 'maxDays', 0);
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(1, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(7, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(32, 'days').format('YYYY-MM-DD')}`), 'foo');
-    fs.writeFileSync(path.join(logDir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`), 'foo');
+    const files = [0, 1, 7, 31, 32, 33].map((days) => path.join(logDir, `foo.log.${daysAgo(days)}`));
+    for (const file of files) {
+      fs.writeFileSync(file, 'foo');
+    }
 
     await app.runSchedule(schedule);
 
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.format('YYYY-MM-DD')}`))).toBe(true);
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.clone().subtract(1, 'days').format('YYYY-MM-DD')}`))).toBe(
-      true,
-    );
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.clone().subtract(7, 'days').format('YYYY-MM-DD')}`))).toBe(
-      true,
-    );
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.clone().subtract(31, 'days').format('YYYY-MM-DD')}`))).toBe(
-      true,
-    );
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.clone().subtract(32, 'days').format('YYYY-MM-DD')}`))).toBe(
-      true,
-    );
-    expect(fs.existsSync(path.join(logDir, `foo.log.${now.clone().subtract(33, 'days').format('YYYY-MM-DD')}`))).toBe(
-      true,
-    );
+    for (const file of files) {
+      expect(fs.existsSync(file), file).toBe(true);
+    }
   });
 
   // windows can't remove un close file, ignore it
@@ -259,7 +142,7 @@ describe('test/clean_log.test.ts', () => {
     mm(app.coreLogger, 'error', (err: Error) => (message = err.message));
 
     const customLoggerDir = path.join(app.config.customLogger.bizLogger.file, '..');
-    const logfile = path.join(customLoggerDir, `biz.log.${now.clone().subtract(1, 'years').format('YYYY-MM-DD')}`);
+    const logfile = path.join(customLoggerDir, `biz.log.${daysAgo(365)}`);
     fs.writeFileSync(logfile, 'foo');
     await rm(customLoggerDir, { recursive: true, force: true });
 

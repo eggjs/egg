@@ -23,3 +23,4 @@ export interface ServiceWorkerFetchContext {
   response: Response | undefined;
   body: any;
 }
+export * from './websocket.ts';

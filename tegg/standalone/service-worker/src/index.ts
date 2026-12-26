@@ -9,3 +9,8 @@ export function loadMetadata(
 ): ReturnType<typeof ServiceWorkerApp.loadMetadata> {
   return ServiceWorkerApp.loadMetadata(cwd, options);
 }
+export {
+  ServiceWorkerWebSocketContext,
+  WebSocketControllerRegister,
+  WebSocketEventHandler,
+} from '@eggjs/service-worker-controller';

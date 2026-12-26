@@ -3,6 +3,7 @@
 exports[`should export stable 1`] = `
 {
   "AGENT_CONTROLLER_PROTO_IMPL_TYPE": "AGENT_CONTROLLER_PROTO",
+  "AGENT_CONTROLLER_V2_PROTO_IMPL_TYPE": "AGENT_CONTROLLER_V2_PROTO",
   "ASPECT_LIST": Symbol(EggPrototype#aspectList),
   "AccessLevel": {
     "PRIVATE": "PRIVATE",
@@ -49,6 +50,12 @@ exports[`should export stable 1`] = `
   "CONTROLLER_NAME": Symbol(EggPrototype#controllerName),
   "CONTROLLER_TIMEOUT_METADATA": Symbol(EggPrototype#controller#timeout),
   "CONTROLLER_TYPE": Symbol(EggPrototype#controllerType),
+  "CONTROLLER_WEBSOCKET_FETCH_METHOD_TYPE_MAP": Symbol(EggPrototype#controller#method#websocketFetch#type),
+  "CONTROLLER_WEBSOCKET_METHOD_PARAM_NAME_MAP": Symbol(EggPrototype#controller#method#websocket#params#name),
+  "CONTROLLER_WEBSOCKET_METHOD_PARAM_TYPE_MAP": Symbol(EggPrototype#controller#method#websocket#params#type),
+  "CONTROLLER_WEBSOCKET_METHOD_PATH_MAP": Symbol(EggPrototype#controller#method#websocket#path),
+  "CONTROLLER_WEBSOCKET_METHOD_PRIORITY": Symbol(EggPrototype#controller#method#websocket#priority),
+  "CONTROLLER_WEBSOCKET_PATH": Symbol(EggPrototype#controller#websocket#path),
   "CROSSCUT_INFO_LIST": Symbol(EggPrototype#crosscutInfoList),
   "ColumnFormat": {
     "DEFAULT": "DEFAULT",
@@ -111,6 +118,8 @@ exports[`should export stable 1`] = `
     "SCHEDULE": "SCHEDULE",
     "SOFA_RPC": "SOFA_RPC",
     "SOFA_RPC_STREAM": "SOFA_RPC_STREAM",
+    "WEBSOCKET": "WEBSOCKET",
+    "WEBSOCKET_FETCH": "WEBSOCKET_FETCH",
   },
   "DAL_COLUMN_INFO_MAP": Symbol(EggPrototype#dalColumnInfoMap),
   "DAL_COLUMN_TYPE_MAP": Symbol(EggPrototype#dalColumnTypeMap),
@@ -222,6 +231,8 @@ exports[`should export stable 1`] = `
     "SCHEDULE": "SCHEDULE",
     "SOFA_RPC": "SOFA_RPC",
     "SOFA_RPC_STREAM": "SOFA_RPC_STREAM",
+    "WEBSOCKET": "WEBSOCKET",
+    "WEBSOCKET_FETCH": "WEBSOCKET_FETCH",
   },
   "MultiInstanceType": {
     "DYNAMIC": "DYNAMIC",
@@ -248,6 +259,9 @@ exports[`should export stable 1`] = `
   },
   "QUALIFIER_IMPL_MAP": Symbol(EggPrototype#qualifierImplMap),
   "QUALIFIER_META_DATA": Symbol(EggPrototype#qualifier),
+  "RUNTIME_MESSAGE_CONVERSATIONAL_KEY": "conversational",
+  "RUNTIME_MESSAGE_PROTOCOL": "agent-runtime/v2",
+  "RUNTIME_MESSAGE_PROTOCOL_KEY": "runtimeProtocol",
   "RowFormat": {
     "COMPACT": "COMPACT",
     "COMPRESSED": "COMPRESSED",
@@ -286,5 +300,29 @@ exports[`should export stable 1`] = `
     "DAO": "dao",
     "EXTENSION": "extension",
   },
+  "WebSocketFetchMethodType": {
+    "CLOSE": "CLOSE",
+    "CONNECTION": "CONNECTION",
+    "DATA": "DATA",
+    "ERROR": "ERROR",
+    "OPEN": "OPEN",
+  },
+  "WebSocketParamType": {
+    "CLOSE": "CLOSE",
+    "CLOSE_CODE": "CLOSE_CODE",
+    "CLOSE_REASON": "CLOSE_REASON",
+    "DATA": "DATA",
+    "ERROR": "ERROR",
+    "HEADERS": "HEADERS",
+    "PARAM": "PARAM",
+    "QUERIES": "QUERIES",
+    "QUERY": "QUERY",
+    "REQUEST": "REQUEST",
+    "SOCKET": "SOCKET",
+    "STREAM": "STREAM",
+  },
+  "hasRuntimeMessageProtocol": [Function],
+  "isRuntimeMessage": [Function],
+  "runtimeMessageViolation": [Function],
 }
 `;
