@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import util from 'node:util';
 
-import { parse } from 'cookie';
+import { parseCookie } from 'cookie';
 import type { Context } from 'egg';
 import Mustache from 'mustache';
 import stackTrace, { type StackFrame } from 'stack-trace';
@@ -292,7 +292,7 @@ export class ErrorView {
       });
     });
 
-    const parsedCookies = parse(this.request.headers.cookie || '');
+    const parsedCookies = parseCookie(this.request.headers.cookie || '');
     const cookies = Object.keys(parsedCookies).map((key) => {
       return { key, value: parsedCookies[key] };
     });

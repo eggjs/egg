@@ -46,7 +46,6 @@
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
     "@eggjs/tracer": "workspace:*",
-    "@types/cross-spawn": "catalog:",
     "egg": "workspace:*",
     "execa": "catalog:"
   },

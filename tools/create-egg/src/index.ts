@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import * as prompts from '@clack/prompts';
-import spawn from 'cross-spawn';
+import { spawnSync } from 'cross-spawn';
 import mri from 'mri';
 import colors from 'picocolors';
 
@@ -197,7 +197,7 @@ export async function init(): Promise<void> {
     const [command, ...args] = fullCustomCommand.split(' ');
     // we replace TARGET_DIR here because targetDir may include a space
     const replacedArgs = args.map((arg) => arg.replace('TARGET_DIR', () => targetDir));
-    const result = spawn.sync(command, replacedArgs, {
+    const result = spawnSync(command, replacedArgs, {
       stdio: 'inherit',
     });
     process.exit(toExitCode(result.status, result.signal));
@@ -240,7 +240,7 @@ export async function init(): Promise<void> {
     initialValue: true,
   });
   if (runGitInit) {
-    spawn.sync('git', ['init', cdProjectName], { stdio: 'pipe' });
+    spawnSync('git', ['init', cdProjectName], { stdio: 'pipe' });
     prompts.log.success('Git repository initialized');
   }
 
