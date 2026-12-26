@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/session",
-  "version": "5.0.2-beta.9",
+  "version": "5.2.0",
   "description": "session plugin for egg",
   "keywords": [
     "cookie",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -37,7 +35,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -46,10 +43,8 @@
       "./config/config.default": "./dist/config/config.default.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "koa-session": "catalog:",

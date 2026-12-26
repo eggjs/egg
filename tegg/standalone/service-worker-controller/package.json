@@ -1,0 +1,67 @@
+{
+  "name": "@eggjs/service-worker-controller",
+  "version": "4.2.0",
+  "description": "tegg standalone service worker fetch controller transport: fetch HTTP/MCP controller support for the service worker runtime",
+  "keywords": [
+    "controller",
+    "egg",
+    "fetch",
+    "service worker",
+    "standalone",
+    "tegg",
+    "typescript"
+  ],
+  "homepage": "https://github.com/eggjs/egg/tree/next/tegg/standalone/service-worker-controller",
+  "bugs": {
+    "url": "https://github.com/eggjs/egg/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eggjs/egg.git",
+    "directory": "tegg/standalone/service-worker-controller"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtimeProtos": "./src/runtimeProtos.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./runtimeProtos": "./dist/runtimeProtos.js",
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "dependencies": {
+    "@eggjs/controller-decorator": "workspace:*",
+    "@eggjs/controller-runtime": "workspace:*",
+    "@eggjs/core-decorator": "workspace:*",
+    "@eggjs/errors": "workspace:*",
+    "@eggjs/metadata": "workspace:*",
+    "@eggjs/router": "workspace:*",
+    "@eggjs/tegg": "workspace:*",
+    "@eggjs/tegg-runtime": "workspace:*",
+    "@eggjs/tegg-types": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.23.0",
+    "@types/ws": "catalog:",
+    "ws": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "eggModule": {
+    "name": "serviceWorker"
+  }
+}

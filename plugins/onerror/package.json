@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/onerror",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "error handler for egg",
   "keywords": [
     "egg",
@@ -19,8 +19,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -28,27 +26,26 @@
     "./app": "./src/app.ts",
     "./config/config.default": "./src/config/config.default.ts",
     "./lib/error_view": "./src/lib/error_view.ts",
+    "./lib/onerror": "./src/lib/onerror.ts",
     "./lib/onerror_page": "./src/lib/onerror_page.ts",
     "./lib/utils": "./src/lib/utils.ts",
     "./types": "./src/types.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./agent": "./dist/agent.js",
       "./app": "./dist/app.js",
       "./config/config.default": "./dist/config/config.default.js",
       "./lib/error_view": "./dist/lib/error_view.js",
+      "./lib/onerror": "./dist/lib/onerror.js",
       "./lib/onerror_page": "./dist/lib/onerror_page.js",
       "./lib/utils": "./dist/lib/utils.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "cookie": "catalog:",

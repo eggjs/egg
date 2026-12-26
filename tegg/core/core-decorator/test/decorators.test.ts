@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 import {
   AccessLevel,
+  DefineModuleQualifierAttribute,
   ObjectInitType,
   LoadUnitNameQualifierAttribute,
   InitTypeQualifierAttribute,
@@ -10,7 +11,7 @@ import {
   InjectType,
 } from '@eggjs/tegg-types';
 import type { EggPrototypeInfo, EggMultiInstancePrototypeInfo, InjectObjectInfo } from '@eggjs/tegg-types';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 import { PrototypeUtil, QualifierUtil } from '../src/index.ts';
 import CacheService from './fixtures/decators/CacheService.ts';
@@ -133,6 +134,10 @@ describe('test/decorators.test.ts', () => {
       assert(
         QualifierUtil.getProperQualifier(QualifierCacheService, property, InitTypeQualifierAttribute) ===
           ObjectInitType.SINGLETON,
+      );
+      assert(
+        QualifierUtil.getProperQualifier(QualifierCacheService, property, DefineModuleQualifierAttribute) ===
+          'define-module',
       );
     });
 

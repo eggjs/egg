@@ -36,46 +36,46 @@ export class TemplateUtil {
     return path.relative(currentPath, tableModelPath);
   }
 
-  static dbTypeToTsType(columnType: ColumnType): string {
+  static dbTypeToTsType(this: void, columnType: ColumnType): string {
     return `ColumnTsType['${columnType}']`;
   }
 
-  static toJson(value: any): string {
+  static toJson(this: void, value: any): string {
     return JSON.stringify(JSON.stringify(value));
   }
 
-  static toPoint(point: Point): string {
+  static toPoint(this: void, point: Point): string {
     if (typeof point.x !== 'number' || typeof point.y !== 'number') {
       throw new Error(`invalidate point ${JSON.stringify(point)}`);
     }
     return `Point(${point.x}, ${point.y})`;
   }
-  static toLine(val: Line): string {
+  static toLine(this: void, val: Line): string {
     const points = val.map((t) => TemplateUtil.toPoint(t));
     return `LINESTRING(${points.join(',')})`;
   }
-  static toPolygon(val: Polygon): string {
+  static toPolygon(this: void, val: Polygon): string {
     const lines = val.map((t) => TemplateUtil.toLine(t));
     return `POLYGON(${lines.join(',')})`;
   }
-  static toGeometry(val: Geometry): string {
+  static toGeometry(this: void, val: Geometry): string {
     const type = SpatialHelper.getGeometryType(val);
     const filterName = TemplateUtil.getSpatialFilter(type);
     return (TemplateUtil as any)[filterName](val);
   }
-  static toMultiPoint(val: MultiPoint): string {
+  static toMultiPoint(this: void, val: MultiPoint): string {
     const points = val.map((t) => TemplateUtil.toPoint(t));
     return `MULTIPOINT(${points.join(',')})`;
   }
-  static toMultiLine(val: MultiLine): string {
+  static toMultiLine(this: void, val: MultiLine): string {
     const lines = val.map((t) => TemplateUtil.toLine(t));
     return `MULTILINESTRING(${lines.join(',')})`;
   }
-  static toMultiPolygon(val: MultiPolygon): string {
+  static toMultiPolygon(this: void, val: MultiPolygon): string {
     const polygon = val.map((t) => TemplateUtil.toPolygon(t));
     return `MULTIPOLYGON(${polygon.join(',')})`;
   }
-  static toGeometryCollection(val: GeometryCollection): string {
+  static toGeometryCollection(this: void, val: GeometryCollection): string {
     const geometries = val.map((t) => {
       return TemplateUtil.toGeometry(t);
     });

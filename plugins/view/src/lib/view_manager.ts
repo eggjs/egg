@@ -77,16 +77,11 @@ export class ViewManager extends Map<string, typeof ViewEngineBase> {
     assert(!this.has(name), `${name} has been registered`);
 
     assert(viewEngine, 'viewEngine is required');
-    assert(viewEngine.prototype.render, 'viewEngine should implement `render` method');
-    assert(
-      !isGeneratorFunction(viewEngine.prototype.render),
-      'viewEngine `render` method should not be generator function',
-    );
-    assert(viewEngine.prototype.renderString, 'viewEngine should implement `renderString` method');
-    assert(
-      !isGeneratorFunction(viewEngine.prototype.renderString),
-      'viewEngine `renderString` method should not be generator function',
-    );
+    for (const name of ['render', 'renderString'] as const) {
+      const method = viewEngine.prototype[name];
+      assert(method, `viewEngine should implement \`${name}\` method`);
+      assert(!isGeneratorFunction(method), `viewEngine \`${name}\` method should not be generator function`);
+    }
 
     this.set(name, viewEngine);
   }
@@ -129,5 +124,5 @@ async function resolvePath(names: string[], root: string[]) {
 }
 
 function inpath(parent: string, sub: string) {
-  return sub.indexOf(parent) > -1;
+  return sub.includes(parent);
 }

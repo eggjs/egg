@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/view",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "Base view plugin for egg",
   "keywords": [
     "egg",
@@ -22,8 +22,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -38,7 +36,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./app/extend/application": "./dist/app/extend/application.js",
@@ -50,10 +47,8 @@
       "./lib/view_manager": "./dist/lib/view_manager.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "is-type-of": "catalog:",

@@ -219,6 +219,7 @@ export class EggObjectImpl implements EggObject {
   }
 
   static async createObject(
+    this: void,
     name: EggObjectName,
     proto: EggPrototype,
     lifecycleContext: EggObjectLifeCycleContext,

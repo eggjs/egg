@@ -2,6 +2,6 @@
 
 module.exports = (app) => {
   app.on('server', (server) => {
-    app.serverKeepAliveTimeout = server.keepAliveTimeout || 5000;
+    app.serverKeepAliveTimeout = server.keepAliveTimeout;
   });
 };

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { RealLoaderFS } from '@eggjs/loader-fs';
 import globby from 'globby';
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import utils from '../../src/utils/index.ts';
 import { getFilepath } from '../helper.ts';

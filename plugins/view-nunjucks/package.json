@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/view-nunjucks",
-  "version": "3.0.2-beta.9",
+  "version": "3.2.0",
   "description": "nunjucks view plugin for egg",
   "keywords": [
     "egg",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -42,7 +40,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -56,10 +53,8 @@
       "./lib/view": "./dist/lib/view.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "nunjucks": "catalog:"

@@ -4,14 +4,15 @@ import {
   type ObjectInitTypeLike,
   type QualifierInfo,
 } from '../../core-decorator/index.ts';
-import { type ProtoDescriptorType } from '../enum/index.ts';
 
-export type ProtoDescriptorTypeLike = ProtoDescriptorType | string;
+export type ProtoDescriptorTypeLike = string;
 
 export interface InjectObjectDescriptor {
   refName: PropertyKey;
   objName: PropertyKey;
   qualifiers: QualifierInfo[];
+  // Spread from InjectObject/InjectConstructor when the descriptor is created.
+  optional?: boolean;
 }
 
 export interface ProtoDescriptor extends EggPrototypeInfo {

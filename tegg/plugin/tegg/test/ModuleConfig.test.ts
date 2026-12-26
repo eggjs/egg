@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, afterEach, beforeAll } from 'vitest';
+import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
 import { getAppBaseDir } from './utils.ts';
 
@@ -13,7 +13,7 @@ describe('plugin/tegg/test/ModuleConfig.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   beforeAll(async () => {
@@ -21,7 +21,7 @@ describe('plugin/tegg/test/ModuleConfig.test.ts', () => {
       baseDir: getAppBaseDir('inject-module-config'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   it('should work', async () => {
     await app

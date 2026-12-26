@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/agent-runtime",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "Agent runtime with store abstraction for Egg.js tegg",
   "keywords": [
     "agent",
@@ -23,8 +23,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -39,7 +37,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./AgentRuntime": "./dist/AgentRuntime.js",
@@ -51,11 +48,11 @@
       "./RunBuilder": "./dist/RunBuilder.js",
       "./SSEWriter": "./dist/SSEWriter.js",
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
-    "typecheck": "tsgo --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@eggjs/tegg-types": "workspace:*",
@@ -64,7 +61,8 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22.18.0"

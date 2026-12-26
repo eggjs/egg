@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import http from 'node:http';
 
 import { mm } from '@eggjs/mock';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import { createApp, type MockApplication, startNewLocalServer } from '../../utils.js';
 
@@ -92,7 +92,7 @@ describe('test/lib/core/httpclient_proxy.test.ts', () => {
     assert.deepEqual(res.data, { mocked: true });
 
     // Restore
-    mm.restore();
+    await mm.restore();
 
     // After restore, should use real HttpClient again
     const realRes = await app.httpClient.request(url + '/get_headers', { dataType: 'json' });
@@ -113,7 +113,7 @@ describe('test/lib/core/httpclient_proxy.test.ts', () => {
     assert.equal(res.status, 418);
     assert.equal(res.data, 'teapot');
 
-    mm.restore();
+    await mm.restore();
   });
 
   it('should custom lookup config take effect through proxy', async () => {

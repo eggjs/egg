@@ -1,41 +1,5 @@
-import type { InputContentPart, MessageContentBlock } from './AgentMessage.ts';
-import type { AgentRunConfig, InputMessage, MessageObject, RunStatus } from './AgentStore.ts';
-
-export { ContentBlockType } from './AgentMessage.ts';
-export type { InputContentPart, MessageContentBlock, TextContentBlock } from './AgentMessage.ts';
-
-// ===== Message roles =====
-
-export const MessageRole = {
-  User: 'user',
-  Assistant: 'assistant',
-  System: 'system',
-} as const;
-export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole];
-
-// ===== Message statuses =====
-
-export const MessageStatus = {
-  InProgress: 'in_progress',
-  Incomplete: 'incomplete',
-  Completed: 'completed',
-} as const;
-export type MessageStatus = (typeof MessageStatus)[keyof typeof MessageStatus];
-
-// ===== SSE events =====
-
-export const AgentSSEEvent = {
-  ThreadRunCreated: 'thread.run.created',
-  ThreadRunInProgress: 'thread.run.in_progress',
-  ThreadRunCompleted: 'thread.run.completed',
-  ThreadRunFailed: 'thread.run.failed',
-  ThreadRunCancelled: 'thread.run.cancelled',
-  ThreadMessageCreated: 'thread.message.created',
-  ThreadMessageDelta: 'thread.message.delta',
-  ThreadMessageCompleted: 'thread.message.completed',
-  Done: 'done',
-} as const;
-export type AgentSSEEvent = (typeof AgentSSEEvent)[keyof typeof AgentSSEEvent];
+import type { AgentMessage } from './AgentMessage.ts';
+import type { AgentRunConfig, RunStatus } from './AgentStore.ts';
 
 // ===== Error codes =====
 
@@ -54,7 +18,7 @@ export interface ThreadObject {
 }
 
 export interface ThreadObjectWithMessages extends ThreadObject {
-  messages: MessageObject[];
+  messages: AgentMessage[];
 }
 
 // ===== Run objects =====
@@ -66,13 +30,19 @@ export interface RunObject {
   threadId: string;
   status: RunStatus;
   lastError?: { code: string; message: string } | null;
-  startedAt?: number | null;
-  completedAt?: number | null;
-  cancelledAt?: number | null;
-  failedAt?: number | null;
+  startedAt?: number | null; // Unix seconds (legacy; retained for back-compat)
+  completedAt?: number | null; // Unix seconds
+  cancelledAt?: number | null; // Unix seconds
+  failedAt?: number | null; // Unix seconds
+  // ms-granular timing (new). Naming: absolute epoch-ms points end in `AtMs`, durations in `Ms`.
+  startedAtMs?: number | null;
+  completedAtMs?: number | null;
+  /** completedAtMs - startedAtMs (end-to-end run wall time in ms). */
+  durationMs?: number | null;
+  /** Sum of result.duration_api_ms across the run (pure model API time in ms). */
+  apiDurationMs?: number | null;
   usage?: { promptTokens: number; completionTokens: number; totalTokens: number } | null;
   metadata?: Record<string, unknown>;
-  output?: MessageObject[];
   config?: AgentRunConfig;
 }
 
@@ -80,37 +50,55 @@ export interface RunObject {
 
 export interface CreateRunInput {
   threadId?: string;
+  /**
+   * Populated by AgentRuntime before calling execRun.
+   * - true: the thread contains persisted user or assistant messages
+   * - false: the thread is new or does not contain conversation messages
+   */
+  isResume?: boolean;
   input: {
-    messages: InputMessage[];
+    messages: import('./AgentMessage.ts').InputMessage[];
   };
   config?: AgentRunConfig;
+  /**
+   * Metadata for the run. Stored verbatim on the run record, and additionally
+   * shallow-merged into the thread metadata (`meta.json`):
+   * - For an auto-created thread, it initializes the thread metadata.
+   * - For an existing thread, the keys are shallow-merged: new values overwrite
+   *   matching keys, while keys not present are preserved.
+   * - An omitted or empty object leaves the thread metadata unchanged.
+   */
   metadata?: Record<string, unknown>;
 }
 
-// ===== Message delta =====
+// ===== Thread input =====
 
-export interface MessageDeltaObject {
-  id: string;
-  object: 'thread.message.delta';
-  delta: {
-    content: MessageContentBlock[];
-  };
+/**
+ * Options for {@link AgentRuntime.createThread}.
+ *
+ * `metadata` is forwarded verbatim to {@link AgentStore.createThread} so callers
+ * can persist additional business semantics on the thread record (e.g. the
+ * resolved agent name, owning sandbox id, trace id).
+ */
+export interface CreateThreadOptions {
+  metadata?: Record<string, unknown>;
 }
 
-// ===== Stream message types =====
+// ===== Stream event (TaskEvent-style wrapper) =====
 
-export interface AgentStreamMessagePayload {
-  role?: string;
-  content: string | InputContentPart[];
+export interface StreamEvent {
+  seq: number;
+  type: string;
+  data: unknown;
+  ts: number;
 }
 
-export interface AgentRunUsage {
-  promptTokens?: number;
-  completionTokens?: number;
-}
+// ===== Get thread options =====
 
-export interface AgentStreamMessage {
-  type?: string;
-  message?: AgentStreamMessagePayload;
-  usage?: AgentRunUsage;
+export interface GetThreadOptions {
+  /** When true, return every stored record (system, result, etc.).
+   *  Defaults to false — only conversation messages are returned, which under V1
+   *  means `user` and `assistant`, and under V2 whatever the executor declared
+   *  via `RuntimeMessage.conversational`. See `isConversationMessage()`. */
+  includeAllMessages?: boolean;
 }

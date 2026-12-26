@@ -2,7 +2,7 @@ import assert from 'assert';
 import path from 'path';
 
 import mm from '@eggjs/mock';
-import { describe, beforeAll, beforeEach, afterEach, afterAll, it } from 'vitest';
+import { describe, beforeAll, beforeEach, afterEach, afterAll, it } from 'vite-plus/test';
 
 import { configureTeggRunner } from '../src/index.ts';
 

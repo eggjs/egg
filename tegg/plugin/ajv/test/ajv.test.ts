@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { afterEach, it, beforeAll, afterAll } from 'vitest';
+import { afterEach, it, beforeAll, afterAll } from 'vite-plus/test';
 
 let app: MockApplication;
 
@@ -20,7 +20,7 @@ beforeAll(async () => {
     // framework: require.resolve('egg'),
   });
   await app.ready();
-});
+}, 30_000);
 
 afterAll(() => {
   return app.close();

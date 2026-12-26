@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import * as prompts from '@clack/prompts';
-import spawn from 'cross-spawn';
+import { spawnSync } from 'cross-spawn';
 import mri from 'mri';
 import colors from 'picocolors';
+
+import { toExitCode } from './utils.ts';
 
 const { blue, blueBright, green, greenBright, yellow } = colors;
 
@@ -195,10 +197,10 @@ export async function init(): Promise<void> {
     const [command, ...args] = fullCustomCommand.split(' ');
     // we replace TARGET_DIR here because targetDir may include a space
     const replacedArgs = args.map((arg) => arg.replace('TARGET_DIR', () => targetDir));
-    const { status } = spawn.sync(command, replacedArgs, {
+    const result = spawnSync(command, replacedArgs, {
       stdio: 'inherit',
     });
-    process.exit(status ?? 0);
+    process.exit(toExitCode(result.status, result.signal));
   }
 
   prompts.log.step(`Scaffolding project with ${blueBright(template)} in ${root}...`);
@@ -238,8 +240,13 @@ export async function init(): Promise<void> {
     initialValue: true,
   });
   if (runGitInit) {
-    spawn.sync('git', ['init', cdProjectName], { stdio: 'pipe' });
-    prompts.log.success('Git repository initialized');
+    try {
+      spawnSync('git', ['init', cdProjectName], { stdio: 'pipe' });
+      prompts.log.success('Git repository initialized');
+    } catch (err) {
+      // On Windows, cross-spawn throws if the path of the git executable contains `%` or `^`
+      prompts.log.warn(`Failed to initialize git repository: ${(err as Error).message}`);
+    }
   }
 
   let doneMessage = '';

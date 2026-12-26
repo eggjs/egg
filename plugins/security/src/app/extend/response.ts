@@ -2,8 +2,6 @@ import { Response } from 'egg';
 
 import SecurityContext from './context.ts';
 
-const unsafeRedirect = Response.prototype.redirect;
-
 export default class SecurityResponse extends Response {
   declare ctx: SecurityContext;
 
@@ -22,7 +20,7 @@ export default class SecurityResponse extends Response {
    * ```
    */
   unsafeRedirect(url: string, alt?: string): void {
-    unsafeRedirect.call(this, url, alt);
+    super.redirect(url, alt);
   }
 
   // app.response.unsafeRedirect = app.response.redirect;

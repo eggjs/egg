@@ -5,7 +5,7 @@ function prepareObjectStackTrace(_: Error, stack: NodeJS.CallSite[]) {
 export function getCalleeFromStack(withLine: boolean, stackIndex?: number): string {
   stackIndex = stackIndex === undefined ? 2 : stackIndex;
   const limit = Error.stackTraceLimit;
-  const prep = Error.prepareStackTrace;
+  const prep = Reflect.get(Error, 'prepareStackTrace');
 
   Error.prepareStackTrace = prepareObjectStackTrace;
   Error.stackTraceLimit = 5;

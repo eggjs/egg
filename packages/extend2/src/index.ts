@@ -1,14 +1,11 @@
-const hasOwn = Object.prototype.hasOwnProperty;
-const toStr = Object.prototype.toString;
-
 function isPlainObject(obj: unknown) {
-  if (!obj || toStr.call(obj) !== '[object Object]') {
+  if (!obj || Object.prototype.toString.call(obj) !== '[object Object]') {
     return false;
   }
 
-  const hasOwnConstructor = hasOwn.call(obj, 'constructor');
+  const hasOwnConstructor = Object.hasOwn(obj, 'constructor');
   const hasIsPrototypeOf =
-    obj.constructor && obj.constructor.prototype && hasOwn.call(obj.constructor.prototype, 'isPrototypeOf');
+    obj.constructor && obj.constructor.prototype && Object.hasOwn(obj.constructor.prototype, 'isPrototypeOf');
   // Not own constructor property must be Object
   if (obj.constructor && !hasOwnConstructor && !hasIsPrototypeOf) {
     return false;
@@ -21,7 +18,7 @@ function isPlainObject(obj: unknown) {
     /**/
   }
 
-  return typeof key === 'undefined' || hasOwn.call(obj, key);
+  return typeof key === 'undefined' || Object.hasOwn(obj, key);
 }
 
 export function extend<T = Record<string, any>>(deepOrTarget?: unknown, ...objects: unknown[]): T {

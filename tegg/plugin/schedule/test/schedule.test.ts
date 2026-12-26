@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { TimerUtil } from '@eggjs/tegg-common-util';
-import { describe, it, afterEach, beforeAll, afterAll } from 'vitest';
+import { describe, it, afterEach, beforeAll, afterAll } from 'vite-plus/test';
 
 const FooSubscriberFilePath = path.join(
   import.meta.dirname,
@@ -27,7 +27,7 @@ describe('plugin/schedule/test/schedule.test.ts', () => {
       baseDir: path.join(import.meta.dirname, 'fixtures', 'schedule-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

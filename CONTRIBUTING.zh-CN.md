@@ -50,20 +50,16 @@
 
 ### 安装依赖
 
-你可使用 Node 自带的 `npm` 包管理工具命令安装所有在“package.json”上的必备依赖：
+请使用 [`.node-version`](.node-version) 指定的 Node.js 版本。安装 utoo 后，在仓库根目录执行 `ut install`。
 
 ```bash
-npm i
+npm install --global utoo@latest
+ut install
 ```
 
-请注意: 如你安装过程中看到依赖性相关的错误，而导致安装失败，且你的 npm 版本 >=7.X，临时
-解决方案是加上 `--legacy-peer-deps`：
+工作区已包含 Vite+。请先运行 `ut run test`，再运行 `ut run build`，避免 Vitest 同时加载源码和构建产物。构建脚本使用 `vp pack` 打包各个库。
 
-```bash
-npm i --legacy-peer-deps
-```
-
-然后请及时在 Issues 里边提 PR，告知开发者。
+根目录的 `pretest` 脚本会保留已有的 `dist/` 目录。如果构建后运行 tegg 测试出现 `duplicate proto`，请按[本地清理说明](AGENTS.md#local-ci)清理构建产物后重试。
 
 ### 提交 Pull Request
 
@@ -74,7 +70,7 @@ npm i --legacy-peer-deps
 $ git checkout -b branch-name
 
 # 开发完成后跑下测试是否通过，必要时需要新增或修改测试用例
-$ npm test
+$ ut run test
 
 # 测试通过后，提交代码，message 见下面的规范
 
@@ -92,7 +88,9 @@ $ git push origin branch-name
 
 ### 代码风格
 
-你的代码风格必须通过 eslint，你可以运行 `$ npm run lint` 本地测试。
+运行 `ut run check` 一次完成格式、代码规范和类型检查。需要格式化文件时，运行 `ut run fmt`。Vite+ 的检查和格式化规则位于仓库根目录的 `vite.config.ts`。
+
+提交前，Vite+ 的 Git 钩子会运行 `vp staged`。根配置中的 `staged` 规则会对暂存文件执行 `vp check --fix`，因此提交时文件内容可能会自动修正。
 
 ### Commit 提交规范
 
@@ -176,24 +174,34 @@ BREAKING CHANGE:
 
 如果你修改了 site 文件夹下的 docs 中的某个 md 文件内容，需要重新生成文档，然后才能看到效果。
 
-如果你使用的 Node 版本在 14——16 之间，请使用如下命令：
-
-```bash
-$ npm run site:devWithNode14-16
-```
-
-否则请使用此命令：
+请使用 [`.node-version`](.node-version) 指定的 Node.js 版本，然后运行：
 
 ```bash
 $ npm run site:dev
 ```
 
-这是因为 Node.js 在 17.X 之后编译文档存在兼容性问题，因此必须降级“OpenSSL”方可正常打包编译。
 如仅仅是编译打包生成文档，使用 `site:build` 相关命令即可。
 
 ## 发布管理
 
 egg 基于 [semver] 语义化版本号进行发布。
+
+### PR 预览包
+
+#### 发布预览包
+
+维护者可以给 Pull Request 添加 `pkg.pr.new` 标签来发布预览包。
+保留标签期间，推送新提交或重新打开 Pull Request 会再次发布。
+`pkg.pr.new` 机器人会在 Pull Request 中提供安装链接。
+移除标签可停止后续预览发布。
+
+仓库需要启用 [pkg.pr.new GitHub App](https://github.com/apps/pkg-pr-new)。
+设置方式和发布范围见[预览发布工作流](wiki/workflows/pr-preview-packages.md)。
+
+#### 在应用中使用预览包
+
+请阅读 [PR 预览包使用指南](site/docs/zh-CN/releases/pr-preview-packages.md)，了解 npm、pnpm 安装示例、
+PR 编号与 commit SHA URL 的选择、锁文件更新和恢复常规依赖的方法。
 
 ### 分支策略
 

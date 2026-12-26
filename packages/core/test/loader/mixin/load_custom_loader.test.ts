@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { request } from '@eggjs/supertest';
-import { describe, it, beforeAll, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
 import { createApp, type Application } from '../../helper.js';
 
@@ -58,7 +58,7 @@ describe('test/loader/mixin/load_custom_loader.test.ts', () => {
     } catch (err: any) {
       assert(err.message === 'should loadConfig first');
     } finally {
-      app.close();
+      await app.close();
     }
   });
 
@@ -75,7 +75,7 @@ describe('test/loader/mixin/load_custom_loader.test.ts', () => {
     } catch (err: any) {
       assert(err.message === 'directory is required for config.customLoader.custom');
     } finally {
-      app.close();
+      await app.close();
     }
   });
 
@@ -95,7 +95,7 @@ describe('test/loader/mixin/load_custom_loader.test.ts', () => {
     } catch (err: any) {
       assert(err.message === 'inject only support app or ctx');
     } finally {
-      app.close();
+      await app.close();
     }
   });
 
@@ -117,7 +117,7 @@ describe('test/loader/mixin/load_custom_loader.test.ts', () => {
     } catch (err: any) {
       assert(err.message === 'customLoader should not override app.config');
     } finally {
-      app.close();
+      await app.close();
     }
 
     try {
@@ -134,7 +134,7 @@ describe('test/loader/mixin/load_custom_loader.test.ts', () => {
     } catch (err: any) {
       assert(err.message === 'customLoader should not override ctx.cookies');
     } finally {
-      app.close();
+      await app.close();
     }
   });
 });

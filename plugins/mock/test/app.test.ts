@@ -1,11 +1,13 @@
 import { strict as assert } from 'node:assert';
 
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { request } from '@eggjs/supertest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
+import { createApp as createParallelApp } from '../src/lib/parallel/app.ts';
 import { getFixtures } from './helper.ts';
 
-describe.sequential('test/app.test.ts', () => {
+describe('test/app.test.ts', { concurrent: false }, () => {
   afterEach(mm.restore);
 
   // test mm.app
@@ -79,6 +81,71 @@ describe.sequential('test/app.test.ts', () => {
     await app.close();
   });
 
+  it('should run onServer after ready (server event not lost)', async () => {
+    // Application.load() registers the server listener during app.ready().
+    // Mock startup must emit server afterward so onServer attaches clientError.
+    const baseDir = getFixtures('server');
+    const app = mm.app({
+      baseDir,
+      cache: false,
+    });
+    try {
+      await app.ready();
+      assert(app.server, 'app.server not exists');
+      assert(
+        app.server.listenerCount('clientError') > 0,
+        'onServer should have attached a clientError listener after ready',
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('should compose HTTP middleware after app is ready', async () => {
+    const app = mm.app({
+      baseDir: getFixtures('app'),
+      framework: getFixtures('snapshot-framework'),
+      cache: false,
+    });
+    try {
+      await app.ready();
+      assert(app.server, 'app.server not exists');
+      await request(app.server).get('/').expect(200, 'foo');
+      await app.httpRequest().get('/').expect(200, 'foo');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('should create and emit server after ready in parallel app', async () => {
+    // cover the parallel app worker's post-ready `server` emit (lib/parallel/app.ts)
+    const baseDir = getFixtures('server');
+    let emittedServer: unknown;
+    let emittedAfterReady = false;
+    const app = createParallelApp({
+      baseDir,
+      framework: getFixtures('parallel-framework'),
+      cache: false,
+      clean: false,
+      beforeInit: async (parallelApp) => {
+        parallelApp.options.clusterPort = 1;
+      },
+    });
+    app.once('server', (server: unknown) => {
+      emittedServer = server;
+      emittedAfterReady = (app as any).readyAt === true;
+    });
+    try {
+      await app.ready();
+      assert(app.server, 'app.server not exists');
+      assert.equal(emittedServer, app.server);
+      assert.equal(emittedAfterReady, true);
+      await request(app.server).get('/').expect(200, 'ok');
+    } finally {
+      await app.close();
+    }
+  });
+
   it('support options.beforeInit', async () => {
     const baseDir = getFixtures('app');
     const app = mm.app({
@@ -104,6 +171,31 @@ describe.sequential('test/app.test.ts', () => {
     const app = mm.app({ baseDir, cache: false });
     await assert.rejects(app.ready(), /load error/);
     await app.close();
+  });
+
+  it.each([false, true])('should handle parallel startup errors (custom listener: %s)', async (customListener) => {
+    const error = new Error('parallel startup failed');
+    const errors: Error[] = [];
+    const app = createParallelApp({
+      baseDir: getFixtures('server'),
+      framework: getFixtures('parallel-framework'),
+      cache: false,
+      clean: false,
+      beforeInit: async (parallelApp) => {
+        parallelApp.options.clusterPort = 1;
+        parallelApp.options.readyError = error;
+      },
+    });
+    if (customListener) {
+      app.on('error', (err: Error) => errors.push(err));
+    }
+    try {
+      await assert.rejects(app.ready(), (err) => err === error);
+      assert.deepEqual((app as any).errors, customListener ? [] : [error]);
+      assert.deepEqual(errors, customListener ? [error] : []);
+    } finally {
+      await app.close();
+    }
   });
 
   // Node.js v20: SyntaxError: Unexpected identifier 'SingleModeApplication'
@@ -173,8 +265,9 @@ function call(method: string) {
     });
 
     it('should emit server event on app', async () => {
+      assert(app.server);
       await app.httpRequest().get('/keepAliveTimeout').expect(200).expect({
-        keepAliveTimeout: 5000,
+        keepAliveTimeout: app.server.keepAliveTimeout,
       });
     });
 

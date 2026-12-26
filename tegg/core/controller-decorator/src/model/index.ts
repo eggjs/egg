@@ -1,3 +1,5 @@
+export * from './AbstractControllerAdvice.ts';
+export type { ControllerAdviceMeta } from './ControllerAdviceMeta.ts';
 export * from './HTTPControllerMeta.ts';
 export * from './HTTPCookies.ts';
 export * from './HTTPMethodMeta.ts';
@@ -6,3 +8,7 @@ export * from './MCPControllerMeta.ts';
 export * from './MCPPromptMeta.ts';
 export * from './MCPResourceMeta.ts';
 export * from './MCPToolMeta.ts';
+export * from './WebSocketControllerMeta.ts';
+export * from './WebSocketFetchControllerMeta.ts';
+export * from './WebSocketFetchMethodMeta.ts';
+export * from './WebSocketMethodMeta.ts';

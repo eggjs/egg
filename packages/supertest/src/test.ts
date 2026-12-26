@@ -115,10 +115,10 @@ export class Test extends Request {
     }
 
     // header field
-    if (typeof b === 'string' || typeof b === 'number' || b instanceof RegExp) {
+    if (typeof a === 'string' && (typeof b === 'string' || typeof b === 'number' || b instanceof RegExp)) {
       // .expect('Content-Type', 'application/json')
       // .expect('Content-Type', /json/)
-      this._asserts.push(wrapAssertFn(this._assertHeader.bind(this, { name: String(a), value: b })));
+      this._asserts.push(wrapAssertFn(this._assertHeader.bind(this, { name: a, value: b })));
       return this;
     }
 

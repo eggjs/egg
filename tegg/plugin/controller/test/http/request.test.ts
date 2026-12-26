@@ -1,5 +1,5 @@
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterEach, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, afterEach, beforeAll, afterAll, expect } from 'vite-plus/test';
 
 import { getFixtures } from '../utils.ts';
 
@@ -15,10 +15,14 @@ describe('plugin/controller/test/http/request.test.ts', () => {
       baseDir: getFixtures('apps/http-inject-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();
+  });
+
+  it('does not install the MCP test helper on the application', () => {
+    expect(app).not.toHaveProperty('mcpRequest');
   });
 
   it('Request should work', async () => {

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { debuglog } from 'node:util';
 
 import { ManifestStore, type StartupManifest } from '@eggjs/core';
+import type { TeggManifest } from '@eggjs/tegg-types';
 import { execaNode } from 'execa';
 
 const debug = debuglog('egg/bundler/manifest-loader');
@@ -12,6 +13,14 @@ const debug = debuglog('egg/bundler/manifest-loader');
 const SUPPORTED_MANIFEST_VERSION = 1;
 const FRAMEWORK_DEFAULT = 'egg';
 const PACKAGE_ENTRY_ACTIVE_CONDITIONS = new Set(['import', 'node', 'default']);
+// Honor callers that still supply their own tsx loader.
+const TYPESCRIPT_LOADERS = new Set([
+  '@oxc-node/core/register',
+  '@oxc-node/core/register.mjs',
+  'vite-plus/register',
+  'tsx',
+  'tsx/esm',
+]);
 
 export interface ManifestLoaderOptions {
   baseDir: string;
@@ -21,23 +30,6 @@ export interface ManifestLoaderOptions {
   env?: string;
   scope?: string;
   execArgv?: string[];
-}
-
-interface TeggModuleDescriptor {
-  unitPath: string;
-  decoratedFiles?: string[];
-}
-
-interface TeggModuleReference {
-  name: string;
-  path: string;
-  optional?: boolean;
-  loaderType?: string;
-}
-
-interface TeggManifestExtension {
-  moduleReferences?: TeggModuleReference[];
-  moduleDescriptors?: TeggModuleDescriptor[];
 }
 
 interface ModuleMapEntry {
@@ -119,7 +111,7 @@ export class ManifestLoader {
   }
 
   getTeggDecoratedFiles(): string[] {
-    const ext = this.manifest.extensions?.tegg as TeggManifestExtension | undefined;
+    const ext = this.manifest.extensions?.tegg as Partial<TeggManifest> | undefined;
     const descriptors = ext?.moduleDescriptors;
     if (!descriptors) return [];
     const files: string[] = [];
@@ -207,8 +199,8 @@ export class ManifestLoader {
     });
   }
 
-  #isTsxImportTarget(specifier: string): boolean {
-    if (specifier === 'tsx' || specifier === 'tsx/esm') return true;
+  #isTypeScriptLoader(specifier: string): boolean {
+    if (TYPESCRIPT_LOADERS.has(specifier)) return true;
 
     let normalized = specifier;
     if (specifier.startsWith('file://')) {
@@ -220,10 +212,17 @@ export class ManifestLoader {
     }
 
     normalized = normalized.replaceAll('\\', '/');
-    return normalized.endsWith('/tsx/dist/esm/index.mjs') || normalized.endsWith('/tsx/esm/index.mjs');
+    return (
+      normalized.endsWith('/@oxc-node/core/register.mjs') ||
+      normalized.endsWith('/vite-plus/dist/register.js') ||
+      normalized.endsWith('/vite-plus/dist/script-register.js') ||
+      normalized.endsWith('/tsx/dist/loader.mjs') ||
+      normalized.endsWith('/tsx/dist/esm/index.mjs') ||
+      normalized.endsWith('/tsx/esm/index.mjs')
+    );
   }
 
-  #hasTsxLoader(base: readonly string[]): boolean {
+  #hasTypeScriptLoader(base: readonly string[]): boolean {
     for (let i = 0; i < base.length; i++) {
       const arg = base[i];
       let importTarget: string | undefined;
@@ -235,7 +234,7 @@ export class ManifestLoader {
         importTarget = arg.slice('--import='.length);
       }
 
-      if (importTarget && this.#isTsxImportTarget(importTarget)) return true;
+      if (importTarget && this.#isTypeScriptLoader(importTarget)) return true;
     }
 
     return false;
@@ -243,15 +242,11 @@ export class ManifestLoader {
 
   #buildExecArgv(): string[] {
     const base = this.#execArgv ?? process.execArgv;
-    if (this.#hasTsxLoader(base)) return [...base];
-    try {
-      const req = createRequire(import.meta.url);
-      const tsxEsm = req.resolve('tsx/esm');
-      return [...base, `--import=${pathToFileURL(tsxEsm).href}`];
-    } catch {
-      debug('tsx/esm not resolvable from @eggjs/egg-bundler; falling back to inherited execArgv');
-      return [...base];
-    }
+    // Node also reads NODE_OPTIONS, which is absent from process.execArgv.
+    const options =
+      process.env.NODE_OPTIONS?.match(/(?:[^\s"]|"[^"]*")+/g)?.map((arg) => arg.replaceAll('"', '')) ?? [];
+    if (this.#hasTypeScriptLoader(base) || this.#hasTypeScriptLoader(options)) return [...base];
+    return [...base, `--import=${import.meta.resolve('@oxc-node/core/register')}`];
   }
 
   #resolvePackageEntry(target: unknown): string | undefined {
@@ -408,9 +403,9 @@ export class ManifestLoader {
     moduleMap: ModuleMapEntry[],
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = { ...extensions };
-    const tegg = extensions?.tegg as TeggManifestExtension | undefined;
+    const tegg = extensions?.tegg as Partial<TeggManifest> | undefined;
     if (tegg?.moduleReferences || tegg?.moduleDescriptors) {
-      const normalizedTegg: TeggManifestExtension = { ...tegg };
+      const normalizedTegg: Partial<TeggManifest> = { ...tegg };
       if (tegg.moduleReferences) {
         normalizedTegg.moduleReferences = await Promise.all(
           tegg.moduleReferences.map(async (ref) => ({

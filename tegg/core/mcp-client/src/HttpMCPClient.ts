@@ -1,5 +1,4 @@
 import type { Logger } from '@eggjs/tegg-types';
-import { loadMcpTools } from '@langchain/mcp-adapters';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { ClientOptions } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
@@ -46,7 +45,7 @@ export class HttpMCPClient extends Client {
     this.clientInfo = clientInfo;
   }
   async #buildSSESTransport() {
-    const self = this;
+    const getRequestInit = () => this.options.transportOptions?.requestInit;
     this.logger.info('subscribe config %j use vip: %s', this.url);
     const url = new URL(this.url);
     const requestInit: { headers: Record<string, string> } = {
@@ -54,22 +53,22 @@ export class HttpMCPClient extends Client {
     };
     const fetchRequestInit = {
       get headers() {
-        return mergeHeaders(self.options.transportOptions?.requestInit?.headers, requestInit.headers as HeadersInit);
+        return mergeHeaders(getRequestInit()?.headers, requestInit.headers as HeadersInit);
       },
     };
     const transportRequestInit: SSEClientTransportOptions = {
       authProvider: this.options.transportOptions?.authProvider,
       fetch: this.#fetch as any,
       eventSourceInit: {
-        async fetch(url, requestInit) {
+        fetch: async (url, requestInit) => {
           const headers = mergeHeaders(requestInit.headers, fetchRequestInit.headers);
           requestInit.headers = headers as any;
-          return await self.#fetch(url, requestInit);
+          return await this.#fetch(url, requestInit);
         },
       },
       get requestInit() {
         return {
-          ...self.options.transportOptions?.requestInit,
+          ...getRequestInit(),
           get headers() {
             return fetchRequestInit.headers;
           },
@@ -79,7 +78,7 @@ export class HttpMCPClient extends Client {
     this.#transport = new SSEClientTransport(url, transportRequestInit);
   }
   async #buildStreamableHTTPTransport() {
-    const self = this;
+    const getRequestInit = () => this.options.transportOptions?.requestInit;
     this.logger.info('subscribe config %j use vip: %s', this.url);
     const url = new URL(this.url);
     const requestInit: { headers: Record<string, string> } = {
@@ -87,7 +86,7 @@ export class HttpMCPClient extends Client {
     };
     const fetchRequestInit = {
       get headers() {
-        return mergeHeaders(self.options.transportOptions?.requestInit?.headers, requestInit.headers as HeadersInit);
+        return mergeHeaders(getRequestInit()?.headers, requestInit.headers as HeadersInit);
       },
     };
     const transportRequestInit: StreamableHTTPClientTransportOptions = {
@@ -95,7 +94,7 @@ export class HttpMCPClient extends Client {
       fetch: this.#fetch as any,
       get requestInit() {
         return {
-          ...self.options.transportOptions?.requestInit,
+          ...getRequestInit(),
           get headers() {
             return fetchRequestInit.headers;
           },
@@ -113,6 +112,7 @@ export class HttpMCPClient extends Client {
     await this.connect(this.#transport, this.options.requestOptions);
   }
   async getLangChainTool(): Promise<any[]> {
+    const { loadMcpTools } = await import('@langchain/mcp-adapters');
     return await loadMcpTools(this.clientInfo.name, this as any, {
       throwOnLoadError: true,
       prefixToolNameWithServerName: false,

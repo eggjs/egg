@@ -1,6 +1,6 @@
 import assert from 'assert';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { configureTeggRunner } from '../src/index.ts';
 

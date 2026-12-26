@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { InitTypeQualifierAttribute, ObjectInitType } from '@eggjs/core-decorator';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import {
   EggLoadUnitType,
@@ -88,6 +88,24 @@ describe('test/LoadUnit/LoadUnit.test.ts', () => {
       assert.strictEqual(appRepoProto[0].className, 'AppRepo');
       assert.strictEqual(sprintRepoProto.length, 1);
       assert.strictEqual(userRepoProto.length, 1);
+      await LoadUnitFactory.destroyLoadUnit(loadUnit);
+    });
+
+    it('should create from provided unit name without reading package.json', async () => {
+      const modulePath = path.join(__dirname, './fixtures/modules/no-package-module');
+      const loader = new TestLoader(modulePath);
+      await buildGlobalGraph([], []);
+
+      const loadUnit = await LoadUnitFactory.createLoadUnit(
+        modulePath,
+        EggLoadUnitType.MODULE,
+        loader,
+        'manifestModule',
+      );
+
+      assert(loadUnit.id === 'LOAD_UNIT:manifestModule');
+      assert(loadUnit.name === 'manifestModule');
+      assert(loadUnit.unitPath === modulePath);
       await LoadUnitFactory.destroyLoadUnit(loadUnit);
     });
 

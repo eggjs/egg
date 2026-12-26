@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import mm from 'mm';
-import { describe, it, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, beforeEach, afterEach, afterAll } from 'vite-plus/test';
 
 import { levels, Transport, FileTransport, FileBufferTransport, ConsoleTransport } from '../../../src/index.ts';
 import { rimraf } from '../../utils.ts';

@@ -24,7 +24,7 @@ declare module 'egg' {
   }
 
   interface Context {
-    get securityOptions(): Partial<SecurityConfig & SecurityHelperConfig>;
+    get securityOptions(): Partial<SecurityConfig>;
     isSafeDomain(domain: string, customWhiteList?: string[]): boolean;
     get nonce(): string;
     get csrf(): string;

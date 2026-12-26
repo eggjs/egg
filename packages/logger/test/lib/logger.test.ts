@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import iconv from 'iconv-lite';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { FileTransport, FileBufferTransport, Logger } from '../../src/index.ts';
 import { sleep, rimraf } from '../utils.ts';

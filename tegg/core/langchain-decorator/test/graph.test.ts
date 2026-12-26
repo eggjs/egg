@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 
 import { MCPInfoUtil } from '@eggjs/controller-decorator';
-import { describe, it, beforeAll } from 'vitest';
+import { describe, it, beforeAll } from 'vite-plus/test';
 
 describe('Graph', () => {
   let GraphMetaBuilder: any;

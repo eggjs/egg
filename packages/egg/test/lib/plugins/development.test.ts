@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { mm } from '@eggjs/mock';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import { type MockApplication, createApp, cluster, getFilepath } from '../../utils.ts';
 
@@ -21,7 +21,7 @@ describe('test/lib/plugins/development.test.ts', () => {
 
     it('should ignore assets', async () => {
       mm(app.logger, 'info', (msg: string) => {
-        if (msg.match(/status /)) {
+        if (/status /.test(msg)) {
           throw new Error('should not log status');
         }
       });

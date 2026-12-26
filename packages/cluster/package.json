@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/cluster",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "cluster manager for egg",
   "keywords": [
     "cluster",
@@ -22,28 +22,26 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
     "./agent_worker": "./src/agent_worker.ts",
     "./app_worker": "./src/app_worker.ts",
+    "./worker_protocol": "./src/worker_protocol/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./agent_worker": "./dist/agent_worker.js",
       "./app_worker": "./dist/app_worker.js",
+      "./worker_protocol": "./dist/worker_protocol.js",
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
-    "lint": "oxlint",
-    "typecheck": "tsgo --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@eggjs/utils": "workspace:*",
@@ -65,10 +63,9 @@
     "@eggjs/tsconfig": "workspace:*",
     "address": "catalog:",
     "coffee": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
     "urllib": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22.18.0"

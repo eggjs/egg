@@ -232,7 +232,7 @@ export class AppGraph {
 
   addNode(moduleNode: ModuleNode): void {
     if (!this.graph.addVertex(new GraphNode(moduleNode))) {
-      throw new Error(`duplicate module: ${moduleNode}`);
+      throw new Error(`duplicate module: ${String(moduleNode)}`);
     }
   }
 

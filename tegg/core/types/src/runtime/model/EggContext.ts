@@ -4,6 +4,6 @@ export interface EggContextLifecycleContext {}
 
 export interface EggRuntimeContext extends EggContainer<EggContextLifecycleContext> {
   // ctx get/set method
-  get(key: string | symbol): any | undefined;
+  get(key: string | symbol): any;
   set(key: string | symbol, val: any): void;
 }

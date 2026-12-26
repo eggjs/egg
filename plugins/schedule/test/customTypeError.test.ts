@@ -1,24 +1,29 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
-import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vitest';
+import { mm, type MockClusterApplication } from '@eggjs/mock';
+import { describe, it, afterEach, beforeEach, expect, vi } from 'vite-plus/test';
 
 import { getFixtures, getLogContent, contains } from './utils.ts';
 
 // FIXME: flaky test on windows, Hook timed out in 20000ms
 describe.skipIf(process.platform === 'win32')('test/customTypeError.test.ts', () => {
-  let app: MockApplication;
-  beforeAll(async () => {
-    app = mm.cluster({ baseDir: getFixtures('customTypeError'), workers: 2 });
-    // app.debug();
+  let app: MockClusterApplication;
+  beforeEach(async () => {
+    app = mm.cluster({
+      baseDir: getFixtures('customTypeError'),
+      workers: 2,
+      // This strategy does not use the file watcher or its shared port.
+      plugins: { watcher: false },
+    });
     await app.ready();
   });
-  afterAll(() => app.close());
+  afterEach(() => app.close());
 
-  it('should work', async () => {
-    await sleep(process.env.CI ? 10000 : 5000);
-    const log = getLogContent('customTypeError');
-    // console.log(log);
-    expect(contains(log, 'cluster_log')).toBeGreaterThanOrEqual(1);
+  it('should run the task with a custom schedule strategy', async () => {
+    expect(app.port).toBeGreaterThan(0);
+    await vi.waitFor(
+      () => {
+        expect(contains(getLogContent('customTypeError'), 'cluster_log')).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });

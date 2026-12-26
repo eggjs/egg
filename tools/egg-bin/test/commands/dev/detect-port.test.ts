@@ -2,7 +2,7 @@ import net, { Server } from 'node:net';
 import path from 'node:path';
 
 import { detect } from 'detect-port';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 import coffee from '../../coffee.ts';
 import { getRootDirname, getFixtures } from '../../helper.ts';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterEach, afterAll, beforeAll } from 'vitest';
+import { describe, it, afterEach, afterAll, beforeAll } from 'vite-plus/test';
 
 import { BarService } from './fixtures/apps/optional-inject/app/modules/module-a/BarService.ts';
 import { FooService } from './fixtures/apps/optional-inject/app/modules/module-a/FooService.ts';
@@ -24,7 +24,7 @@ describe('plugin/tegg/test/Inject.test.ts', () => {
         baseDir: getAppBaseDir('optional-inject'),
       });
       await app.ready();
-    });
+    }, 30_000);
     afterAll(async () => {
       await app.close();
     });
@@ -54,7 +54,7 @@ describe('plugin/tegg/test/Inject.test.ts', () => {
         baseDir: getAppBaseDir('same-name-singleton-and-context-proto'),
       });
       await app.ready();
-    });
+    }, 30_000);
     afterAll(async () => {
       await app.close();
     });

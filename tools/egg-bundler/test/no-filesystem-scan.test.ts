@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { FileLoader, ManifestStore, type StartupManifest } from '@eggjs/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 // T13 verifies the core contract that egg-bundler's deployment story rests on:
 // a bundled app that registered a StartupManifest via `ManifestStore.setBundleStore`

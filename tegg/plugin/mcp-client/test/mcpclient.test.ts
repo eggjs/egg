@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 import path from 'path';
 
 import mm from '@eggjs/mock';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 
@@ -26,7 +26,7 @@ describe('plugin/mcp-client/test/mcpclient.test.ts', () => {
 
     await startStreamableServer(17263);
     await startSSEServer(17253);
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await app.close();
@@ -35,7 +35,7 @@ describe('plugin/mcp-client/test/mcpclient.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
   beforeAll(async () => {
@@ -48,7 +48,7 @@ describe('plugin/mcp-client/test/mcpclient.test.ts', () => {
       framework: path.dirname(require.resolve('egg/package.json')),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

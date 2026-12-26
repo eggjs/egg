@@ -54,6 +54,7 @@ export default defineConfig({
           '/core/': { base: '/core/', items: sidebarCore() },
           '/tutorials/': { base: '/tutorials/', items: sidebarTutorials() },
           '/community/': { base: '/community/', items: sidebarCommunity() },
+          '/releases/': { base: '/releases/', items: sidebarReleases() },
           '/faq/': { base: '/faq/', items: sidebarFaq() },
         },
       },
@@ -82,6 +83,10 @@ export default defineConfig({
           '/zh-CN/community/': {
             base: '/zh-CN/community/',
             items: sidebarCommunityZhCN(),
+          },
+          '/zh-CN/releases/': {
+            base: '/zh-CN/releases/',
+            items: sidebarReleasesZhCN(),
           },
           '/zh-CN/faq/': { base: '/zh-CN/faq/', items: sidebarFaq() },
         },
@@ -162,6 +167,8 @@ function nav(): DefaultTheme.NavItem[] {
     {
       text: `v${version}`,
       items: [
+        { text: 'Egg 4 Release Notes', link: '/releases/egg-v4' },
+        { text: 'PR Preview Packages', link: '/releases/pr-preview-packages' },
         {
           text: 'v3.x',
           link: 'https://v3.eggjs.org',
@@ -221,6 +228,8 @@ function navZhCN(): DefaultTheme.NavItem[] {
     {
       text: `v${version}`,
       items: [
+        { text: 'Egg 4', link: '/zh-CN/releases/egg-v4' },
+        { text: 'PR 预览包', link: '/zh-CN/releases/pr-preview-packages' },
         {
           text: 'v3.x',
           link: 'https://v3.eggjs.org',
@@ -263,6 +272,8 @@ function sidebarBasics(): DefaultTheme.SidebarItem[] {
         { text: 'Dependency Injection', link: 'di' },
         { text: 'Controller', link: 'controller' },
         { text: 'HTTP Controller', link: 'httpcontroller' },
+        { text: 'Agent Controller', link: 'agentcontroller' },
+        { text: 'WebSocket Controllers', link: 'websocketcontroller' },
         { text: 'MCP Controller', link: 'mcpcontroller' },
         { text: 'Schedule Controller', link: 'schedule' },
         { text: 'Parameter Validation', link: 'ajv' },
@@ -291,6 +302,8 @@ function sidebarAdvanced(): DefaultTheme.SidebarItem[] {
         { text: 'Loader', link: 'loader' },
         { text: 'Plugin Development', link: 'plugin' },
         { text: 'Framework Development', link: 'framework' },
+        { text: 'V8 Startup Snapshot', link: 'snapshot' },
+        { text: 'Snapshot Troubleshooting', link: 'snapshot-troubleshooting' },
       ],
     },
   ];
@@ -313,6 +326,7 @@ function sidebarCore(): DefaultTheme.SidebarItem[] {
         { text: 'View Template', link: 'view' },
         { text: 'Security', link: 'security' },
         { text: 'Startup Manifest', link: 'manifest' },
+        { text: 'Bundle Deployment', link: 'bundle' },
       ],
     },
   ];
@@ -371,6 +385,8 @@ function sidebarBasicsZhCN(): DefaultTheme.SidebarItem[] {
         { text: '依赖注入', link: 'di' },
         { text: '控制器', link: 'controller' },
         { text: 'HTTP 控制器', link: 'httpcontroller' },
+        { text: 'Agent 控制器', link: 'agentcontroller' },
+        { text: 'WebSocket 控制器', link: 'websocketcontroller' },
         { text: 'MCP 控制器', link: 'mcpcontroller' },
         { text: 'Schedule 控制器', link: 'schedule' },
         { text: '参数校验', link: 'ajv' },
@@ -403,6 +419,8 @@ function sidebarAdvancedZhCN(): DefaultTheme.SidebarItem[] {
         { text: 'View 插件开发', link: 'view-plugin' },
         { text: '升级你的生命周期事件函数', link: 'loader-update' },
         { text: '对象生命周期', link: 'lifecycle' },
+        { text: 'V8 启动快照', link: 'snapshot' },
+        { text: '快照故障排查', link: 'snapshot-troubleshooting' },
       ],
     },
   ];
@@ -424,6 +442,7 @@ function sidebarCoreZhCN(): DefaultTheme.SidebarItem[] {
         { text: '模板渲染', link: 'view' },
         { text: '安全', link: 'security' },
         { text: '启动清单', link: 'manifest' },
+        { text: '打包部署', link: 'bundle' },
       ],
     },
   ];
@@ -472,6 +491,42 @@ function sidebarFaq(): DefaultTheme.SidebarItem[] {
     {
       text: 'FAQ',
       items: faqItems,
+    },
+  ];
+}
+
+function sidebarReleases(): DefaultTheme.SidebarItem[] {
+  return [
+    {
+      text: 'Egg 4 Release Notes',
+      items: [
+        { text: 'Egg 4 Release Notes', link: 'egg-v4' },
+        { text: 'Monorepo Collaboration', link: 'egg-v4-monorepo' },
+        { text: 'Developer Toolchain', link: 'egg-v4-toolchain' },
+        { text: 'Plugin Upgrades', link: 'egg-v4-plugins' },
+        { text: 'TypeScript and ESM', link: 'egg-v4-typescript-esm' },
+        { text: 'Tegg Modules', link: 'egg-v4-tegg' },
+        { text: 'Bundles and Startup Snapshots', link: 'egg-v4-bundle-snapshot' },
+        { text: 'PR Preview Packages', link: 'pr-preview-packages' },
+      ],
+    },
+  ];
+}
+
+function sidebarReleasesZhCN(): DefaultTheme.SidebarItem[] {
+  return [
+    {
+      text: 'Egg 4',
+      items: [
+        { text: 'Egg 4 发布说明', link: 'egg-v4' },
+        { text: 'Monorepo 协作', link: 'egg-v4-monorepo' },
+        { text: '开发工具链', link: 'egg-v4-toolchain' },
+        { text: '插件升级', link: 'egg-v4-plugins' },
+        { text: 'TypeScript 与 ESM', link: 'egg-v4-typescript-esm' },
+        { text: 'Tegg 模块化', link: 'egg-v4-tegg' },
+        { text: 'Bundle 与启动快照', link: 'egg-v4-bundle-snapshot' },
+        { text: 'PR 预览包', link: 'pr-preview-packages' },
+      ],
     },
   ];
 }

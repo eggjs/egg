@@ -121,7 +121,7 @@ export class AppLoadUnit implements LoadUnit {
     return protos.values();
   }
 
-  static createModule(ctx: LoadUnitLifecycleContext): AppLoadUnit {
+  static createModule(this: void, ctx: LoadUnitLifecycleContext): AppLoadUnit {
     return new AppLoadUnit('tegg-app', ctx.unitPath, ctx.loader);
   }
 }

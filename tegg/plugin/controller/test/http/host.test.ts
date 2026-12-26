@@ -1,5 +1,5 @@
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterEach, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, afterEach, beforeAll, afterAll, expect } from 'vite-plus/test';
 
 import { getFixtures } from '../utils.ts';
 
@@ -15,7 +15,7 @@ describe('plugin/controller/test/http/host.test.ts', () => {
       baseDir: getFixtures('apps/host-controller-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

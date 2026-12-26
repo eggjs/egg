@@ -4,7 +4,7 @@ import path from 'path';
 
 import mm from '@eggjs/mock';
 import { Tracer } from '@eggjs/tracer/lib/tracer';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 const require = createRequire(import.meta.url);
 
@@ -20,7 +20,7 @@ describe('plugin/langchain/test/llm.test.ts', () => {
     stopSSEServer = sseMod.stopSSEServer;
 
     await startSSEServer(17283);
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await app.close();
@@ -28,9 +28,11 @@ describe('plugin/langchain/test/llm.test.ts', () => {
   });
 
   afterEach(() => {
-    mm.restore();
+    return mm.restore();
   });
 
+  // app boot exceeds vitest's default 10s hook timeout on slow Windows CI
+  // runners (glob projects do not inherit the root config's hookTimeout)
   beforeAll(async () => {
     mm(process.env, 'EGG_TYPESCRIPT', true);
     mm(process, 'cwd', () => {
@@ -41,7 +43,7 @@ describe('plugin/langchain/test/llm.test.ts', () => {
       framework: path.dirname(require.resolve('egg/package.json')),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

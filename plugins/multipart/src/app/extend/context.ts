@@ -66,7 +66,14 @@ export interface MultipartOptions {
     parts?: number;
     headerPairs?: number;
   };
-  checkFile?(fieldname: string, file: any, filename: string, encoding: string, mimetype: string): void | Error;
+  checkFile?(
+    this: void,
+    fieldname: string,
+    file: any,
+    filename: string,
+    encoding: string,
+    mimetype: string,
+  ): void | Error;
 }
 
 export default class MultipartContext extends Context {

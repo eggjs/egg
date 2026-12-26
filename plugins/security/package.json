@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/security",
-  "version": "5.0.2-beta.9",
+  "version": "5.2.0",
   "description": "security plugin in egg framework",
   "keywords": [
     "egg",
@@ -23,8 +23,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -65,7 +63,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./agent": "./dist/agent.js",
@@ -103,10 +100,8 @@
       "./lib/utils": "./dist/lib/utils.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "@eggjs/ip": "catalog:",
@@ -128,14 +123,12 @@
     "@types/escape-html": "catalog:",
     "@types/extend": "catalog:",
     "@types/koa-compose": "catalog:",
-    "@types/mocha": "catalog:",
     "@types/node": "catalog:",
     "@types/type-is": "catalog:",
     "beautify-benchmark": "catalog:",
     "benchmark": "catalog:",
     "egg": "workspace:*",
     "egg-view-nunjucks": "catalog:",
-    "spy": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

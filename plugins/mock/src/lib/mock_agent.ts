@@ -4,50 +4,56 @@ import { MockAgent, setGlobalDispatcher, getGlobalDispatcher, Dispatcher, HttpCl
 
 const debug = debuglog('egg/mock/lib/mock_agent');
 
-declare namespace globalThis {
-  let __mockAgent: MockAgent | null;
-  let __globalDispatcher: Dispatcher;
-  let __httpClientDispatchers: Map<HttpClient, Dispatcher>;
-}
+const mockState = globalThis as typeof globalThis & {
+  __mockAgent: MockAgent | null;
+  __globalDispatcher: Dispatcher | undefined;
+  __httpClientDispatchers: Map<HttpClient, Dispatcher>;
+};
 
-globalThis.__mockAgent = null;
-globalThis.__httpClientDispatchers = new Map<HttpClient, Dispatcher>();
+mockState.__mockAgent = null;
+mockState.__httpClientDispatchers = new Map<HttpClient, Dispatcher>();
 
 export function getMockAgent(app?: { httpClient?: HttpClient }): MockAgent {
   debug('getMockAgent');
-  if (!globalThis.__globalDispatcher) {
-    globalThis.__globalDispatcher = getGlobalDispatcher();
+  if (!mockState.__mockAgent) {
+    mockState.__globalDispatcher = getGlobalDispatcher();
     debug('create global dispatcher');
   }
-  if (app?.httpClient && !globalThis.__httpClientDispatchers.has(app.httpClient)) {
-    globalThis.__httpClientDispatchers.set(app.httpClient, app.httpClient.getDispatcher());
-    debug('add new httpClient, size: %d', globalThis.__httpClientDispatchers.size);
-  }
-  if (!globalThis.__mockAgent) {
-    globalThis.__mockAgent = new MockAgent();
-    setGlobalDispatcher(globalThis.__mockAgent);
-    if (typeof app?.httpClient?.setDispatcher === 'function') {
-      app.httpClient.setDispatcher(globalThis.__mockAgent);
+  if (app?.httpClient && !mockState.__httpClientDispatchers.has(app.httpClient)) {
+    const dispatcher = app.httpClient.getDispatcher();
+    // Clients that use the global dispatcher already follow setGlobalDispatcher.
+    // Keep them global after restore, including Node.js 26's built-in dispatcher.
+    if (dispatcher !== getGlobalDispatcher()) {
+      mockState.__httpClientDispatchers.set(app.httpClient, dispatcher);
+      debug('add new httpClient, size: %d', mockState.__httpClientDispatchers.size);
     }
+  }
+  if (!mockState.__mockAgent) {
+    mockState.__mockAgent = new MockAgent();
+    setGlobalDispatcher(mockState.__mockAgent);
     debug('create new mockAgent');
   }
-  return globalThis.__mockAgent;
+  if (app?.httpClient && mockState.__httpClientDispatchers.has(app.httpClient)) {
+    app.httpClient.setDispatcher(mockState.__mockAgent);
+  }
+  return mockState.__mockAgent;
 }
 
 export async function restoreMockAgent(): Promise<void> {
   debug('restoreMockAgent start');
-  if (globalThis.__globalDispatcher) {
-    setGlobalDispatcher(globalThis.__globalDispatcher);
+  if (mockState.__globalDispatcher) {
+    setGlobalDispatcher(mockState.__globalDispatcher);
+    mockState.__globalDispatcher = undefined;
     debug('restore global dispatcher');
   }
-  debug('restore httpClient, size: %d', globalThis.__httpClientDispatchers.size);
-  for (const [httpClient, dispatcher] of globalThis.__httpClientDispatchers) {
+  debug('restore httpClient, size: %d', mockState.__httpClientDispatchers.size);
+  for (const [httpClient, dispatcher] of mockState.__httpClientDispatchers) {
     httpClient.setDispatcher(dispatcher);
   }
-  globalThis.__httpClientDispatchers.clear();
-  if (globalThis.__mockAgent) {
-    const agent = globalThis.__mockAgent;
-    globalThis.__mockAgent = null;
+  mockState.__httpClientDispatchers.clear();
+  if (mockState.__mockAgent) {
+    const agent = mockState.__mockAgent;
+    mockState.__mockAgent = null;
     await agent.close();
     debug('close mockAgent');
   }

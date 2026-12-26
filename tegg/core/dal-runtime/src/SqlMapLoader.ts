@@ -1,7 +1,8 @@
 import { type BaseDaoType, TableModel } from '@eggjs/dal-decorator';
-import type { Logger, SqlMap } from '@eggjs/tegg-types';
+import { SqlType, type Logger, type SqlMap } from '@eggjs/tegg-types';
 
 import { BaseSqlMapGenerator } from './BaseSqlMap.ts';
+import { NunjucksUtils, type SqlTemplateSource } from './NunjucksUtil.ts';
 import { TableSqlMap } from './TableSqlMap.ts';
 
 export class SqlMapLoader {
@@ -15,13 +16,25 @@ export class SqlMapLoader {
     this.tableModel = tableModel;
   }
 
-  load(): TableSqlMap {
+  private getSqlMap(): Record<string, SqlMap> {
     const baseSqlMapGenerator = new BaseSqlMapGenerator(this.tableModel, this.logger);
     const baseSqlMap = baseSqlMapGenerator.load();
-    const sqlMap = {
+    return {
       ...baseSqlMap,
       ...this.clazzExtension,
     };
-    return new TableSqlMap(this.tableModel.clazz.name, sqlMap);
+  }
+
+  precompile(): SqlTemplateSource[] {
+    const templates: SqlTemplateSource[] = [];
+    for (const [name, map] of Object.entries(this.getSqlMap())) {
+      if (map.type === SqlType.BLOCK) continue;
+      templates.push(NunjucksUtils.precompile(this.tableModel.clazz.name, name, map.sql || ''));
+    }
+    return templates;
+  }
+
+  load(): TableSqlMap {
+    return new TableSqlMap(this.tableModel.clazz.name, this.getSqlMap());
   }
 }

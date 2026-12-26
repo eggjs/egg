@@ -1,51 +1,32 @@
-# MCP Controller
+# MCP 控制器
 
-## 使用场景
+## 注册工具
 
-使用 mcp 触发器，可以快速便捷的让你的大模型接入。
+在已启用 Tegg 控制器的应用中安装 `@eggjs/mcp-proxy-plugin`、`@eggjs/tegg` 和 `zod`。在已有的插件配置中启用 MCP 代理。
 
-## 本地开发
-
-在编程界面可以通过`MCPController`装饰器声明一个类为 MCP 触发器，它将包含`Tool`，`Prompt`和`Resource`三种工具
-
-开发前请先添加插件。
-
-```typescript
-plugin.mcpProxy = true;
+```ts
+// config/plugin.ts
+export default {
+  mcpProxy: { enable: true, package: '@eggjs/mcp-proxy-plugin' },
+};
 ```
 
 ### Tool
 
-```typescript
-import { MCPController, ToolArgs, MCPToolResponse, MCPTool, ToolArgsSchema } from 'egg';
-import z from 'zod';
+`@MCPController` 的 `name` 指定 MCP 服务。下面的示例在 `HelloMCP` 上注册 `greet` 工具。
 
-export const ToolType = {
-  name: z.string({
-    description: 'npm package name',
-  }),
-};
+```ts
+// app/controller/hello.ts
+import { MCPController, MCPTool, ToolArgsSchema } from '@eggjs/tegg';
+import { z } from 'zod';
 
-// interface MCPToolParams {
-//     name?: string;
-//     description?: string;
-// }
+const args = { name: z.string() };
 
-@MCPController({
-  name: 'HelloMCP',
-})
-export class MCPFooController {
+@MCPController({ name: 'HelloMCP' })
+export class HelloController {
   @MCPTool()
-  // 请在这里用 typeof
-  async bar(@ToolArgsSchema(ToolType) args: ToolArgs<typeof ToolType>): Promise<MCPToolResponse> {
-    return {
-      content: [
-        {
-          type: 'text',
-          text: `海兔 npm 包: ${args.name} 不存在`,
-        },
-      ],
-    };
+  async greet(@ToolArgsSchema(args) input: { name: string }) {
+    return { content: [{ type: 'text' as const, text: 'Hello, ' + input.name }] };
   }
 }
 ```
@@ -53,7 +34,7 @@ export class MCPFooController {
 ### Prompt
 
 ```typescript
-import { MCPController, PromptArgs, MCPPromptResponse, MCPPrompt, PromptArgsSchema } from 'egg';
+import { MCPController, type PromptArgs, type MCPPromptResponse, MCPPrompt, PromptArgsSchema } from '@eggjs/tegg';
 import z from 'zod';
 
 export const PromptType = {
@@ -90,8 +71,7 @@ export class MCPFooController {
 ### Resource
 
 ```typescript
-import { MCPController, MCPResourceResponse, MCPResource } from 'egg';
-import z from 'zod';
+import { MCPController, type MCPResourceResponse, MCPResource } from '@eggjs/tegg';
 
 // export interface MCPResourceUriParams {
 //     name?: string;
@@ -133,7 +113,15 @@ export class MCPFooController {
 ### Notification
 
 ```typescript
-import { MCPController, ToolArgs, MCPToolResponse, MCPTool, ToolExtra, ToolArgsSchema, Extra } from 'egg';
+import {
+  MCPController,
+  type ToolArgs,
+  type MCPToolResponse,
+  MCPTool,
+  type ToolExtra,
+  ToolArgsSchema,
+  Extra,
+} from '@eggjs/tegg';
 import z from 'zod';
 
 export const NotificationType = {
@@ -268,88 +256,24 @@ export default class MCPDemoHTTPController {
 
 ## 单元测试
 
-> ⚠️ 注意：MCP 只支持 node >= 18。
+按照[单元测试指南](./unittest.md)配置 `@eggjs/mock` 和 Vitest。从 `@eggjs/controller-plugin` 的测试入口导入 `mcpRequest`，应用实例上不会增加同名方法。第二个参数填写 `@MCPController` 的 `name`。如果使用默认服务，直接调用 `mcpRequest(app)`。
 
-```typescript
-import path from 'node:path';
-import assert from 'node:assert';
-import { app } from 'egg-mock/bootstrap';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+```ts
+// test/hello.test.ts
+import assert from 'node:assert/strict';
+import { mcpRequest } from '@eggjs/controller-plugin/test/mcp';
+import { app } from '@eggjs/mock/bootstrap';
+import { it } from 'vitest';
 
-describe('plugin/controller/test/mcp/mcpcontroller.test.ts', () => {
-  it('should mcp work', async () => {
-    app.mockCsrf();
-    const client: Client = await app.mcpClient();
-
-    const resources = await client.listResources();
-    const prompts = await client.listPrompts();
-    const tools = await client.listTools();
-
-    assert.deepEqual(resources, {
-      resources: [
-        { uri: 'hitu://npm/tegg?version=4.10.0', name: 'tegg' },
-        { uri: 'hitu://npm/mcp?version=0.10.0', name: 'mcp' },
-      ],
-    });
-
-    assert.deepEqual(prompts, {
-      prompts: [{ name: 'foo', arguments: [{ name: 'name', required: true }] }],
-    });
-
-    assert.deepEqual(tools, {
-      tools: [
-        {
-          name: 'bar',
-          inputSchema: {
-            $schema: 'http://json-schema.org/draft-07/schema#',
-            additionalProperties: false,
-            properties: {
-              name: {
-                description: 'npm package name',
-                type: 'string',
-              },
-            },
-            required: ['name'],
-            type: 'object',
-          },
-        },
-      ],
-    });
-
-    const toolRes = await client.callTool({
-      name: 'bar',
-      arguments: {
-        name: 'aaa',
-      },
-    });
-    assert.deepEqual(toolRes, {
-      content: [{ type: 'text', text: '海兔 npm 包: aaa 不存在' }],
-    });
-
-    const promptRes = await client.getPrompt({
-      name: 'foo',
-      arguments: {
-        name: 'bbb',
-      },
-    });
-    assert.deepEqual(promptRes, {
-      messages: [
-        {
-          role: 'user',
-          content: {
-            type: 'text',
-            text: 'Generate a concise but descriptive commit message for these changes:\n\nbbb',
-          },
-        },
-      ],
-    });
-
-    const resourceRes = await client.readResource({
-      uri: 'hitu://npm/tegg?version=4.10.0',
-    });
-    assert.deepEqual(resourceRes, {
-      contents: [{ uri: 'hitu://npm/tegg?version=4.10.0', text: 'MOCK TEXT 张三' }],
-    });
-  });
+it('calls the greeting tool', async () => {
+  const client = await mcpRequest(app, 'HelloMCP').streamable().connect();
+  try {
+    const result = await client.callTool('greet', { name: 'Egg' });
+    assert.deepEqual(result.content, [{ type: 'text', text: 'Hello, Egg' }]);
+  } finally {
+    await client.close();
+  }
 });
 ```
+
+也可以用 `.sse()` 或 `.stateless()` 测试其他传输方式。调用 `.connect()` 后，请在 `finally` 中关闭客户端。如果只发一次请求，`await mcpRequest(app, 'HelloMCP').listTools()` 会自动创建和关闭客户端。

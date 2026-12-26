@@ -8,10 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Branch to release from'
+        description: 'Branch to release from (must be a protected release branch)'
         required: true
-        default: 'next'
-        type: string
+        default: 'main'
+        type: choice
+        options:
+          - next
+          - main
       version_type:
         description: 'Version bump type'
         required: true
@@ -44,6 +47,12 @@ jobs:
   release:
     name: Manual Release
     runs-on: ubuntu-latest
+    environment: release
+    env:
+      RELEASE_BRANCH: ${{ github.event.inputs.branch }}
+      RELEASE_VERSION_TYPE: ${{ github.event.inputs.version_type }}
+      RELEASE_PRERELEASE_TAG: ${{ github.event.inputs.prerelease_tag }}
+      RELEASE_DRY_RUN: ${{ github.event.inputs.dry_run }}
 
     concurrency:
       group: release-${{ github.event.inputs.branch }}
@@ -51,28 +60,50 @@ jobs:
 
     permissions:
       contents: write
-      packages: write
       id-token: write
 
     steps:
+      # Validate the release branch and require the workflow ref to match it.
+      # Use the full ref to reject tags with the same name as a release branch.
+      - name: Guard release branch
+        env:
+          INPUT_BRANCH: ${{ github.event.inputs.branch }}
+          DISPATCH_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$INPUT_BRANCH" in
+            next|main) ;;
+            *) echo "::error::Disallowed release branch '$INPUT_BRANCH' (allowed: next, main)"; exit 1 ;;
+          esac
+          if [ "$DISPATCH_REF" != "refs/heads/$INPUT_BRANCH" ]; then
+            echo "::error::Dispatched from '$DISPATCH_REF' but branch input is '$INPUT_BRANCH'. Re-run 'Use workflow from' set to '$INPUT_BRANCH'."
+            exit 1
+          fi
+
       - name: Checkout
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.branch }}
           fetch-depth: 0
           token: ${{ secrets.GIT_TOKEN }}
+          persist-credentials: true # zizmor: ignore[artipacked] -- Push the release commit and tags with GIT_TOKEN.
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@41ff72655975bd51cab0327fa583b6e92b6d3061 # v4
+      - name: Setup utoo
+        uses: utooland/setup-utoo@3a51006d0b66afcc32d1b9177a4b200b74f4a8cb # pinned from main
+        with:
+          utoo-version: 'latest'
 
       - name: Setup Node.js
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+          check-latest: true
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: |
+          ut install
+          git diff --exit-code -- package.json
 
       - name: Configure Git
         run: |
@@ -123,20 +154,20 @@ jobs:
         if: ${{ github.event.inputs.dry_run == 'true' }}
         run: |
           echo "🧪 Running version bump in dry-run mode..."
-          if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-            node scripts/version.js ${{ github.event.inputs.version_type }} --prerelease-tag=${{ github.event.inputs.prerelease_tag }} --dry-run
+          if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+            node scripts/version.js "$RELEASE_VERSION_TYPE" --prerelease-tag="$RELEASE_PRERELEASE_TAG" --dry-run
           else
-            node scripts/version.js ${{ github.event.inputs.version_type }} --dry-run
+            node scripts/version.js "$RELEASE_VERSION_TYPE" --dry-run
           fi
 
       - name: Version bump
         if: ${{ github.event.inputs.dry_run != 'true' && steps.detect.outputs.skip_version_bump != 'true' }}
         run: |
           echo "🚀 Running version bump..."
-          if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-            node scripts/version.js ${{ github.event.inputs.version_type }} --prerelease-tag=${{ github.event.inputs.prerelease_tag }}
+          if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+            node scripts/version.js "$RELEASE_VERSION_TYPE" --prerelease-tag="$RELEASE_PRERELEASE_TAG"
           else
-            node scripts/version.js ${{ github.event.inputs.version_type }}
+            node scripts/version.js "$RELEASE_VERSION_TYPE"
           fi
 
           NEW_TAG=$(git describe --tags --abbrev=0)
@@ -145,38 +176,38 @@ jobs:
       - name: Push version commit and tags
         if: ${{ github.event.inputs.dry_run != 'true' && steps.detect.outputs.need_push != 'false' }}
         run: |
-          echo "📤 Pushing to origin/${{ github.event.inputs.branch }} with tags..."
-          git push origin ${{ github.event.inputs.branch }} --tags
+          echo "📤 Pushing to origin/$RELEASE_BRANCH with tags..."
+          git push origin "$RELEASE_BRANCH" --tags
 
       - name: Run build
-        run: pnpm build
+        run: ut run build
 
       - name: Publish packages (dry run)
         if: ${{ github.event.inputs.dry_run == 'true' }}
         run: |
-          if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-            node scripts/publish.js --tag=${{ github.event.inputs.prerelease_tag }} --dry-run
+          if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+            node scripts/publish.js --tag="$RELEASE_PRERELEASE_TAG" --dry-run --version-type="$RELEASE_VERSION_TYPE" --prerelease-tag="$RELEASE_PRERELEASE_TAG"
           else
-            node scripts/publish.js --tag=latest --dry-run
+            node scripts/publish.js --tag=latest --dry-run --version-type="$RELEASE_VERSION_TYPE"
           fi
 
       - name: Publish packages
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
-          if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-            node scripts/publish.js --tag=${{ github.event.inputs.prerelease_tag }} --provenance
+          if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+            node scripts/publish.js --tag="$RELEASE_PRERELEASE_TAG" --provenance
           else
             node scripts/publish.js --tag=latest --provenance
           fi
 
       - name: Create GitHub Release (draft)
         if: ${{ !cancelled() && github.event.inputs.dry_run != 'true' && env.NEW_TAG != '' }}
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
-          github-token: ${{ secrets.GIT_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const tag = process.env.NEW_TAG;
-            const versionType = '${{ github.event.inputs.version_type }}';
+            const versionType = process.env.RELEASE_VERSION_TYPE;
 
             // Idempotent: check if release already exists (safe for retry)
             try {
@@ -236,30 +267,32 @@ jobs:
 
       - name: Summary
         if: ${{ !cancelled() }}
+        env:
+          SKIP_VERSION_BUMP: ${{ steps.detect.outputs.skip_version_bump }}
         run: |
           echo "## 🎉 Release Summary" >> $GITHUB_STEP_SUMMARY
 
-          if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+          if [ "$RELEASE_DRY_RUN" == "true" ]; then
             echo "### 🧪 Dry Run Completed" >> $GITHUB_STEP_SUMMARY
-            echo "- Version bump: **${{ github.event.inputs.version_type }}**" >> $GITHUB_STEP_SUMMARY
-            echo "- Branch: **${{ github.event.inputs.branch }}**" >> $GITHUB_STEP_SUMMARY
-            if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-              echo "- npm tag: **${{ github.event.inputs.prerelease_tag }}**" >> $GITHUB_STEP_SUMMARY
+            echo "- Version bump: **$RELEASE_VERSION_TYPE**" >> $GITHUB_STEP_SUMMARY
+            echo "- Branch: **$RELEASE_BRANCH**" >> $GITHUB_STEP_SUMMARY
+            if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+              echo "- npm tag: **$RELEASE_PRERELEASE_TAG**" >> $GITHUB_STEP_SUMMARY
             else
               echo "- npm tag: **latest**" >> $GITHUB_STEP_SUMMARY
             fi
             echo "- Status: **Dry run - no changes made**" >> $GITHUB_STEP_SUMMARY
           else
-            if [ "${{ steps.detect.outputs.skip_version_bump }}" == "true" ]; then
+            if [ "$SKIP_VERSION_BUMP" == "true" ]; then
               echo "### 🔄 Retry Release Completed" >> $GITHUB_STEP_SUMMARY
             else
               echo "### ✅ Release Completed" >> $GITHUB_STEP_SUMMARY
             fi
-            echo "- Version bump: **${{ github.event.inputs.version_type }}**" >> $GITHUB_STEP_SUMMARY
-            echo "- Branch: **${{ github.event.inputs.branch }}**" >> $GITHUB_STEP_SUMMARY
+            echo "- Version bump: **$RELEASE_VERSION_TYPE**" >> $GITHUB_STEP_SUMMARY
+            echo "- Branch: **$RELEASE_BRANCH**" >> $GITHUB_STEP_SUMMARY
             echo "- Tag: **$NEW_TAG**" >> $GITHUB_STEP_SUMMARY
-            if [[ "${{ github.event.inputs.version_type }}" == pre* ]]; then
-              echo "- npm tag: **${{ github.event.inputs.prerelease_tag }}**" >> $GITHUB_STEP_SUMMARY
+            if [[ "$RELEASE_VERSION_TYPE" == pre* ]]; then
+              echo "- npm tag: **$RELEASE_PRERELEASE_TAG**" >> $GITHUB_STEP_SUMMARY
             else
               echo "- npm tag: **latest**" >> $GITHUB_STEP_SUMMARY
             fi

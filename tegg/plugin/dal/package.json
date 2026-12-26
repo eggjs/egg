@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/dal-plugin",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "dal plugin for egg",
   "keywords": [
     "dal",
@@ -23,13 +23,9 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./app": "./src/app.ts",
-    "./app/extend/application": "./src/app/extend/application.ts",
     "./lib/DalModuleLoadUnitHook": "./src/lib/DalModuleLoadUnitHook.ts",
     "./lib/DalTableEggPrototypeHook": "./src/lib/DalTableEggPrototypeHook.ts",
     "./lib/DataSource": "./src/lib/DataSource.ts",
@@ -42,11 +38,8 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
-      "./app": "./dist/app.js",
-      "./app/extend/application": "./dist/app/extend/application.js",
       "./lib/DalModuleLoadUnitHook": "./dist/lib/DalModuleLoadUnitHook.js",
       "./lib/DalTableEggPrototypeHook": "./dist/lib/DalTableEggPrototypeHook.js",
       "./lib/DataSource": "./dist/lib/DataSource.js",
@@ -57,10 +50,8 @@
       "./lib/TransactionPrototypeHook": "./dist/lib/TransactionPrototypeHook.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "@eggjs/aop-decorator": "workspace:*",
@@ -83,12 +74,10 @@
     "@eggjs/tracer": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "globby": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@eggjs/tegg-plugin": "workspace:*",
-    "egg": "workspace:*"
+    "@eggjs/tegg-plugin": "workspace:*"
   },
   "engines": {
     "node": ">=22.18.0"

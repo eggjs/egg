@@ -1,5 +1,6 @@
 {
   "name": "example-ts-error-stack",
+  "type": "module",
   "egg": {
     "typescript": true
   }

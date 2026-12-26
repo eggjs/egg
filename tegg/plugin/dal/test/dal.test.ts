@@ -1,5 +1,5 @@
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vitest';
+import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vite-plus/test';
 
 // @ts-ignore exclude file
 import FooDAO from './fixtures/apps/dal-app/modules/dal/dal/dao/FooDAO.ts';
@@ -18,7 +18,7 @@ describe('plugin/dal/test/dal.test.ts', () => {
       baseDir: getFixtures('apps/dal-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

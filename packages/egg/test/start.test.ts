@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { describe, it, afterAll, beforeAll } from 'vitest';
+import { describe, it, afterAll, beforeAll } from 'vite-plus/test';
 
 import { singleProcessApp, type SingleModeApplication } from './utils.ts';
 

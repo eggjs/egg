@@ -156,7 +156,7 @@ export default abstract class ApplicationUnittest extends Application {
    * @param {String} methodName - method
    * @param {Object|Function|Error} fn - mock you data
    */
-  mockService(service: string | any, methodName: string, fn: any): this {
+  mockService(service: any, methodName: string, fn: any): this {
     if (typeof service === 'string') {
       const splits = service.split('.');
       service = this.serviceClasses;
@@ -176,7 +176,7 @@ export default abstract class ApplicationUnittest extends Application {
    * @param {String} methodName - method
    * @param {Error} [err] - error information
    */
-  mockServiceError(service: string | any, methodName: string, err?: string | Error): this {
+  mockServiceError(service: any, methodName: string, err?: string | Error): this {
     if (typeof err === 'string') {
       err = new Error(err);
     }
@@ -276,15 +276,15 @@ export default abstract class ApplicationUnittest extends Application {
     if (!cookies) {
       return this;
     }
-    const createContext = this.createContext;
-    mock(this, 'createContext', function (this: any, req: any, res: any) {
-      const ctx = createContext.call(this, req, res);
-      const getCookie = ctx.cookies.get;
-      mock(ctx.cookies, 'get', function (this: any, key: string, opts: any) {
+    const createContext = this.createContext.bind(this);
+    mock(this, 'createContext', (req: any, res: any) => {
+      const ctx = createContext(req, res);
+      const getCookie = ctx.cookies.get.bind(ctx.cookies);
+      mock(ctx.cookies, 'get', (key: string, opts: any) => {
         if (cookies[key]) {
           return cookies[key];
         }
-        return getCookie.call(this, key, opts);
+        return getCookie(key, opts);
       });
       return ctx;
     });
@@ -432,13 +432,13 @@ export default abstract class ApplicationUnittest extends Application {
 
     const transport = new Transport(logger.options);
     // https://github.com/eggjs/egg-logger/blob/master/lib/logger.js#L64
-    const log = logger.log;
+    const log = logger.log.bind(logger);
     const mockLogs: string[] = [];
     mock(logger, '_mockLogs', mockLogs);
     mock(logger, 'log', (level: LoggerLevel, args: any[], meta: LoggerMeta) => {
       const message = transport.log(level, args, meta);
       mockLogs.push(message);
-      log.apply(logger, [level, args, meta]);
+      log(level, args, meta);
     });
   }
 

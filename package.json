@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/monorepo",
-  "version": "4.1.2-beta.9",
+  "version": "4.3.0",
   "private": true,
   "description": "Eggjs framework monorepo",
   "license": "MIT",
@@ -13,19 +13,14 @@
   ],
   "type": "module",
   "scripts": {
-    "clean-dist": "ut run clean --workspaces --if-present",
-    "build": "tsdown",
-    "prelint": "ut run clean-dist",
-    "lint": "oxlint --type-aware --type-check --quiet",
-    "fmt": "oxfmt",
-    "typecheck": "ut run clean-dist && ut run typecheck --workspaces --if-present",
-    "fmtcheck": "oxfmt --check .",
-    "pretest": "ut run clean-dist && ut run pretest --workspaces --if-present",
-    "test": "vitest run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
-    "test:cov": "ut run test -- --coverage",
-    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
-    "preci": "ut run pretest --workspaces --if-present",
+    "prebuild": "node --test scripts/test/check-package.test.js",
+    "build": "vp pack",
+    "check": "vp check",
+    "fmt": "vp fmt",
+    "pretest": "ut run pretest --workspaces --if-present",
+    "test": "vp test run --bail 1 --retry 2 --testTimeout 20000 --hookTimeout 20000",
     "ci": "ut run test -- --coverage",
+    "benchmark:ci-test": "node scripts/ci-test-benchmark.js",
     "dev:services:start": "node scripts/dev-services.js start",
     "dev:services:stop": "node scripts/dev-services.js stop",
     "dev:services:status": "node scripts/dev-services.js status",
@@ -37,7 +32,7 @@
     "example:dev:typescript": "ut run dev --workspace helloworld-typescript",
     "example:dev:tegg": "ut run dev --workspace helloworld-tegg",
     "example:test:all": "ut run test --workspace 'helloworld-*' --if-present",
-    "prepare": "husky",
+    "prepare": "vp config --no-agent",
     "version:patch": "node scripts/version.js patch",
     "version:minor": "node scripts/version.js minor",
     "version:major": "node scripts/version.js major",
@@ -50,45 +45,46 @@
     "version:rc": "node scripts/version.js prerelease --prerelease-tag=rc"
   },
   "devDependencies": {
+    "@e18e/eslint-plugin": "catalog:",
     "@eggjs/bin": "workspace:*",
     "@eggjs/tsconfig": "workspace:*",
+    "@oxc-node/core": "catalog:",
     "@types/content-type": "catalog:",
     "@types/js-yaml": "catalog:",
     "@types/koa-compose": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
-    "c8": "catalog:",
-    "husky": "catalog:",
     "js-yaml": "catalog:",
-    "lint-staged": "catalog:",
     "mocha": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "publint": "catalog:",
-    "rimraf": "catalog:",
-    "semver": "catalog:",
-    "tsdown": "catalog:",
-    "tsx": "catalog:",
+    "smol-toml": "catalog:",
     "typescript": "catalog:",
     "unplugin-unused": "catalog:",
     "urllib": "catalog:",
     "utoo": "catalog:",
+    "verkit": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
-  },
-  "lint-staged": {
-    "*": [
-      "oxfmt --no-error-on-unmatched-pattern",
-      "oxlint --type-aware --fix"
-    ]
   },
   "engines": {
     "node": ">=22.18.0"
   },
   "optionalDependencies": {
-    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.0.28"
+    "@utoo/utoo-mingw64_nt-10.0-26100-x64": "npm:@utoo/utoo-win32-x64@1.1.14"
   },
-  "packageManager": "pnpm@10.28.0"
+  "workspaces": [
+    "packages/*",
+    "plugins/*",
+    "examples/*",
+    "tools/*",
+    "site",
+    "tegg/core/*",
+    "tegg/plugin/*",
+    "tegg/standalone/*"
+  ],
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vitest": "5.1.2"
+  }
 }
