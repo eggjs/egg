@@ -111,7 +111,7 @@ describe.skipIf(process.platform === 'win32')('test/csp.test.ts', () => {
         // not the predictable value Math.random()===0 would produce
         expect(res1.text).not.toBe('u'.repeat(16));
       } finally {
-        mm.restore();
+        await mm.restore();
       }
     });
   });
