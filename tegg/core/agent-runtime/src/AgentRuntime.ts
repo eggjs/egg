@@ -11,6 +11,7 @@ import type {
   ThreadObject,
   ThreadObjectWithMessages,
   RunObject,
+  RunRecord,
   AgentMessage,
   AgentStore,
   RunUsage,
@@ -132,22 +133,10 @@ export class AgentRuntime {
     RunStatus.Expired,
   ]);
 
-  // Statuses that must short-circuit the "write Completed" path in the
-  // execution loops. Covers a TOCTOU window where another actor (most
-  // notably cancelRun's commit-timeout watchdog, which writes Failed) sets
-  // a terminal state while this worker has just exited the for-await loop
-  // but hasn't yet written rb.complete(). Completed is intentionally
-  // excluded so the normal success path is not routed through here.
-  private static readonly POST_LOOP_TERMINAL_STATUSES = new Set<RunStatus>([
-    RunStatus.Cancelling,
-    RunStatus.Cancelled,
-    RunStatus.Failed,
-    RunStatus.Expired,
-  ]);
-
   private store: AgentStore;
   private runningTasks: Map<string, RunTaskState>;
   private runBuffers: Map<string, RunEventBuffer>;
+  private runStatusWriteTails: Map<string, Promise<void>>;
   private executor: AgentExecutor;
   private logger: EggLogger;
   private cancelCommitTimeoutMs: number;
@@ -162,6 +151,7 @@ export class AgentRuntime {
     this.cancelCommitTimeoutMs = options.cancelCommitTimeoutMs ?? DEFAULT_CANCEL_COMMIT_TIMEOUT_MS;
     this.runningTasks = new Map();
     this.runBuffers = new Map();
+    this.runStatusWriteTails = new Map();
   }
 
   async createThread(options?: CreateThreadOptions): Promise<ThreadObject> {
@@ -258,7 +248,10 @@ export class AgentRuntime {
     // visible to OSS-polling readers incrementally.
     const { flush, flushQuietly } = this.createMessageFlusher(threadId, run.id, input, task, normalized);
     try {
-      await this.store.updateRun(run.id, rb.start());
+      const notStarted = await this.startRun(run.id, rb);
+      if (notStarted) {
+        return RunBuilder.create(notStarted, threadId).snapshot();
+      }
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
@@ -289,28 +282,13 @@ export class AgentRuntime {
         return RunBuilder.fromRecord(latest).snapshot();
       }
 
-      // TOCTOU: another worker (e.g. cancelRun, or its commit-timeout
-      // watchdog which writes Failed) may have terminated this run while
-      // we were finishing the last iterator.next(). Respect the already-set
-      // terminal state instead of overwriting it with Completed.
-      const currentRun = await this.store.getRun(run.id);
-      if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+      const notCompleted = await this.completeRun(run.id, rb, abortController.signal, normalized, flush);
+      if (notCompleted) {
         await flushQuietly();
         await this.finaliseAbortedRun(run.id);
         const latest = await this.store.getRun(run.id);
         return RunBuilder.fromRecord(latest).snapshot();
       }
-
-      const usage = this.resolveUsage(normalized);
-
-      // Final flush on the success path: forces past the commit gate so a run
-      // that finished normally always persists its full transcript even if it
-      // never committed (a system-only run, or a conservative isSessionCommitted).
-      // Usually a no-op tail since the loop already mirrored each message.
-      // Errors propagate so a failed persist routes through the catch.
-      await flush(true);
-
-      await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
 
       return rb.snapshot();
     } catch (err: unknown) {
@@ -326,7 +304,7 @@ export class AgentRuntime {
       // No-op if the success path already appended (avoids duplicate history).
       await flushQuietly();
       try {
-        await this.store.updateRun(run.id, rb.fail(err as Error));
+        await this.failRun(run.id, err as Error);
       } catch (storeErr) {
         this.logger.error('[AgentRuntime] failed to update run status after syncRun error:', storeErr);
       }
@@ -371,7 +349,7 @@ export class AgentRuntime {
       // createMessageFlusher for the commit-gate + idempotency semantics).
       const { flush, flushQuietly } = this.createMessageFlusher(threadId, run.id, input, task, normalized);
       try {
-        await this.store.updateRun(run.id, rb.start());
+        if (await this.startRun(run.id, rb)) return;
 
         for await (const msg of this.executor.execRun(input, abortController.signal)) {
           if (abortController.signal.aborted) {
@@ -396,22 +374,11 @@ export class AgentRuntime {
           return;
         }
 
-        // TOCTOU: respect any terminal-ish status set by another worker
-        // (cancelRun, its commit-timeout watchdog which writes Failed, or
-        // an external expiration) instead of overwriting it with Completed.
-        const currentRun = await this.store.getRun(run.id);
-        if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+        const notCompleted = await this.completeRun(run.id, rb, abortController.signal, normalized, flush);
+        if (notCompleted) {
           await flushQuietly();
-          return;
+          await this.finaliseAbortedRun(run.id);
         }
-
-        const usage = this.resolveUsage(normalized);
-
-        // Final flush on the success path: forces past the commit gate (see
-        // syncRun) so a normally-finished run always persists its transcript.
-        await flush(true);
-
-        await this.store.updateRun(run.id, rb.complete(usage, this.resolveApiDurationMs(normalized)));
       } catch (err: unknown) {
         if (!abortController.signal.aborted) {
           // Non-abort failure (e.g. upstream stream terminated mid-turn).
@@ -420,10 +387,7 @@ export class AgentRuntime {
           // path already appended (avoids duplicate history).
           await flushQuietly();
           try {
-            const currentRun = await this.store.getRun(run.id);
-            if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
-              await this.store.updateRun(run.id, rb.fail(err as Error));
-            }
+            await this.failRun(run.id, err as Error);
           } catch (storeErr) {
             this.logger.error('[AgentRuntime] failed to update run status after error:', storeErr);
           }
@@ -550,7 +514,11 @@ export class AgentRuntime {
     // and always per-message; this flush controls the persisted thread mirror.
     const { flush, flushQuietly } = this.createMessageFlusher(threadId, runId, input, task, normalized);
     try {
-      await this.store.updateRun(runId, rb.start());
+      const notStarted = await this.startRun(runId, rb);
+      if (notStarted) {
+        this.pushEvent(buffer, 'error', { message: notStarted.status, runId });
+        return;
+      }
 
       for await (const msg of this.executor.execRun(input, abortController.signal)) {
         if (abortController.signal.aborted) {
@@ -584,21 +552,15 @@ export class AgentRuntime {
         return;
       }
 
-      // TOCTOU: respect any terminal-ish status set by another worker
-      // (cancelRun, its commit-timeout watchdog which writes Failed, or
-      // an external expiration) instead of overwriting it with Completed.
-      const currentRun = await this.store.getRun(runId);
-      if (AgentRuntime.POST_LOOP_TERMINAL_STATUSES.has(currentRun.status)) {
+      const notCompleted = await this.completeRun(runId, rb, abortController.signal, normalized, flush);
+      if (notCompleted) {
         await flushQuietly();
-        this.pushEvent(buffer, 'error', { message: currentRun.status, runId });
+        await this.finaliseAbortedRun(runId);
+        // Still in_progress means the abort stopped the completion.
+        const message = notCompleted.status === RunStatus.InProgress ? 'cancelled' : notCompleted.status;
+        this.pushEvent(buffer, 'error', { message, runId });
         return;
       }
-
-      // Final flush on the success path: forces past the commit gate (see
-      // syncRun) so a normally-finished run always persists its transcript.
-      const usage = this.resolveUsage(normalized);
-      await flush(true);
-      await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
 
       this.pushEvent(buffer, 'done', { result: 'success', runId });
     } catch (err: unknown) {
@@ -609,10 +571,7 @@ export class AgentRuntime {
         // already appended (avoids duplicate history).
         await flushQuietly();
         try {
-          const currentRun = await this.store.getRun(runId);
-          if (currentRun.status !== RunStatus.Cancelling && currentRun.status !== RunStatus.Cancelled) {
-            await this.store.updateRun(runId, rb.fail(err as Error));
-          }
+          await this.failRun(runId, err as Error);
         } catch (storeErr) {
           this.logger.error('[AgentRuntime] failed to update run status after error:', storeErr);
         }
@@ -927,16 +886,118 @@ export class AgentRuntime {
    */
   private async finaliseAbortedRun(runId: string): Promise<void> {
     try {
-      const current = await this.store.getRun(runId);
-      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
-      if (current.status === RunStatus.Cancelling) return;
+      await this.runExclusiveStatusWrite(runId, async () => {
+        const current = await this.store.getRun(runId);
+        if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return;
+        if (current.status === RunStatus.Cancelling) return;
 
-      const rb = RunBuilder.fromRecord(current);
-      await this.store.updateRun(runId, rb.cancelling());
-      await this.store.updateRun(runId, rb.cancel());
+        const rb = RunBuilder.fromRecord(current);
+        await this.store.updateRun(runId, rb.cancelling());
+        await this.store.updateRun(runId, rb.cancel());
+      });
     } catch (err) {
       this.logger.error('[AgentRuntime] failed to finalise aborted run:', err);
     }
+  }
+
+  /**
+   * Serialize read-check-write sequences on one run's status within this
+   * AgentRuntime instance. `AgentStore.updateRun` is an unconditional
+   * read-merge-write, so the run task and cancelRun (with its commit watchdog)
+   * would otherwise act on a stale read and overwrite each other's verdict.
+   * Each `fn` re-reads the run and decides from the stored status.
+   *
+   * Never wait for the executor, the commit or a task's promise inside `fn`:
+   * cancelRun waits for the task, and the task needs this lock to finish. A
+   * store call inside `fn` delays cancelRun until it settles, so the store has
+   * to time out its own requests (oss-client does, after 60s by default).
+   * Writers that go through another AgentRuntime instance are not serialized,
+   * even when they share the store and run in this process.
+   */
+  private async runExclusiveStatusWrite<T>(runId: string, fn: () => Promise<T>): Promise<T> {
+    const previous = this.runStatusWriteTails.get(runId) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = previous.then(() => current);
+    this.runStatusWriteTails.set(runId, tail);
+
+    await previous;
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (this.runStatusWriteTails.get(runId) === tail) {
+        this.runStatusWriteTails.delete(runId);
+      }
+    }
+  }
+
+  /**
+   * Move the run from queued to in_progress. Returns the stored record without
+   * writing when another actor has already moved the run out of queued
+   * (cancelRun wrote cancelling, or its watchdog wrote failed). That actor owns
+   * the run, so the caller must not start the executor.
+   */
+  private async startRun(runId: string, rb: RunBuilder): Promise<RunRecord | undefined> {
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.Queued) return current;
+      await this.store.updateRun(runId, rb.start());
+      return undefined;
+    });
+  }
+
+  /**
+   * Check, flush and complete as one critical section, so cancelRun or its
+   * commit watchdog cannot write between the check and the completed write.
+   *
+   * Returns the stored record without completing in two cases, and the caller
+   * then runs finaliseAbortedRun:
+   * - another actor moved the run out of in_progress; that status stays.
+   * - `signal` aborted before the final flush (an external signal or
+   *   destroy(), which write no status). The record is still in_progress.
+   *
+   * The final flush is the point of no return. It can store the transcript of
+   * a run that never committed, and AgentStore cannot remove messages, so once
+   * it succeeds the run completes even if `signal` aborted in the meantime.
+   */
+  private async completeRun(
+    runId: string,
+    rb: RunBuilder,
+    signal: AbortSignal,
+    normalized: NormalizedMessage[],
+    flush: (force?: boolean) => Promise<void>,
+  ): Promise<RunRecord | undefined> {
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.InProgress || signal.aborted) return current;
+
+      // Final flush on the success path: forces past the commit gate so a run
+      // that finished normally always persists its full transcript even if it
+      // never committed (a system-only run, or a conservative isSessionCommitted).
+      // Usually a no-op tail since the loop already mirrored each message.
+      // Errors propagate so a failed persist routes through the caller's catch.
+      await flush(true);
+
+      const usage = this.resolveUsage(normalized);
+      await this.store.updateRun(runId, rb.complete(usage, this.resolveApiDurationMs(normalized)));
+      return undefined;
+    });
+  }
+
+  /**
+   * Mark the run failed after a run task error. Skips the write once the run
+   * has left queued/in_progress: cancelRun owns a cancelling run, and a
+   * terminal status is final.
+   */
+  private async failRun(runId: string, err: Error): Promise<void> {
+    await this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (current.status !== RunStatus.Queued && current.status !== RunStatus.InProgress) return;
+      await this.store.updateRun(runId, RunBuilder.fromRecord(current).fail(err));
+    });
   }
 
   private async *readEventsFromFile(filePath: string, afterSeq: number): AsyncGenerator<StreamEvent> {
@@ -1044,7 +1105,9 @@ export class AgentRuntime {
    * reports its session is safely committed to storage, and the task has
    * been aborted and the thread persisted, or (b) the commit watchdog times
    * out, in which case the run is marked `failed` (not `cancelled`) and
-   * AgentTimeoutError is thrown to the caller.
+   * AgentTimeoutError is thrown to the caller. A run that reaches a terminal
+   * status before cancelRun writes `cancelling` keeps it, and cancelRun
+   * returns that snapshot.
    *
    * The hold is there to guarantee that whatever user input the thread
    * records on abort is also present in the executor's own persistent
@@ -1058,8 +1121,20 @@ export class AgentRuntime {
       throw new AgentConflictError(`Cannot cancel run with status '${run.status}'`);
     }
 
-    const rb = RunBuilder.fromRecord(run);
-    await this.store.updateRun(runId, rb.cancelling());
+    // The run task may have finished since the read above: re-read under the
+    // status lock and return a terminal status as is. A repeat call finds the
+    // run already cancelling and has nothing to write.
+    const finished = await this.runExclusiveStatusWrite(runId, async () => {
+      const current = await this.store.getRun(runId);
+      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(current.status)) return current;
+      if (current.status !== RunStatus.Cancelling) {
+        await this.store.updateRun(runId, RunBuilder.fromRecord(current).cancelling());
+      }
+      return undefined;
+    });
+    if (finished) {
+      return RunBuilder.fromRecord(finished).snapshot();
+    }
 
     const task = this.runningTasks.get(runId);
     if (task) {
@@ -1082,7 +1157,11 @@ export class AgentRuntime {
             this.cancelCommitTimeoutMs,
           );
           try {
-            await this.store.updateRun(runId, rb.fail(err as Error));
+            await this.runExclusiveStatusWrite(runId, async () => {
+              const current = await this.store.getRun(runId);
+              if (current.status !== RunStatus.Cancelling) return;
+              await this.store.updateRun(runId, RunBuilder.fromRecord(current).fail(err as Error));
+            });
           } catch (storeErr) {
             this.logger.error('[AgentRuntime] failed to mark run failed after cancel timeout:', storeErr);
           }
@@ -1099,20 +1178,26 @@ export class AgentRuntime {
       });
     }
 
-    const freshRun = await this.store.getRun(runId);
-    if (AgentRuntime.TERMINAL_RUN_STATUSES.has(freshRun.status)) {
-      return RunBuilder.fromRecord(freshRun).snapshot();
-    }
+    return this.runExclusiveStatusWrite(runId, async () => {
+      const freshRun = await this.store.getRun(runId);
+      const rb = RunBuilder.fromRecord(freshRun);
+      if (AgentRuntime.TERMINAL_RUN_STATUSES.has(freshRun.status)) {
+        return rb.snapshot();
+      }
 
-    try {
-      await this.store.updateRun(runId, rb.cancel());
-    } catch (err) {
-      this.logger.error('[AgentRuntime] failed to write cancelled state after cancelling:', err);
-      const fallback = await this.store.getRun(runId);
-      return RunBuilder.fromRecord(fallback).snapshot();
-    }
+      try {
+        // When another instance owns the run, its start write can land after
+        // cancelling and restore in_progress. The cancel still applies.
+        rb.cancelling();
+        await this.store.updateRun(runId, rb.cancel());
+      } catch (err) {
+        this.logger.error('[AgentRuntime] failed to write cancelled state after cancelling:', err);
+        const fallback = await this.store.getRun(runId);
+        return RunBuilder.fromRecord(fallback).snapshot();
+      }
 
-    return rb.snapshot();
+      return rb.snapshot();
+    });
   }
 
   async waitForPendingTasks(): Promise<void> {
