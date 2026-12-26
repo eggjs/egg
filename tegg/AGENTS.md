@@ -22,7 +22,7 @@ The tegg packages are organized as follows within the main monorepo:
 ```
 core/          # 24 core packages - decorators, runtime, metadata, loaders
 plugin/        # 10 plugin packages - Egg.js plugins that integrate core functionality
-standalone/    # 1 standalone package - standalone runtime without Egg.js
+standalone/    # Standalone runtime and Service Worker packages
 ```
 
 **Dependency Management:**
@@ -47,12 +47,19 @@ standalone/    # 1 standalone package - standalone runtime without Egg.js
 
 - **plugin/tegg**: Main Egg.js plugin integrating tegg runtime
 - **plugin/config**: Module configuration support
-- **plugin/controller**: HTTP controller decorator support
+- **plugin/controller**: Registers controllers in Egg, including HTTP, MCP, and WebSocket controllers
 - **plugin/aop**: AOP runtime integration
 - **plugin/eventbus**: Event bus system
 - **plugin/schedule**: Scheduled task support
 - **plugin/dal**: Data access layer
 - **plugin/orm**: Leoric ORM integration
+
+### WebSocket controllers
+
+Egg and Service Worker share the WebSocket adapter in `core/controller-runtime`.
+For routing or lifecycle changes, check both hosts. Egg registers routes in
+`plugin/controller`. The [Service Worker Node.js server](standalone/service-worker/README.md#websocket-upgrades)
+dispatches upgrades to `standalone/service-worker-controller` as `websocket` events.
 
 ## Development Commands
 
