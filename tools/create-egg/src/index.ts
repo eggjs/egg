@@ -240,8 +240,13 @@ export async function init(): Promise<void> {
     initialValue: true,
   });
   if (runGitInit) {
-    spawnSync('git', ['init', cdProjectName], { stdio: 'pipe' });
-    prompts.log.success('Git repository initialized');
+    try {
+      spawnSync('git', ['init', cdProjectName], { stdio: 'pipe' });
+      prompts.log.success('Git repository initialized');
+    } catch (err) {
+      // On Windows, cross-spawn throws if the path of the git executable contains `%` or `^`
+      prompts.log.warn(`Failed to initialize git repository: ${(err as Error).message}`);
+    }
   }
 
   let doneMessage = '';
