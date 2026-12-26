@@ -12,7 +12,7 @@ export const SCHEDULE_PARAMS: symbol = Symbol.for('EggPrototype#schedule#params'
 export const SCHEDULE_OPTIONS: symbol = Symbol.for('EggPrototype#schedule#options');
 export const SCHEDULE_METADATA: symbol = Symbol.for('EggPrototype#schedule#metadata');
 
-export type ScheduleTypeLike = ScheduleType | string;
+export type ScheduleTypeLike = string;
 
 export interface ScheduleParams<T> {
   type: ScheduleTypeLike;

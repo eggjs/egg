@@ -403,10 +403,10 @@ async someFunc() {
 }
 ```
 
-当然也可以定义其他各种规则，比如我们常见的 semver 规范，那可以在我们的配置里继续 patch ajv string format
+例如，安装 `verkit` 后，可以用它的 `isValid` 函数为 Ajv 添加 `semver` 格式，校验语义化版本号。
 
 ```diff
-+ import { valid } from 'semver';
++ import { isValid } from 'verkit';
 
 config.typeboxValidate = {
   patchAjv: (ajv) => {
@@ -424,7 +424,7 @@ config.typeboxValidate = {
 
 +   ajv.addFormat("semver", {
 +     type: "string",
-+     validate: (x) => valid(x) != null,
++     validate: isValid,
 +   })
   }
 }
@@ -438,8 +438,8 @@ async someFunc() {
     version: Type.String({ format: 'semver' }),
   });
 
-  const res = ctx.tValidate(typebox, { a: '1.0.0' }) // valid
-  const res = ctx.tValidate(typebox, { a: 'a.b.c' }) // invalid
+  ctx.tValidate(typebox, { version: '1.0.0-rc.1+build.42' }) // valid
+  ctx.tValidate(typebox, { version: 'a.b.c' }) // invalid
 }
 ```
 

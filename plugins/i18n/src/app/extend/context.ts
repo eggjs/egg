@@ -115,14 +115,12 @@ export default class I18nContext extends Context {
           if (languages[0] === '*') {
             languages = languages.slice(1);
           }
-          if (languages.length > 0) {
-            for (const l of languages) {
-              const lang = formatLocale(l);
-              if (this.app.isSupportLocale(lang) || localeAlias[lang]) {
-                locale = lang;
-                localeOrigin = 'header';
-                break;
-              }
+          for (const l of languages) {
+            const lang = formatLocale(l);
+            if (this.app.isSupportLocale(lang) || localeAlias[lang]) {
+              locale = lang;
+              localeOrigin = 'header';
+              break;
             }
           }
         } else {

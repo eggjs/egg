@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/typebox-validate",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "another validate for typescript egg projects",
   "keywords": [
     "ajv",
@@ -26,8 +26,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -40,7 +38,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -50,10 +47,8 @@
       "./typebox": "./dist/typebox.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "ajv": "catalog:",
@@ -65,8 +60,8 @@
     "@eggjs/mock": "workspace:*",
     "@types/node": "catalog:",
     "egg": "workspace:*",
-    "semver": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "verkit": "catalog:"
   },
   "peerDependencies": {
     "egg": "workspace:*"

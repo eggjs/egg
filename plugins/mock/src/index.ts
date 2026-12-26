@@ -27,8 +27,7 @@ interface ExtendedMock {
 }
 
 // inherit & extends mm
-const mock = {
-  ...mm,
+const mock = Object.assign({}, mm, {
   restore,
 
   /**
@@ -83,7 +82,7 @@ const mock = {
   },
 
   setGetAppCallback,
-};
+});
 
 // import mm from '@eggjs/mock';
 const proxyMock = new Proxy(_mock, {

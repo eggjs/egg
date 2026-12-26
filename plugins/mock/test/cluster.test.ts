@@ -1,15 +1,16 @@
 import { strict as assert } from 'node:assert';
 
 import { detectPort } from 'detect-port';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
 import { getFixtures } from './helper.ts';
 
 // Node.js v20: SyntaxError: Unexpected identifier 'SingleModeApplication'
-describe
-  .skipIf(process.platform === 'win32' || process.version.startsWith('v20.'))
-  .sequential('test/cluster.test.ts', () => {
+describe.skipIf(process.platform === 'win32' || process.version.startsWith('v20.'))(
+  'test/cluster.test.ts',
+  { concurrent: false },
+  () => {
     afterEach(mm.restore);
 
     describe('normal', () => {
@@ -188,8 +189,8 @@ describe
       let app2: MockApplication;
       afterEach(() => {
         const promises: Promise<void>[] = [];
-        app1 && promises.push(app1.close());
-        app2 && promises.push(app2.close());
+        if (app1) promises.push(app1.close());
+        if (app2) promises.push(app2.close());
         return Promise.all(promises);
       });
 
@@ -342,4 +343,5 @@ describe
         app.expect('stdout', new RegExp(`egg started on http://127.0.0.1:${port}`));
       });
     });
-  });
+  },
+);

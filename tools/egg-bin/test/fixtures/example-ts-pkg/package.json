@@ -1,7 +1,8 @@
 {
   "name": "example-ts-pkg",
+  "type": "module",
   "egg": {
     "typescript": true,
-    "tscompiler": "esbuild-register"
+    "tscompiler": "vite-plus/register"
   }
 }

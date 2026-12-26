@@ -80,6 +80,32 @@ export class FooController {
 }
 ```
 
+需要依赖注入的 controller 中间件继续使用 `@Advice` 和 `@Middleware`，
+并继承 `AbstractControllerAdvice`。`next()` 返回时，controller 的返回值已经
+写入 `ctx.body`，因此中间件可以读取或替换最终响应。
+需要调用信息时，可以声明第三个 `AdviceContext` 参数；其中包含实际的
+controller 对象、方法名和绑定后的参数。
+
+```ts
+import { AbstractControllerAdvice, Middleware, type EggContext } from '@eggjs/tegg';
+import { Advice } from '@eggjs/tegg/aop';
+
+@Advice()
+export class WrapResponse extends AbstractControllerAdvice<EggContext> {
+  async middleware(ctx: EggContext, next: () => Promise<void>): Promise<void> {
+    await next();
+    ctx.body = { data: ctx.body };
+  }
+}
+
+@Middleware(WrapResponse)
+export class FooController {}
+```
+
+通过 `@Middleware` 声明的普通 Advice 只执行 `around()`；没有实现 `around()` 时会直接执行
+下一个 middleware。`AbstractControllerAdvice.around()` 会把 context、`next` 和
+`AdviceContext` 转发给已有的 `middleware()` 契约。显式 `@Pointcut` 的行为不变。
+
 ### Context
 
 当需要 egg context 时，可以使用 `@Context` 注解来声明。
@@ -225,3 +251,19 @@ export class FooController {
   async bar() {}
 }
 ```
+
+### WebSocket 连接与鉴权
+
+WebSocket 在 HTTP 升级阶段建立连接。Egg 的普通 HTTP 中间件和 HTTP 控制器的访问控制不会自动应用到升级请求。
+如果需要在握手前拒绝连接，请在网关或负责升级的服务中完成鉴权。WebSocket 控制器和方法的中间件在握手后执行。
+中间件可以自己接管连接。如果要拒绝访问，请调用 `ctx.webSocket.close(1008, 'Forbidden')` 并返回。
+仅返回或省略 `next()` 会让连接保持打开。
+
+WebSocket Fetch 按顺序处理同一连接上的消息。长时间输出响应时，后续消息会排队，请按业务需求限制发送速率和并发连接数。
+
+### MCP 会话
+
+有状态 Streamable HTTP 会话归属于创建它的服务。客户端重连时应使用原服务的地址和会话 ID。
+最后一个响应结束或断开后，默认空闲 60 秒就会释放会话。按客户端重连间隔配置
+`config.mcp.streamSessionIdleTimeout`（毫秒），设为 `0` 可关闭空闲回收。配置事件存储仍需考虑这个期限。
+自定义 `sessionIdGenerator` 时，请为每次初始化生成新的唯一 ID。

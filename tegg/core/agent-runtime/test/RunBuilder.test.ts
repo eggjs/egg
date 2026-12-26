@@ -1,12 +1,16 @@
 import assert from 'node:assert';
 
-import type { RunRecord, MessageObject } from '@eggjs/tegg-types/agent-runtime';
-import { RunStatus, AgentObjectType, AgentErrorCode } from '@eggjs/tegg-types/agent-runtime';
-import { InvalidRunStateTransitionError } from '@eggjs/tegg-types/agent-runtime';
-import { describe, it } from 'vitest';
+import type { RunRecord } from '@eggjs/tegg-types/agent-runtime';
+import {
+  RunStatus,
+  AgentObjectType,
+  AgentErrorCode,
+  InvalidRunStateTransitionError,
+} from '@eggjs/tegg-types/agent-runtime';
+import type { RunUsage } from '@eggjs/tegg-types/agent-runtime';
+import { describe, it } from 'vite-plus/test';
 
 import { RunBuilder } from '../src/RunBuilder.ts';
-import type { RunUsage } from '../src/RunBuilder.ts';
 
 function makeRunRecord(overrides?: Partial<RunRecord>): RunRecord {
   return {
@@ -45,16 +49,6 @@ describe('test/RunBuilder.test.ts', () => {
         status: RunStatus.Completed,
         startedAt: 1001,
         completedAt: 1002,
-        output: [
-          {
-            id: 'msg_1',
-            object: 'thread.message',
-            createdAt: 1001,
-            role: 'assistant',
-            status: 'completed',
-            content: [],
-          },
-        ],
         usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
         metadata: { key: 'value' },
         config: { maxIterations: 10 },
@@ -64,7 +58,6 @@ describe('test/RunBuilder.test.ts', () => {
       assert.equal(snap.status, RunStatus.Completed);
       assert.equal(snap.startedAt, 1001);
       assert.equal(snap.completedAt, 1002);
-      assert.equal(snap.output?.length, 1);
       assert.deepStrictEqual(snap.usage, { promptTokens: 10, completionTokens: 5, totalTokens: 15 });
       assert.deepStrictEqual(snap.metadata, { key: 'value' });
       assert.deepStrictEqual(snap.config, { maxIterations: 10 });
@@ -102,15 +95,12 @@ describe('test/RunBuilder.test.ts', () => {
   });
 
   describe('complete', () => {
-    it('should transition in_progress → completed with output and usage', () => {
+    it('should transition in_progress → completed with usage', () => {
       const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
       rb.start();
 
-      const output: MessageObject[] = [
-        { id: 'msg_1', object: 'thread.message', createdAt: 1001, role: 'assistant', status: 'completed', content: [] },
-      ];
       const usage: RunUsage = { promptTokens: 10, completionTokens: 5, totalTokens: 15 };
-      const update = rb.complete(output, usage);
+      const update = rb.complete(usage);
 
       assert.equal(update.status, RunStatus.Completed);
       assert.equal(typeof update.completedAt, 'number');
@@ -119,7 +109,6 @@ describe('test/RunBuilder.test.ts', () => {
         completionTokens: 5,
         totalTokens: 15,
       });
-      assert.equal(update.output, output);
 
       const snap = rb.snapshot();
       assert.equal(snap.status, RunStatus.Completed);
@@ -134,7 +123,7 @@ describe('test/RunBuilder.test.ts', () => {
       const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
       rb.start();
 
-      const update = rb.complete([]);
+      const update = rb.complete();
       assert.equal(update.status, RunStatus.Completed);
       assert.equal(update.usage, undefined);
 
@@ -144,7 +133,7 @@ describe('test/RunBuilder.test.ts', () => {
 
     it('should throw for non-in_progress status', () => {
       const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
-      assert.throws(() => rb.complete([]), InvalidRunStateTransitionError);
+      assert.throws(() => rb.complete(), InvalidRunStateTransitionError);
     });
   });
 
@@ -168,6 +157,12 @@ describe('test/RunBuilder.test.ts', () => {
     it('should allow failing from queued status', () => {
       const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
       const update = rb.fail(new Error('early failure'));
+      assert.equal(update.status, RunStatus.Failed);
+    });
+
+    it('should allow failing from cancelling status (cancel watchdog timeout)', () => {
+      const rb = RunBuilder.create(makeRunRecord({ status: RunStatus.Cancelling }), 'thread_1');
+      const update = rb.fail(new Error('commit timeout'));
       assert.equal(update.status, RunStatus.Failed);
     });
 
@@ -229,6 +224,61 @@ describe('test/RunBuilder.test.ts', () => {
     });
   });
 
+  describe('ms-granular timing', () => {
+    it('start should set startedAtMs as epoch ms', () => {
+      const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
+      const update = rb.start();
+      assert.equal(typeof update.startedAtMs, 'number');
+      assert.ok(update.startedAtMs! >= 1_000_000_000_000); // epoch ms, not seconds
+      assert.equal(typeof rb.snapshot().startedAtMs, 'number');
+    });
+
+    it('complete should set completedAtMs, durationMs and apiDurationMs', () => {
+      const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
+      rb.start();
+      const update = rb.complete({ promptTokens: 1, completionTokens: 2, totalTokens: 3 }, 4200);
+      assert.equal(typeof update.completedAtMs, 'number');
+      assert.equal(typeof update.durationMs, 'number');
+      assert.ok(update.durationMs! >= 0);
+      assert.equal(update.apiDurationMs, 4200);
+      const snap = rb.snapshot();
+      assert.equal(snap.apiDurationMs, 4200);
+      assert.equal(typeof snap.durationMs, 'number');
+    });
+
+    it('complete should null durationMs/apiDurationMs when restored without startedAtMs and no api time', () => {
+      const rb = RunBuilder.create(makeRunRecord({ status: RunStatus.InProgress }), 'thread_1');
+      const update = rb.complete();
+      assert.equal(update.durationMs, null);
+      assert.equal(update.apiDurationMs, null);
+    });
+
+    it('create should restore ms timing fields into snapshot', () => {
+      const snap = RunBuilder.create(
+        makeRunRecord({
+          status: RunStatus.Completed,
+          startedAtMs: 1_700_000_000_000,
+          completedAtMs: 1_700_000_005_000,
+          durationMs: 5000,
+          apiDurationMs: 4200,
+        }),
+        'thread_1',
+      ).snapshot();
+      assert.equal(snap.startedAtMs, 1_700_000_000_000);
+      assert.equal(snap.completedAtMs, 1_700_000_005_000);
+      assert.equal(snap.durationMs, 5000);
+      assert.equal(snap.apiDurationMs, 4200);
+    });
+
+    it('snapshot defaults ms timing to null', () => {
+      const snap = RunBuilder.create(makeRunRecord(), 'thread_1').snapshot();
+      assert.equal(snap.startedAtMs, null);
+      assert.equal(snap.completedAtMs, null);
+      assert.equal(snap.durationMs, null);
+      assert.equal(snap.apiDurationMs, null);
+    });
+  });
+
   describe('full lifecycle', () => {
     it('should support queued → in_progress → completed', () => {
       const rb = RunBuilder.create(makeRunRecord(), 'thread_1');
@@ -237,7 +287,7 @@ describe('test/RunBuilder.test.ts', () => {
       rb.start();
       assert.equal(rb.snapshot().status, RunStatus.InProgress);
 
-      rb.complete([], { promptTokens: 1, completionTokens: 2, totalTokens: 3 });
+      rb.complete({ promptTokens: 1, completionTokens: 2, totalTokens: 3 });
       const snap = rb.snapshot();
       assert.equal(snap.status, RunStatus.Completed);
       assert.ok(snap.startedAt);

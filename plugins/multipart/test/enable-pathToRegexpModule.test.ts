@@ -5,7 +5,7 @@ import path from 'node:path';
 import { mm, type MockApplication } from '@eggjs/mock';
 import formstream from 'formstream';
 import urllib from 'urllib';
-import { beforeAll, afterAll, beforeEach, afterEach, describe, it } from 'vitest';
+import { beforeAll, afterAll, beforeEach, afterEach, describe, it } from 'vite-plus/test';
 
 describe.skip('test/enable-pathToRegexpModule.test.ts', () => {
   let app: MockApplication;
@@ -23,7 +23,7 @@ describe.skip('test/enable-pathToRegexpModule.test.ts', () => {
     host = 'http://127.0.0.1:' + server.address().port;
   });
   afterAll(async () => {
-    await fs.rm(app.config.multipart.tmpdir, { force: true, recursive: true });
+    await fs.rm(app.config.multipart.tmpdir, { force: true, recursive: true, maxRetries: 3 });
   });
   afterAll(() => app.close());
   afterAll(() => server.close());

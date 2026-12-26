@@ -8,6 +8,8 @@ import { getCalleeFromStack } from './Utils.ts';
 
 export const LONG_STACK_DELIMITER = '\n --------------------\n';
 
+type BackgroundScope = ((ctx: Context) => Promise<any>) & { _name?: unknown };
+
 function addLongStackTrace(err: Error, causeError: Error) {
   const callSiteStack = causeError.stack;
   if (!callSiteStack || typeof callSiteStack !== 'string') {
@@ -21,7 +23,7 @@ function addLongStackTrace(err: Error, causeError: Error) {
 
 export function hijackRunInBackground(app: Application): void {
   const eggRunInBackground = app.context.runInBackground;
-  app.context.runInBackground = function runInBackground(this: Context, scope: (ctx: Context) => Promise<any>) {
+  app.context.runInBackground = function runInBackground(this: Context, scope: BackgroundScope) {
     if (!this[TEGG_CONTEXT]) {
       return Reflect.apply(eggRunInBackground, this, [scope]);
     }
@@ -30,26 +32,25 @@ export function hijackRunInBackground(app: Application): void {
     const backgroundTaskPromise = new Promise<void>((resolve) => {
       resolveBackgroundTask = resolve;
     });
-    const newScope = async () => {
-      try {
-        await scope(this);
-      } catch (e) {
-        addLongStackTrace(e as Error, caseError);
-        throw e;
-      } finally {
-        resolveBackgroundTask();
-      }
-    };
-    // @ts-expect-error _name is not defined
     const taskName = scope._name || scope.name || getCalleeFromStack(true, 2);
-    // @ts-expect-error _name is not defined
     scope._name = taskName;
-    Object.defineProperty(newScope, 'name', {
-      value: taskName,
-      enumerable: false,
-      configurable: true,
-      writable: false,
-    });
+    // Infer the wrapper name for logs and stack traces. Redefining it puts the function in V8 dictionary mode.
+    const key = typeof taskName === 'string' ? taskName : 'newScope';
+    const newScope = {
+      [key]: async () => {
+        try {
+          await scope(this);
+        } catch (e) {
+          addLongStackTrace(e as Error, caseError);
+          throw e;
+        } finally {
+          resolveBackgroundTask();
+        }
+      },
+    }[key];
+    if (typeof taskName !== 'string') {
+      Object.defineProperty(newScope, 'name', { value: taskName });
+    }
     Reflect.apply(eggRunInBackground, this, [newScope]);
 
     const proto = PrototypeUtil.getClazzProto(BackgroundTaskHelper);

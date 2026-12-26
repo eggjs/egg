@@ -78,3 +78,5 @@
 // mock.restore;
 // assert(true);
 // mock.app;
+
+export {};

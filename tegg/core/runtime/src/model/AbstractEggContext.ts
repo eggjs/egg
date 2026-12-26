@@ -53,10 +53,10 @@ export abstract class AbstractEggContext implements EggRuntimeContext {
     );
     this.contextData.clear();
     this.destroyed = true;
-    await EggContextLifecycleUtil.clearObjectLifecycle(this);
+    EggContextLifecycleUtil.clearObjectLifecycle(this);
   }
 
-  get(key: string | symbol): any | undefined {
+  get(key: string | symbol): any {
     return this.contextData.get(key);
   }
 

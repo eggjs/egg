@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import coffee from 'coffee';
 import mm from 'mm';
-import { describe, it, afterEach } from 'vitest';
+import { describe, it, afterEach } from 'vite-plus/test';
 
 import { rimraf } from '../../utils.ts';
 

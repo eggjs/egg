@@ -99,9 +99,18 @@ class MockApplicationWorker extends Base {
     this[APP_INIT] = true;
     debug('this[APP_INIT] = true');
     this.#bindEvent();
+    // Koa normally installs this in callback(), but startup can emit errors before then.
+    if (!app.listenerCount('error')) {
+      app.on('error', (app as any).onerror.bind(app));
+    }
+    // Wait for middleware loading before app.callback() composes the request handler.
+    await app.ready();
     debug('http server instantiate');
     createServer(app);
-    await app.ready();
+    // Application.load() registers the onServer listener during app.ready().
+    if (app.server) {
+      app.emit('server', app.server);
+    }
     // work for config ready
     setCustomLoader(app);
 
@@ -283,11 +292,11 @@ function bindMessenger(ApplicationClass: any, agent: AgentUnittest) {
         };
       });
 
-      agentMessenger.send = new Proxy(agentMessenger.send, {
+      agentMessenger.send = new Proxy(agentMessenger.send.bind(agentMessenger), {
         apply: this._sendMessage.bind(this),
       });
     }
-    _sendMessage(_target: any, _thisArg: unknown, [action, data, to]: [string, unknown | undefined, string]) {
+    _sendMessage(_target: any, _thisArg: unknown, [action, data, to]: [string, unknown, string]) {
       const appMessenger = this.messenger;
       setImmediate(() => {
         if (to === 'app' || to === 'application') {

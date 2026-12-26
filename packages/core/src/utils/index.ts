@@ -23,7 +23,7 @@ debug('Module extensions: %j', extensionNames);
 function getCalleeFromStack(withLine?: boolean, stackIndex?: number): string {
   stackIndex = stackIndex === undefined ? 2 : stackIndex;
   const limit = Error.stackTraceLimit;
-  const prep = Error.prepareStackTrace;
+  const prep = Reflect.get(Error, 'prepareStackTrace');
 
   Error.prepareStackTrace = prepareObjectStackTrace;
   Error.stackTraceLimit = 5;
@@ -54,7 +54,7 @@ function getCalleeFromStack(withLine?: boolean, stackIndex?: number): string {
 }
 
 const utils = {
-  deprecated(message: string): void {
+  deprecated(this: void, message: string): void {
     if (debug.enabled) {
       console.trace('[@eggjs/core/deprecated] %s', message);
     } else {

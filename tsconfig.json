@@ -9,7 +9,7 @@
     "verbatimModuleSyntax": true,
     "types": ["node"]
   },
-  "exclude": ["**/tsdown.config.ts", "**/vitest.config.ts"],
+  "exclude": ["**/vite.config.ts", "**/vitest.config.ts"],
   "references": [
     {
       "path": "./packages/egg"
@@ -106,6 +106,9 @@
     },
     {
       "path": "./plugins/redis"
+    },
+    {
+      "path": "./plugins/status"
     },
     {
       "path": "./tools/egg-bin"

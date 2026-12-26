@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import coffee from '../coffee.ts';
 import { getFixtures, getRootDirname } from '../helper.ts';
@@ -12,7 +12,7 @@ describe('test/commands/debug.test.ts', () => {
   it('should startCluster success', () => {
     return (
       coffee
-        .fork(eggBin, ['dev', '--inspect'], { cwd })
+        .fork(eggBin, ['dev', '--inspect'], { cwd, env: { NODE_OPTIONS: '--inspect-port=0' } })
         // .debug()
         .expect('stdout', /"workers":1/)
         .expect('stdout', /"baseDir":".*?demo-app-debug"/)

@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/tracer",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "tracer for egg",
   "keywords": [
     "egg",
@@ -26,8 +26,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -43,7 +41,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./agent": "./dist/agent.js",
@@ -56,10 +53,8 @@
       "./lib/tracer": "./dist/lib/tracer.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",

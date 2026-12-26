@@ -43,7 +43,7 @@ export default class SimpleController {
     const custom = headers['x-custom'];
     this.logger.info('request headers: %j', headers);
     return {
-      message: `hello ${custom}`,
+      message: `hello ${String(custom)}`,
     };
   }
 

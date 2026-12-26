@@ -5,7 +5,7 @@ import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterEach, beforeEach } from 'vitest';
+import { describe, it, afterEach, beforeEach } from 'vite-plus/test';
 
 import { cluster, getFilepath } from '../utils.ts';
 
@@ -13,7 +13,7 @@ let app: MockApplication;
 
 afterEach(mm.restore);
 
-describe.skipIf(process.platform === 'win32').sequential('pid file', () => {
+describe.skipIf(process.platform === 'win32')('pid file', { concurrent: false }, () => {
   const runDir = getFilepath('apps/master-worker-started/run');
   const pidFile = path.join(runDir, './pid');
 

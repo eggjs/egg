@@ -15,7 +15,7 @@ export default class Boot implements ILifecycleBoot {
     this.#logger = app.getLogger('scheduleLogger');
   }
 
-  async configDidLoad(): Promise<void> {
+  async didLoad(): Promise<void> {
     const scheduleWorker = this.#app.scheduleWorker;
     await scheduleWorker.init();
 
@@ -88,6 +88,6 @@ export default class Boot implements ILifecycleBoot {
         message: e?.message,
       } as EggScheduleJobInfo);
     });
-    debug('configDidLoad');
+    debug('didLoad');
   }
 }

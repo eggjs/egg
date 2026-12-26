@@ -1,0 +1,47 @@
+name: Publish PR Preview
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'pkg.pr.new') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'pkg.pr.new')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: pkg-pr-new-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Setup utoo
+        uses: utooland/setup-utoo@3a51006d0b66afcc32d1b9177a4b200b74f4a8cb # pinned from main
+        with:
+          utoo-version: 'latest'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          check-latest: true
+
+      - name: Install dependencies
+        run: |
+          ut install
+
+      - name: Build packages
+        run: ut run build
+
+      - name: Publish previews
+        run: node scripts/publish-preview.js

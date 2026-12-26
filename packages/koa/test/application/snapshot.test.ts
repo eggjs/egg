@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import v8 from 'node:v8';
 
 import { request } from '@eggjs/supertest';
-import { afterEach, describe, it } from 'vitest';
+import { afterEach, describe, it } from 'vite-plus/test';
 
 import Koa from '../../src/index.ts';
 

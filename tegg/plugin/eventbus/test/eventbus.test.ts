@@ -1,7 +1,7 @@
 import { mm, type MockApplication } from '@eggjs/mock';
 import { type IEventContext } from '@eggjs/tegg';
 import { TimerUtil } from '@eggjs/tegg-common-util';
-import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vitest';
+import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vite-plus/test';
 
 import { HelloLogger } from './fixtures/apps/event-app/app/event-module/HelloLogger.ts';
 import { HelloService } from './fixtures/apps/event-app/app/event-module/HelloService.ts';
@@ -15,12 +15,14 @@ describe('plugin/eventbus/test/eventbus.test.ts', () => {
     return mm.restore();
   });
 
+  // app boot exceeds vitest's default 10s hook timeout on slow Windows CI
+  // runners (glob projects do not inherit the root config's hookTimeout)
   beforeAll(async () => {
     app = mm.app({
       baseDir: getFixtures('apps/event-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   afterAll(() => {
     return app.close();

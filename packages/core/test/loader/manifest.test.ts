@@ -4,7 +4,7 @@ import module from 'node:module';
 import path from 'node:path';
 
 import mm from 'mm';
-import { describe, it, beforeEach, afterEach } from 'vitest';
+import { describe, it, beforeEach, afterEach } from 'vite-plus/test';
 
 import { ManifestStore } from '../../src/loader/manifest.ts';
 import type { StartupManifest } from '../../src/loader/manifest.ts';
@@ -750,6 +750,15 @@ describe('ManifestStore', () => {
     const savedCompileCache = process.env.NODE_COMPILE_CACHE;
     const savedPortable = process.env.NODE_COMPILE_CACHE_PORTABLE;
     const savedDisable = process.env.NODE_DISABLE_COMPILE_CACHE;
+
+    beforeEach(() => {
+      // enableCompileCache() respects an externally-set NODE_COMPILE_CACHE (CI
+      // may set one job-wide). Clear the ambient vars so these tests exercise
+      // the auto-set path from a clean slate; afterEach restores them.
+      delete process.env.NODE_COMPILE_CACHE;
+      delete process.env.NODE_COMPILE_CACHE_PORTABLE;
+      delete process.env.NODE_DISABLE_COMPILE_CACHE;
+    });
 
     afterEach(() => {
       for (const [key, saved] of [

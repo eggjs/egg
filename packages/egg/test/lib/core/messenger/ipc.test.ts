@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { scheduler } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
-import { describe, it, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterEach, afterAll } from 'vite-plus/test';
 
 import { Messenger } from '../../../../src/lib/core/messenger/ipc.ts';
 import { cluster, type MockApplication } from '../../../utils.ts';
@@ -162,7 +162,7 @@ describe.skip('test/lib/core/messenger/ipc.test.ts', () => {
     it('app should accept agent message', async () => {
       function count(data: string, key: string) {
         return data.split('\n').filter((line) => {
-          return line.indexOf(key) >= 0;
+          return line.includes(key);
         }).length;
       }
       await scheduler.wait(500);
@@ -189,7 +189,7 @@ describe.skip('test/lib/core/messenger/ipc.test.ts', () => {
     it('app should accept agent message', async () => {
       function count(data: string, key: string) {
         return data.split('\n').filter((line) => {
-          return line.indexOf(key) >= 0;
+          return line.includes(key);
         }).length;
       }
 

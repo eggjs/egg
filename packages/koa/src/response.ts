@@ -189,7 +189,7 @@ export class Response {
    */
   get length(): number | undefined {
     if (this.has('Content-Length')) {
-      return Number.parseInt(this.get('Content-Length')) || 0;
+      return Number.parseInt(this.get('Content-Length'), 10) || 0;
     }
 
     const body = this.body;
@@ -381,7 +381,7 @@ export class Response {
    *     // => "text/plain"
    */
   get<T = string | string[] | number>(field: string): T {
-    return (this.header[field.toLowerCase()] || '') as T;
+    return (this.res.getHeader(field) || '') as T;
   }
 
   /**

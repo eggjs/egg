@@ -22,8 +22,10 @@ Generally speaking, Controllers should not contain too much business logic and s
 
 Egg provides different Controller decorators for implementing different types of interfaces, which can be selected based on requirements.
 
-| Controller Decorator                                 | Description                                             |
-| ---------------------------------------------------- | ------------------------------------------------------- |
-| [@HTTPController / @HTTPMethod](./httpcontroller.md) | Used to implement HTTP interfaces                       |
-| [@MCPController](./mcpcontroller.md)                 | Used to implement MCP Server                            |
-| [@Schedule](./schedule.md)                           | Used for **standard apps** to implement scheduled tasks |
+| Controller Decorator                                                         | Description                                                 |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [@HTTPController / @HTTPMethod](./httpcontroller.md)                         | Used to implement HTTP interfaces                           |
+| [@AgentController / @AgentControllerV2](./agentcontroller.md)                | Run an agent with a thread and message history              |
+| [@WebSocketController / @WebSocketFetchController](./websocketcontroller.md) | Handle connections or stream replies to individual messages |
+| [@MCPController](./mcpcontroller.md)                                         | Used to implement MCP Server                                |
+| [@Schedule](./schedule.md)                                                   | Used for **standard apps** to implement scheduled tasks     |

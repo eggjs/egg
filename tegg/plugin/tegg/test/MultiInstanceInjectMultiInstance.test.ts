@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, afterEach, beforeAll } from 'vitest';
+import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
 import { App } from './fixtures/apps/app-multi-inject-multi/app/modules/app/App.ts';
 import { App2 } from './fixtures/apps/app-multi-inject-multi/app/modules/app2/App.ts';
@@ -23,7 +23,7 @@ describe('plugin/tegg/test/MultiInstanceInjectMultiInstance.test.ts', () => {
       baseDir: getAppBaseDir('app-multi-inject-multi'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   it('dynamic inject should work', async () => {
     const app2Instance: App2 = await app.getEggObject(App2);

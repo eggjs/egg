@@ -255,7 +255,7 @@ export class SqlGenerator {
         break;
       }
       default: {
-        throw new Error(`unknown ColumnType ${columnType}`);
+        throw new Error(`unknown ColumnType ${String(columnType)}`);
       }
     }
     return sqls.join(' ');
@@ -285,7 +285,7 @@ export class SqlGenerator {
         break;
       }
       default: {
-        throw new Error(`unknown IndexType ${indexModel.type}`);
+        throw new Error(`unknown IndexType ${String(indexModel.type)}`);
       }
     }
     indexSql.push(indexModel.name);

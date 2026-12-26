@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { request } from '@eggjs/supertest';
-import { describe, it, beforeAll, afterAll } from 'vitest';
+import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 
 import { createApp, getFilepath, type Application } from '../../helper.js';
 
@@ -99,7 +99,7 @@ describe('test/loader/mixin/load_middleware.test.ts', () => {
     await app.loader.loadRouter();
 
     await request(app.callback()).get('/status').expect(404);
-    app.close();
+    await app.close();
   });
 
   it('should core middleware support options.match', async () => {
@@ -114,7 +114,7 @@ describe('test/loader/mixin/load_middleware.test.ts', () => {
     await request(app.callback()).get('/status').expect('egg status');
 
     await request(app.callback()).post('/status').expect(404);
-    app.close();
+    await app.close();
   });
 
   it('should core middleware support options.ignore', async () => {
@@ -129,7 +129,7 @@ describe('test/loader/mixin/load_middleware.test.ts', () => {
     await request(app.callback()).post('/status').expect('egg status');
 
     await request(app.callback()).get('/status').expect(404);
-    app.close();
+    await app.close();
   });
 
   it('should app middleware support options.enable', async () => {
@@ -142,7 +142,7 @@ describe('test/loader/mixin/load_middleware.test.ts', () => {
     await app.loader.loadRouter();
 
     await request(app.callback()).get('/static').expect(404);
-    app.close();
+    await app.close();
   });
 
   describe('async functions and common functions', () => {

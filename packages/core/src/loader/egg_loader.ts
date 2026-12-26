@@ -82,7 +82,7 @@ export class EggLoader {
   dirs?: EggDirInfo[];
   /** Startup manifest — loaded from cache or collecting for generation */
   readonly manifest: ManifestStore;
-  readonly loaderFS: LoaderFS;
+  loaderFS: LoaderFS;
 
   /**
    * @class
@@ -697,7 +697,7 @@ export class EggLoader {
     // catch error when result.sequence is empty
     if (result.sequence.length === 0) {
       const err = new Error(
-        `sequencify plugins has problem, missing: [${result.missingTasks}], recursive: [${result.recursiveDependencies}]`,
+        `sequencify plugins has problem, missing: [${result.missingTasks.join(',')}], recursive: [${result.recursiveDependencies.join(',')}]`,
       );
       // find plugins which is required by the missing plugin
       for (const missName of result.missingTasks) {
@@ -707,7 +707,7 @@ export class EggLoader {
             requires.push(name);
           }
         }
-        err.message += `\n\t>> Plugin [${missName}] is disabled or missed, but is required by [${requires}]`;
+        err.message += `\n\t>> Plugin [${missName}] is disabled or missed, but is required by [${requires.join(',')}]`;
       }
 
       err.name = 'PluginSequencifyError';
@@ -742,7 +742,8 @@ export class EggLoader {
     //   - monitor required by [rpcClient]
     //   - diamond required by [rpcClient]
     if (implicitEnabledPlugins.length > 0) {
-      let message = implicitEnabledPlugins.map((name) => `  - ${name} required by [${requireMap[name]}]`).join('\n');
+      const describePlugin = (name: string) => `  - ${name} required by [${requireMap[name]?.join(',')}]`;
+      let message = implicitEnabledPlugins.map(describePlugin).join('\n');
       this.options.logger.info(`Following plugins will be enabled implicitly.\n${message}`);
 
       // should warn when the plugin is disabled by app
@@ -750,7 +751,7 @@ export class EggLoader {
         (name) => appPlugins[name] && appPlugins[name].enable === false,
       );
       if (disabledPlugins.length > 0) {
-        message = disabledPlugins.map((name) => `  - ${name} required by [${requireMap[name]}]`).join('\n');
+        message = disabledPlugins.map(describePlugin).join('\n');
         this.options.logger.warn(
           `Following plugins will be enabled implicitly that is disabled by application.\n${message}`,
         );
@@ -780,7 +781,7 @@ export class EggLoader {
 
   // Get the real plugin path
   protected getPluginPath(plugin: EggPluginInfo): string {
-    if (plugin.path) {
+    if (plugin.path && !this.#isBundlePluginPathArtifact(plugin.path)) {
       return plugin.path;
     }
 
@@ -790,7 +791,101 @@ export class EggLoader {
         `plugin ${plugin.name} invalid, use 'path' instead of package: "${plugin.package}"`,
       );
     }
+
+    // In bundle mode, a plugin declared via `definePluginFactory({ path: import.meta.dirname })`
+    // has its `path` either rewritten by the bundler to the bundle output dir (= baseDir), or
+    // dropped entirely when the bundler compiles `import.meta.dirname` to `undefined` (e.g.
+    // @utoo/pack emits `__TURBOPACK__import$2e$meta__.dirname`, which is undefined at runtime,
+    // leaving the plugin with no usable `path`). In both cases the plugin's files are served
+    // from the manifest-backed bundle store, so re-resolve the plugin by package name — the
+    // conventional `@eggjs/<name>` for built-in framework plugins — instead of the baked path.
+    if (this.#isBundleModeForThisApp() && (!plugin.path || this.#isBundlePluginPathArtifact(plugin.path))) {
+      return this.#resolveBundlePluginPath(plugin);
+    }
+
     return this.#resolvePluginPath(plugin);
+  }
+
+  /**
+   * In bundle mode a plugin declared via `definePluginFactory({ path: import.meta.dirname })`
+   * carries a `path` rewritten by the bundler to the bundle output directory (= baseDir),
+   * which does not contain the plugin's own files. Detect that case so the plugin is
+   * re-resolved by package name instead.
+   */
+  /**
+   * Whether an active bundle store belongs to THIS app. The store is shared via globalThis
+   * across @eggjs/core copies, so one registered for a different app must not reinterpret this
+   * app's plugin paths — mirror `ManifestStore.load()`'s `bundleStore.baseDir === baseDir` gate.
+   */
+  #isBundleModeForThisApp(): boolean {
+    const bundleStore = ManifestStore.getBundleStore();
+    return !!bundleStore && path.resolve(bundleStore.baseDir) === path.resolve(this.options.baseDir);
+  }
+
+  #isBundlePluginPathArtifact(pluginPath: string): boolean {
+    if (!this.#isBundleModeForThisApp()) {
+      return false;
+    }
+    return path.resolve(pluginPath) === path.resolve(this.options.baseDir);
+  }
+
+  /**
+   * Re-resolve a bundle-artifact plugin path to the directory of the plugin package's entry
+   * module — the same directory `definePluginFactory` captured via `import.meta.dirname` at
+   * build time. Built-in framework plugins only carry a `name` (no `package`), so fall back to
+   * the conventional `@eggjs/<name>` package name in addition to the bare name.
+   */
+  #resolveBundlePluginPath(plugin: EggPluginInfo): string {
+    const candidates = plugin.package
+      ? [plugin.package]
+      : plugin.name.includes('/')
+        ? [plugin.name]
+        : [plugin.name, `@eggjs/${plugin.name}`];
+    let lastErr: unknown;
+    for (const name of candidates) {
+      try {
+        // Resolve the package entry module (not package.json) so the returned directory matches
+        // the plugin package's runtime entry directory (e.g. `<pkg>/dist`) — this mirrors the
+        // `import.meta.dirname` a `definePluginFactory` plugin captured at manifest-build time.
+        // Old-style plugins (e.g. `egg-view-nunjucks`) ship `app.js`/`config/` at the package
+        // root and declare no `main`, so entry resolution throws; fall back to `package.json`,
+        // whose directory is the package root the manifest keyed those files under.
+        let realDir: string;
+        try {
+          realDir = path.dirname(utils.resolvePath(name, { paths: [...this.lookupDirs] }));
+        } catch {
+          realDir = path.dirname(utils.resolvePath(`${name}/package.json`, { paths: [...this.lookupDirs] }));
+        }
+        // Rebase under the bundle output baseDir so the manifest-backed loader fs
+        // (keyed relative to baseDir) resolves the bundled plugin config/extend/app
+        // files, mirroring how the framework eggPaths are rebased. Match the last
+        // `node_modules` by path segment (not a substring) so directories like
+        // `my_node_modules` are not mistaken for the package root marker.
+        const segments = realDir.split(/[/\\]/);
+        const nmIdx = segments.lastIndexOf('node_modules');
+        if (nmIdx !== -1) {
+          const rebased = path.join(this.options.baseDir, ...segments.slice(nmIdx));
+          // In a real bundle the externals are installed under the output baseDir's
+          // `node_modules`, so the rebased dir exists and holds the files the manifest
+          // keyed. When a bundle store is registered over a source checkout — e.g. an
+          // integration test that consumes a normally-collected manifest, or a dev
+          // bundle whose externals still resolve from the workspace — that rebased dir
+          // may not exist; fall back to the real resolved dir so the plugin's
+          // config/extend/app files still load.
+          if (fs.existsSync(rebased)) {
+            return rebased;
+          }
+        }
+        return realDir;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    const name = plugin.package || plugin.name;
+    debug('[resolveBundlePluginPath] error: %o, plugin info: %o', lastErr, plugin);
+    throw new Error(`Can not find plugin ${name} in "${[...this.lookupDirs].join(', ')}"`, {
+      cause: lastErr,
+    });
   }
 
   #resolvePluginPath(plugin: EggPluginInfo): string {
@@ -1211,11 +1306,12 @@ export class EggLoader {
           descriptor = {
             ...descriptor,
           };
+          // Copy accessors without binding them to the original prototype.
           if (!descriptor.set && originalDescriptor.set) {
-            descriptor.set = originalDescriptor.set;
+            descriptor.set = Reflect.get(originalDescriptor, 'set');
           }
           if (!descriptor.get && originalDescriptor.get) {
-            descriptor.get = originalDescriptor.get;
+            descriptor.get = Reflect.get(originalDescriptor, 'get');
           }
         }
         Object.defineProperty(proto, property, descriptor);

@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/mock",
-  "version": "7.0.2-beta.9",
+  "version": "7.2.0",
   "description": "mock server plugin for egg",
   "keywords": [
     "egg",
@@ -17,12 +17,13 @@
     "url": "git+https://github.com/eggjs/egg.git",
     "directory": "plugins/mock"
   },
+  "bin": {
+    "mock": "./src/lib/start-cluster.ts"
+  },
   "files": [
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -59,7 +60,9 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
+    "bin": {
+      "mock": "./dist/lib/start-cluster.js"
+    },
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -93,10 +96,8 @@
       "./register": "./dist/register.js",
       "./setup_vitest": "./dist/setup_vitest.js",
       "./package.json": "./package.json"
-    }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
+    },
+    "access": "public"
   },
   "dependencies": {
     "@eggjs/extend2": "workspace:*",
@@ -116,13 +117,12 @@
   "devDependencies": {
     "@eggjs/errors": "workspace:*",
     "@eggjs/tracer": "workspace:*",
-    "@types/methods": "catalog:",
     "egg": "workspace:*",
     "typescript": "catalog:"
   },
   "peerDependencies": {
     "egg": "workspace:*",
-    "vitest": "catalog:"
+    "vitest": "^5.0.1"
   },
   "peerDependenciesMeta": {
     "vitest": {

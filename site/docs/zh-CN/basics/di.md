@@ -93,6 +93,7 @@ export class WorldService {
 ### 定义
 
 每次请求都会实例化一个 `ContextProto`。
+
 :::info
 绝大多数 `Service` 都是无状态的，本身不会存储请求上下文，这种情况推荐使用 `SingletonProto` 即可。因为只需要全局初始化一个对象，而不需要每个请求都初始化一个对象（会导致应用性能下降）。
 对于需要存储请求上下文信息，并在多个 `Service` 间共享的场景，则可以使用 `ContextProto`，以保证不同请求获取的对象是隔离的。
@@ -501,7 +502,7 @@ export abstract class AbstractHello {
 
 - **ATTRIBUTE 不要重复了，可能会导致实现被覆盖**
 - **抽象类不要指定错了，可能导致实现被覆盖**
-  :::
+:::
 
 ```typescript
 import { ImplDecorator, QualifierImplDecoratorUtil } from 'egg';

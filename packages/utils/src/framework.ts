@@ -87,5 +87,5 @@ function assertAndReturn(frameworkName: string, moduleDir: string, baseDir: stri
     }
   }
   // console.error('framework: %o is not found in: %j, cwd: %s, baseDir: %s', frameworkName, Array.from(moduleDirs), process.cwd(), baseDir);
-  throw new Error(`${frameworkName} is not found in ${Array.from(moduleDirs)}`);
+  throw new Error(`${frameworkName} is not found in ${Array.from(moduleDirs).join(',')}`);
 }

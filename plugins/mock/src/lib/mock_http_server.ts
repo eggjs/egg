@@ -11,9 +11,8 @@ export function createServer(app: any): Server {
     if (!app.server) {
       app.server = server;
     }
-    // emit server event just like egg-cluster does
-    // https://github.com/eggjs/egg-cluster/blob/master/lib/app_worker.js#L52
-    app.emit('server', server);
   }
+  // Mock startup emits `server` once after app.ready(). HTTP requests also use
+  // this helper to get the cached server and must not emit the event again.
   return server;
 }

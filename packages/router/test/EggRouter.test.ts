@@ -1,9 +1,18 @@
 import { Application } from '@eggjs/koa';
 import request from '@eggjs/supertest';
 import is from 'is-type-of';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 import { EggRouter } from '../src/index.ts';
+
+function createControllerApp() {
+  return {
+    controller: {
+      foo: async () => {},
+      hello: { world: () => {} },
+    },
+  };
+}
 
 describe('test/EggRouter.test.ts', () => {
   it('auto bind ctx to this on controller', async () => {
@@ -33,12 +42,10 @@ describe('test/EggRouter.test.ts', () => {
   it('should throw error on generator function', () => {
     const app = {
       controller: {
-        async foo() {
-          return;
-        },
+        foo: async () => {},
         hello: {
-          *world() {
-            return;
+          *world(this: void) {
+            yield;
           },
         },
       },
@@ -52,18 +59,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(url, controller) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get('/foo', app.controller.foo);
@@ -85,18 +81,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb([url1, url2], controller) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get(['/foo', '/bar'], app.controller.foo);
@@ -114,18 +99,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(name, url, controller) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get('foo', '/foo', app.controller.foo);
@@ -142,18 +116,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(name, url, controllerString) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get('foo', '/foo', 'foo');
@@ -170,18 +133,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(url, controllerString) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get('/foo', 'foo');
@@ -198,18 +150,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(urls, controllerString) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get(['/foo', '/bar'], 'foo');
@@ -240,18 +181,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(urlRegex, controllerString) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     router.get(/^\/foo/, 'foo');
@@ -277,18 +207,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb() throw if not found controller', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const router = new EggRouter({}, app);
     expect(() => {
@@ -301,18 +220,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should app.verb(name, url, [middlewares], controllerString) work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
 
     const asyncMiddleware1 = async function () {
       return;
@@ -424,18 +332,7 @@ describe('test/EggRouter.test.ts', () => {
   });
 
   it('should router.url work', () => {
-    const app = {
-      controller: {
-        async foo() {
-          return;
-        },
-        hello: {
-          world() {
-            return;
-          },
-        },
-      },
-    };
+    const app = createControllerApp();
     const router = new EggRouter({}, app);
     router.get('post', '/post/:id', app.controller.foo);
     router.get('hello', '/hello/world', app.controller.hello.world);

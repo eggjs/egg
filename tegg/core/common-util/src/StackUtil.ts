@@ -32,7 +32,7 @@ export class StackUtil {
       stacks = [];
       // capture the stack with raw Error.stackTraceLimit and Error.prepareStackTrace
       const rawStackTraceLimit = Error.stackTraceLimit;
-      const rawPrepareStackTrace = Error.prepareStackTrace;
+      const rawPrepareStackTrace = Reflect.get(Error, 'prepareStackTrace');
       Error.prepareStackTrace = prepareObjectStackTrace;
       Error.stackTraceLimit = frameCount;
       const obj: { stack: NodeJS.CallSite[] } = {

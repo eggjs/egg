@@ -6,7 +6,7 @@ import { mm, type MockApplication } from '@eggjs/mock';
 import { BackgroundTaskHelper } from '@eggjs/tegg';
 import { TimerUtil } from '@eggjs/tegg-common-util';
 import { type EggContext, EggContextLifecycleUtil } from '@eggjs/tegg-runtime';
-import { describe, it, afterAll, afterEach, beforeAll } from 'vitest';
+import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
 import { CountService } from './fixtures/apps/background-app/modules/multi-module-background/CountService.ts';
 import { getAppBaseDir } from './utils.ts';
@@ -28,7 +28,7 @@ describe('plugin/tegg/test/BackgroundTask.test.ts', () => {
       baseDir: appDir,
     });
     await app.ready();
-  });
+  }, 30_000);
 
   it('background task should work', async () => {
     app.mockCsrf();

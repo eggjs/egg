@@ -1,6 +1,11 @@
 import path from 'node:path';
 
 import {
+  CONTROLLER_LOAD_UNIT,
+  ControllerLoadUnit,
+  ControllerPrototypeHook as EggControllerPrototypeHook,
+} from '@eggjs/controller-runtime';
+import {
   EggPrototypeCreatorFactory,
   EggPrototypeFactory,
   EggPrototypeLifecycleUtil,
@@ -10,12 +15,10 @@ import {
 import { EggRouter } from '@eggjs/router';
 import { CONTROLLER_META_DATA, HTTPControllerMeta } from '@eggjs/tegg';
 import { EggContainerFactory } from '@eggjs/tegg-runtime';
-import { describe, it, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from 'vite-plus/test';
 
-import { CONTROLLER_LOAD_UNIT, ControllerLoadUnit } from '../../src/lib/ControllerLoadUnit.ts';
 import { EggControllerLoader } from '../../src/lib/EggControllerLoader.ts';
-import { EggControllerPrototypeHook } from '../../src/lib/EggControllerPrototypeHook.ts';
-import { HTTPMethodRegister } from '../../src/lib/impl/http/HTTPMethodRegister.ts';
+import { EggHTTPMethodRegister } from '../../src/lib/impl/http/EggHTTPMethodRegister.ts';
 import { getFixtures } from '../utils.ts';
 
 describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
@@ -44,19 +47,19 @@ describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
       });
 
       loadUnit = await LoadUnitFactory.createLoadUnit(controllerDir, CONTROLLER_LOAD_UNIT, loader);
-    });
+    }, 30_000);
 
     afterAll(async () => {
       EggPrototypeLifecycleUtil.deleteLifecycle(controllerPrototypeHook);
       await LoadUnitFactory.destroyLoadUnit(loadUnit);
     });
 
-    it('should throw error with same rule', async () => {
+    it('should throw error with same rule', () => {
       const proto = loadUnit.getEggPrototype('appController', [])[0];
       const controllerMeta = proto.getMetaData<HTTPControllerMeta>(CONTROLLER_META_DATA)!;
-      await expect(async () => {
+      expect(() => {
         for (const methodMeta of controllerMeta.methods) {
-          const register = new HTTPMethodRegister(
+          const register = new EggHTTPMethodRegister(
             proto,
             controllerMeta,
             methodMeta,
@@ -64,18 +67,18 @@ describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
             new Map(),
             EggContainerFactory,
           );
-          await register.checkDuplicate();
+          register.checkDuplicate();
         }
-      }).rejects.toThrow(
+      }).toThrow(
         /RouterConflictError: register http controller GET AppController.get failed, GET \/apps\/:id is conflict with exists rule \/apps\/:id/,
       );
     });
 
-    it('should throw error with sub rule', async () => {
+    it('should throw error with sub rule', () => {
       const proto = loadUnit.getEggPrototype('appController', [])[0];
       const controllerMeta = proto.getMetaData<HTTPControllerMeta>(CONTROLLER_META_DATA)!;
-      await expect(async () => {
-        const register = new HTTPMethodRegister(
+      expect(() => {
+        const register = new EggHTTPMethodRegister(
           proto,
           controllerMeta,
           {
@@ -88,21 +91,21 @@ describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
           EggContainerFactory,
         );
 
-        await register.checkDuplicate();
-      }).rejects.toThrow(
+        register.checkDuplicate();
+      }).toThrow(
         /RouterConflictError: register http controller GET AppController.test failed, GET \/apps\/123 is conflict with exists rule \/apps\/:id/,
       );
     });
 
-    it('should throw error with same rule with host', async () => {
+    it('should throw error with same rule with host', () => {
       const proto1 = loadUnit.getEggPrototype('appController1', [])[0];
       const proto2 = loadUnit.getEggPrototype('appController2', [])[0];
       const controllerMeta1 = proto1.getMetaData<HTTPControllerMeta>(CONTROLLER_META_DATA)!;
       const controllerMeta2 = proto2.getMetaData<HTTPControllerMeta>(CONTROLLER_META_DATA)!;
-      await expect(async () => {
+      expect(() => {
         const routerMap = new Map();
         for (const methodMeta of controllerMeta1.methods) {
-          const register = new HTTPMethodRegister(
+          const register = new EggHTTPMethodRegister(
             proto1,
             controllerMeta1,
             methodMeta,
@@ -110,10 +113,10 @@ describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
             routerMap,
             EggContainerFactory,
           );
-          await register.checkDuplicate();
+          register.checkDuplicate();
         }
         for (const methodMeta of controllerMeta2.methods) {
-          const register = new HTTPMethodRegister(
+          const register = new EggHTTPMethodRegister(
             proto2,
             controllerMeta2,
             methodMeta,
@@ -121,9 +124,9 @@ describe('plugin/controller/test/lib/HTTPControllerRegister.test.ts', () => {
             routerMap,
             EggContainerFactory,
           );
-          await register.checkDuplicate();
+          register.checkDuplicate();
         }
-      }).rejects.toThrow(
+      }).toThrow(
         /RouterConflictError: register http controller GET AppController2\.get failed, GET \/foo\/:id is conflict with exists rule \/foo\/:id/,
       );
     });

@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/orm-plugin",
-  "version": "4.0.2-beta.9",
+  "version": "4.2.0",
   "description": "orm decorator for egg",
   "keywords": [
     "egg",
@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -44,7 +42,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": "./dist/index.js",
       "./app": "./dist/app.js",
@@ -60,10 +57,10 @@
       "./lib/types": "./dist/lib/types.js",
       "./types": "./dist/types.js",
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
-    "typecheck": "tsgo --noEmit --project tsconfig.typecheck.json",
     "pretest": "node ./test/fixtures/prepare.js"
   },
   "dependencies": {
@@ -73,12 +70,12 @@
     "@eggjs/module-common": "workspace:*",
     "@eggjs/orm-decorator": "workspace:*",
     "@eggjs/tegg-runtime": "workspace:*",
+    "@eggjs/tegg-types": "workspace:*",
     "leoric": "catalog:",
     "sdk-base": "catalog:"
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
-    "@eggjs/module-test-util": "workspace:*",
     "@eggjs/tegg": "workspace:*",
     "@eggjs/tegg-config": "workspace:*",
     "@eggjs/tegg-plugin": "workspace:*",

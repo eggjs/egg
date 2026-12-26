@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import { InMemoryEventStore } from '@modelcontextprotocol/sdk/examples/shared/inMemoryEventStore.js';
 import type { EventStore } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Application, Context } from 'egg';
 
@@ -12,6 +11,7 @@ export interface MCPConfigOptions {
   ssePingEnabled?: boolean;
   streamPingEnabled?: boolean;
   pingElapsed?: number;
+  streamSessionIdleTimeout?: number;
   pingInterval?: number;
   sessionIdGenerator?: (ctx: Context) => string;
   eventStore?: EventStore;
@@ -25,10 +25,11 @@ export class MCPConfig {
   private _streamPath: string;
   private _statelessStreamPath: string;
   private _sessionIdGenerator: (ctx: Context) => string;
-  private _eventStore: EventStore;
+  private _eventStore?: EventStore;
   private _sseHeartTime: number;
 
-  private _pingElapsed: number;
+  private _pingElapsed?: number;
+  private _streamSessionIdleTimeout: number;
   private _pingInterval: number;
   private _ssePingEnabled: boolean;
   private _streamPingEnabled: boolean;
@@ -41,9 +42,10 @@ export class MCPConfig {
     this._sseMessagePath = options.sseMessagePath;
     this._streamPath = options.streamPath;
     this._statelessStreamPath = options.statelessStreamPath;
-    this._eventStore = options.eventStore ?? new InMemoryEventStore();
+    this._eventStore = options.eventStore;
     this._sseHeartTime = options.sseHeartTime ?? 25000;
-    this._pingElapsed = options.pingElapsed ?? 10 * 60 * 1000;
+    this._pingElapsed = options.pingElapsed;
+    this._streamSessionIdleTimeout = options.streamSessionIdleTimeout ?? 60_000;
     this._pingInterval = options.pingInterval ?? 5 * 1000;
     this._ssePingEnabled = options.ssePingEnabled ?? false;
     this._streamPingEnabled = options.streamPingEnabled ?? false;
@@ -106,13 +108,13 @@ export class MCPConfig {
     return this._sessionIdGenerator;
   }
 
-  getEventStore(name?: string): EventStore {
+  getEventStore(name?: string): EventStore | undefined {
     if (name) {
       const config = this._multipleServer[name];
       if (config?.eventStore) {
         return config.eventStore;
       }
-      return new InMemoryEventStore();
+      return undefined;
     }
     return this._eventStore;
   }
@@ -132,13 +134,13 @@ export class MCPConfig {
     return Object.keys(this._multipleServer);
   }
 
-  getPingElapsed(name?: string): number {
+  getPingElapsed(name?: string): number | undefined {
     if (name) {
       const config = this._multipleServer[name];
       if (config?.pingElapsed !== undefined) {
         return config.pingElapsed;
       }
-      return 10 * 60 * 1000;
+      return undefined;
     }
     return this._pingElapsed;
   }
@@ -174,6 +176,10 @@ export class MCPConfig {
       return false;
     }
     return this._streamPingEnabled;
+  }
+
+  getStreamSessionIdleTimeout(name?: string): number {
+    return (name ? this._multipleServer[name]?.streamSessionIdleTimeout : undefined) ?? this._streamSessionIdleTimeout;
   }
 
   setMultipleServerPath(app: Application, name: string): void {

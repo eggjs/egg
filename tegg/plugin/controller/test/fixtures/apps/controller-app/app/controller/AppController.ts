@@ -1,4 +1,3 @@
-import '@eggjs/tracer/types';
 import {
   HTTPContext,
   HTTPBody,
@@ -12,11 +11,13 @@ import {
   Middleware,
   Inject,
 } from '@eggjs/tegg';
+import '@eggjs/tracer/types';
 import type { Context } from 'egg';
 
 import App from '../../modules/multi-module-common/model/App.js';
 import AppService from '../../modules/multi-module-service/AppService.js';
 import { countMw } from '../middleware/count_mw.js';
+import { getStreamCloseEvents } from './WebSocketTestState.ts';
 
 @HTTPController({
   path: '/apps',
@@ -83,6 +84,17 @@ export class AppController {
       success: true,
       traceId,
       sessionId: headers['x-session-id'] as string | undefined,
+    };
+  }
+
+  @HTTPMethod({
+    method: HTTPMethodEnum.GET,
+    path: '/websocket-stream-events/:id',
+  })
+  getWebSocketStreamEvent(@HTTPParam() id: string) {
+    return {
+      event: getStreamCloseEvents().get(id),
+      pid: process.pid,
     };
   }
 }

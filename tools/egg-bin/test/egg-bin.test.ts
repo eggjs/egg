@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import coffee from './coffee.js';
 import { getRootDirname, getFixtures } from './helper.js';

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 import { FrameworkBaseError } from '../../src/index.ts';
 
@@ -17,9 +17,7 @@ describe('test/framework/framework_base_error.test.ts', () => {
     });
 
     it('should throw error use FrameworkBaseError directly', () => {
-      expect(() => {
-        new FrameworkBaseError('error', '0').module;
-      }).throws(/module should be implement/);
+      expect(() => new FrameworkBaseError('error', '0').module).throws(/module should be implement/);
     });
   });
 

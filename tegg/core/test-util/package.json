@@ -24,8 +24,6 @@
     "dist"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
@@ -36,9 +34,6 @@
       ".": "./dist/index.js",
       "./package.json": "./package.json"
     }
-  },
-  "scripts": {
-    "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
     "@eggjs/core-decorator": "workspace:*",

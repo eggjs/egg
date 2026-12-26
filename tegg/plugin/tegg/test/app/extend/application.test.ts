@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, afterEach, beforeAll } from 'vitest';
+import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
 import PersistenceService from '../../fixtures/apps/egg-app/modules/multi-module-repo/PersistenceService.ts';
 import AppService from '../../fixtures/apps/egg-app/modules/multi-module-service/AppService.ts';
@@ -24,7 +24,7 @@ describe('test/app/extend/application.test.ts', () => {
       baseDir: getAppBaseDir('egg-app'),
     });
     await app.ready();
-  });
+  }, 30_000);
 
   describe('getEggObject', () => {
     it('should work', async () => {

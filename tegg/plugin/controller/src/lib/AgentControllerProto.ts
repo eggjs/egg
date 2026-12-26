@@ -93,7 +93,7 @@ export class AgentControllerProto implements EggPrototype {
     return this.delegate.constructEggObject(...args);
   }
 
-  static createProto(ctx: EggPrototypeLifecycleContext): AgentControllerProto {
+  static createProto(this: void, ctx: EggPrototypeLifecycleContext): AgentControllerProto {
     const defaultCreator: EggPrototypeCreator | undefined =
       EggPrototypeCreatorFactory.getPrototypeCreator(DEFAULT_PROTO_IMPL_TYPE);
     if (!defaultCreator) {

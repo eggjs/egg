@@ -6,7 +6,7 @@ If another agent-specific file exists, it should import or defer to this file fo
 
 ## Project Map
 
-Egg is maintained as a pnpm monorepo.
+Egg is maintained as a utoo monorepo.
 
 - `packages/` contains core framework packages and shared internals.
 - `plugins/` contains optional Egg integrations.
@@ -18,18 +18,22 @@ Egg is maintained as a pnpm monorepo.
 
 ## Core Commands
 
-- `pnpm install` hydrates the workspace.
-- `pnpm run build` builds all packages.
-- `pnpm run test` runs the main test suite.
-- `pnpm run lint` runs linting.
-- `pnpm run typecheck` runs TypeScript checking.
-- use filtered commands for focused work, for example `pnpm --filter=egg run test` or `pnpm --filter=site run dev`.
+The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspace patterns and overrides live in `package.json`, and shared catalogs live in the tracked `.utoo.toml`. CI installs the latest utoo release; the old pnpm configuration is retained only as a migration reference.
+
+- `npm install --global utoo@latest` installs the latest utoo release on a clean machine.
+- `ut install` hydrates the workspace.
+- The root `prepare` script runs `vp config --no-agent` to configure Git hooks. `.vite-hooks/pre-commit` runs `vp staged`, which applies `vp check --fix` to staged files.
+- `ut run build` builds all packages with `vp pack`.
+- `ut run test` runs the main Vitest suite with `vp test`.
+- `ut run check` runs the same formatting, lint, and type checks as CI with `vp check`.
+- `ut run fmt` formats files with `vp fmt`.
+- For focused work, use `ut run test --workspace @eggjs/bin` or `ut run build --workspace @eggjs/bin`. Pass package names to utoo because path filters can fail on Windows. For packages without a build script, pass a package name to `vp pack` through the root script, as in `ut run build -- --filter @eggjs/scripts`.
 
 ### Local CI
 
 Run tests **without building first**. The CI workflow (`ut install → ut run ci`) never runs `build` before tests. If `dist/` directories exist from a prior build, tegg plugin tests will fail with `duplicate proto` errors because globby scans both `src/*.ts` and `dist/*.js`, loading the same decorated class twice.
 
-When you see `duplicate proto` failures locally:
+The root `pretest` script runs workspace `pretest` scripts and leaves existing `dist/` directories in place. If you see `duplicate proto` failures, clean the build outputs before retrying.
 
 ```bash
 find tegg packages plugins tools -name dist -type d \
@@ -45,7 +49,47 @@ Then re-run tests.
 - prefer ESM and TypeScript-first changes where applicable
 - keep file names lowercase with hyphens
 - keep public API changes deliberate and documented
-- use `oxfmt` and `oxlint --type-aware` conventions already present in the repo
+- follow the Vite+ formatting and lint rules in the root `vite.config.ts`
+- **tegg multi-app isolation**: do NOT introduce new process-global mutable
+  runtime state in `tegg/`; per-app state must be backed by a `TeggScope` slot.
+  Hooks registered through the bag-pinned `app.*LifecycleUtil` getters need no
+  extra wrap; detached/escape-point access (timers, emitter listeners, proxy
+  handlers, module-level lifecycle-util statics) must run inside
+  `TeggScope.run(app._teggScopeBag, ...)`. See the "Multi-App Isolation
+  (TeggScope)" section in `tegg/AGENTS.md` for the full rules.
+- **V8 startup snapshot lifecycle**: a snapshot build runs through
+  `configWillLoad` and resumes from `configDidLoad` only after restore. Plugin
+  constructors and `configWillLoad` must therefore keep only serializable
+  configuration and metadata; create cluster clients, sockets, servers, file
+  watchers, timers, native clients, and other runtime resources in
+  `configDidLoad` or a later hook. If one plugin consumes another plugin's
+  runtime instance, declare that plugin dependency so their `configDidLoad`
+  ordering is deterministic. Do not hide an early initialization violation
+  behind a placeholder/deferred proxy or recorded-call replay; fail fast and
+  move the initialization to the correct lifecycle phase. Use
+  `snapshotWillSerialize`/`snapshotDidDeserialize` only for framework-owned
+  resources that must exist before the cutoff and have an explicit symmetric
+  release/restore implementation.
+- **V8 startup snapshot dependencies**: the egg-bundler can build a V8 startup
+  snapshot (`snapshot: true`), where the app boots only to `configWillLoad` at
+  BUILD time. Any module loaded or instantiated during that boot that creates a
+  non-serializable native binding — llhttp `HTTPParser` (http/https/undici),
+  `nghttp2` (http2, and anything built on it), tls `SecureContext`, dns
+  `ChannelWrap`, a `WebAssembly` instance (undici's llhttp; WASM is disabled under
+  `--build-snapshot`), fs watchers, native addons, open sockets — makes the
+  snapshot build FATAL ("global handle not serialized"). Such modules must be kept
+  EXTERNAL (not inlined) so the prelude stubs them at build and forwards to the
+  real module via `globalThis.__RUNTIME_REQUIRE` at restore. The framework default
+  list is `DEFAULT_SNAPSHOT_LAZY_MODULES` in `tools/egg-bundler/src/lib/prelude.ts`
+  (network builtins + `inspector` + `undici` + `urllib`); apps extend it via
+  `egg.snapshot.lazyModules` in `package.json`. **When adding a framework
+  dependency that touches the network/native stack during boot, check whether it
+  must be added to that list.** A package that only reaches the network stack
+  _transitively_ is already covered because those builtins are lazy (e.g.
+  `@modelcontextprotocol/sdk` → `@hono/node-server` → `http2`, `@grpc/grpc-js` →
+  `http2`); only a package that DIRECTLY creates native/WASM state at module-eval
+  or boot-time instantiation (like `undici`) needs adding. See the "Snapshot
+  lazy-external defaults" section in `wiki/packages/egg-bundler.md` for details.
 
 ## TypeScript Global Types
 
@@ -65,13 +109,26 @@ Then re-run tests.
 
 - review `SECURITY.md` before handling vulnerability-related work
 - do not commit secrets, credentials, or local-only URLs
-- keep local Node.js and pnpm versions aligned with the repository configuration
+- keep local Node.js aligned with `engines.node` and use the latest utoo release
 
 ## Shared Knowledge Workflow
 
 This repository also maintains an LLM-owned wiki for durable project knowledge.
 
-Use this three-layer model:
+### Explicit Wiki Write Trigger
+
+Create, update, reorganize, or log wiki content only when the user explicitly
+requests a wiki build or maintenance task. Reading the wiki for context does
+not authorize writing to it.
+
+Ordinary coding, debugging, testing, reviews, documentation edits, and PR work
+must not produce wiki changes, even when they reveal durable findings or change
+APIs, architecture, contributor workflows, or testing expectations. Do not
+include incidental wiki updates in commits or PRs. Report relevant findings in
+the task response or PR description instead.
+
+The wiki writing rules below apply only within an explicitly requested wiki
+task. Use this three-layer model:
 
 ### Raw Sources
 
@@ -89,7 +146,7 @@ Rules:
 
 - do not treat wiki summaries as authoritative when raw sources disagree
 - do not rewrite raw sources unless the task requires it
-- if you rely on an external source repeatedly, capture it in the wiki
+- during an explicitly requested wiki task, capture repeatedly used external sources in the wiki
 
 ### Wiki
 
@@ -103,7 +160,7 @@ Agent-specific files should stay thin and point back to this file instead of dup
 
 ## Wiki Layout
 
-- `wiki/index.md` is the first wiki file to read
+- when consulting the wiki, read `wiki/index.md` first
 - `wiki/log.md` is the append-only chronological log
 - `wiki/packages/` holds package, plugin, tool, and subsystem pages
 - `wiki/concepts/` holds architectural and cross-cutting pages
@@ -167,6 +224,10 @@ Do not log trivial typo-only edits.
 
 ## Standard Workflows
 
+Ingest and Lint are wiki maintenance workflows and require an explicit user
+request. Query is read-only by default; its write-back steps apply only when
+the user also explicitly requests wiki construction or maintenance.
+
 ### Ingest
 
 1. Read `wiki/index.md`.
@@ -181,8 +242,8 @@ Do not log trivial typo-only edits.
 1. Read `wiki/index.md` and relevant wiki pages first.
 2. Use the wiki as the starting point, not the final authority.
 3. Read raw sources for verification, detail, or freshness.
-4. Write durable new findings back into the wiki.
-5. Update the log when the wiki changes materially.
+4. Only within an explicitly requested wiki task, write durable findings back into the wiki.
+5. Only within that wiki task, update the log when the wiki changes materially.
 
 ### Lint
 
@@ -210,13 +271,7 @@ Prioritize durable wiki coverage for:
 
 ## Change Trigger
 
-Update the wiki when a task materially changes:
-
-- public APIs
-- docs structure or contributor guidance
-- package responsibilities
-- architectural behavior
-- repeated workflows used by contributors
-- testing or release expectations
-
-For code-only tasks, avoid wiki churn unless durable understanding changed.
+Only an explicit user request to build or maintain the wiki triggers wiki
+output. Code or documentation changes and newly discovered findings do not
+trigger it automatically. Leave existing wiki files unchanged during ordinary
+tasks.

@@ -68,7 +68,7 @@ export class DataSource<T> implements IDataSource<T> {
     return ret[0] || null;
   }
 
-  async executeRawScalar(sqlName: string, data?: any, options?: EggQueryOptions): Promise<any | null> {
+  async executeRawScalar(sqlName: string, data?: any, options?: EggQueryOptions): Promise<any> {
     const ret = await this.executeRaw(sqlName, data, options);
     if (!Array.isArray(ret)) return (ret || null) as any;
     return ret[0] || null;

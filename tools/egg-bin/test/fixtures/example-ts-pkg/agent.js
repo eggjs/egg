@@ -1,6 +1,4 @@
-'use strict';
-
-module.exports = (agent) => {
+export default (agent) => {
   console.log(`agent.options.typescript = ${agent.options.typescript}`);
   console.log(`agent.options.tscompiler = ${agent.options.tscompiler}`);
 };

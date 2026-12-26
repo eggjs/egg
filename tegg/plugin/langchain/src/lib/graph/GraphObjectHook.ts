@@ -87,7 +87,7 @@ class GraphNodeHandler {
 
     // 如果用户写了 build 方法，则让他自己绑定
     if (nodeObj.build) {
-      nodeObj.build!([...dTools, ...sTools]);
+      await nodeObj.build([...dTools, ...sTools]);
     } else {
       // 否则自动绑定
       const injectObjects = this.eggObject.proto.injectObjects;

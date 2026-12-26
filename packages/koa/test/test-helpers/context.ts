@@ -7,8 +7,8 @@ import type { Response } from '../../src/response.ts';
 // oxlint-disable-next-line typescript/no-explicit-any
 export default function context(req?: any, res?: any, app?: Koa): Context {
   const socket = new stream.Duplex();
-  req = { headers: {}, socket, ...stream.Readable.prototype, ...req };
-  res = { _headers: {}, socket, ...stream.Writable.prototype, ...res };
+  req = Object.assign({ headers: {}, socket }, stream.Readable.prototype, req);
+  res = Object.assign({ _headers: {}, socket }, stream.Writable.prototype, res);
   req.socket.remoteAddress = req.socket.remoteAddress || '127.0.0.1';
   app = app || new Koa();
   res.getHeader = (k: string) => res._headers[k.toLowerCase()];

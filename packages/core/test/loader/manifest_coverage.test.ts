@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { describe, it, afterAll } from 'vitest';
+import { describe, it, afterAll } from 'vite-plus/test';
 
 import { createApp, getFilepath, type Application } from '../helper.js';
 

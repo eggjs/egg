@@ -1,13 +1,15 @@
-import '@eggjs/tegg-plugin/types';
 import type { ControllerMetaBuilderFactory } from '@eggjs/controller-decorator';
+import type { RootProtoManager } from '@eggjs/controller-runtime';
+import '@eggjs/tegg-plugin/types';
 
-import type { ControllerRegisterFactory } from './lib/ControllerRegisterFactory.ts';
-import type { RootProtoManager } from './lib/RootProtoManager.ts';
+import type { EggMcpRouter } from './lib/impl/mcp/EggMcpRouter.ts';
+import type { WebSocketControllerRegister } from './lib/impl/websocket/WebSocketControllerRegister.ts';
 
 declare module 'egg' {
   interface Application {
+    webSocketRegister: WebSocketControllerRegister;
     rootProtoManager: RootProtoManager;
-    controllerRegisterFactory: ControllerRegisterFactory;
     controllerMetaBuilderFactory: typeof ControllerMetaBuilderFactory;
+    mcpRouter?: EggMcpRouter;
   }
 }

@@ -16,5 +16,6 @@ exports[`should export stable 1`] = `
   "TableModelInstanceBuilder": [Function],
   "TableSqlMap": [Function],
   "TemplateUtil": [Function],
+  "registerPrecompiledSql": [Function],
 }
 `;
