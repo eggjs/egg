@@ -517,7 +517,9 @@ In a [Server-Side Request Forgery (SSRF)](https://www.owasp.org/index.php/Server
 exports.security = {
   ssrf: {
     // support both cidr subnet or specific IP
-    ipBlackList: ['10.0.0.0/8', '127.0.0.1', '0.0.0.0/32'],
+    // an IPv4 rule also applies to IPv6 addresses that carry an IPv4 address, such as `::ffff:127.0.0.1`,
+    // other internal IPv6 addresses need their own rules
+    ipBlackList: ['10.0.0.0/8', '127.0.0.1', '0.0.0.0/32', '169.254.0.0/16', '::1', 'fc00::/7', 'fe80::/10'],
     // support both cidr subnet or specific IP
     ipExceptionList: ['10.1.1.1', '10.10.0.1/24'],
     // legal hostname

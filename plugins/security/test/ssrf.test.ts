@@ -3,6 +3,7 @@ import dns from 'node:dns';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect, afterEach } from 'vite-plus/test';
 
+import * as securityUtils from '../src/lib/utils.ts';
 import { getFixtures } from './utils.ts';
 
 let app: MockApplication;
@@ -219,6 +220,95 @@ describe('hostnameExceptionList', () => {
     await app.safeCurl(url, { dataType: 'json' });
     await app.agent.safeCurl(url, { dataType: 'json' });
     await ctx.safeCurl(url, { dataType: 'json' });
+  });
+});
+
+describe('ipBlackList with ipv6 address', () => {
+  function buildCheckAddress(ipBlackList: string[], ipExceptionList?: string[]) {
+    const config: any = { ssrf: { ipBlackList, ipExceptionList } };
+    securityUtils.preprocessConfig(config);
+    return config.ssrf.checkAddress as (addresses: any, family: number | string, hostname: string) => boolean;
+  }
+
+  it('should block ipv6 address that is in the blacklist', () => {
+    const checkAddress = buildCheckAddress(['::1/128', 'fd00::/8']);
+    // resolved addresses are `{ address, family }` objects on Node.js >= 20
+    expect(checkAddress([{ address: '::1', family: 6 }], 6, 'evil.example.com')).toBe(false);
+    expect(checkAddress([{ address: 'fd12::3', family: 6 }], 6, 'evil.example.com')).toBe(false);
+    // a public ipv6 address that is not blacklisted is still allowed
+    expect(checkAddress([{ address: '2400:cb00::1', family: 6 }], 6, 'example.com')).toBe(true);
+  });
+
+  it('should block IPv4-mapped IPv6 address against IPv4 blacklist rules', () => {
+    const checkAddress = buildCheckAddress(['127.0.0.1', '10.0.0.0/8']);
+    expect(checkAddress([{ address: '::ffff:127.0.0.1', family: 6 }], 6, 'evil.example.com')).toBe(false);
+    expect(checkAddress([{ address: '::ffff:10.1.2.3', family: 6 }], 6, 'evil.example.com')).toBe(false);
+  });
+
+  // the same config as in README.md
+  const ipBlackList = ['10.0.0.0/8', '127.0.0.1', '0.0.0.0/32'];
+
+  it.each([
+    '::ffff:7f00:1', // `new URL('http://[::ffff:127.0.0.1]/').hostname`
+    '::FFFF:7F00:1',
+    '0:0:0:0:0:ffff:127.0.0.1',
+    '::ffff:a01:203', // 10.1.2.3
+    '::1',
+    '0:0:0:0:0:0:0:1',
+    '::1%lo',
+    '::', // 0.0.0.0
+    '::127.0.0.1', // IPv4-compatible
+    '64:ff9b::7f00:1', // NAT64
+    '64:ff9b::10.1.2.3',
+  ])('should block %s with an IPv4 only blacklist', (address) => {
+    const checkAddress = buildCheckAddress(ipBlackList);
+    expect(checkAddress(address, 6, 'evil.example.com')).toBe(false);
+    expect(checkAddress([{ address, family: 6 }], 6, 'evil.example.com')).toBe(false);
+  });
+
+  it.each(['2606:4700:4700::1111', '2404:6800:4004:80a::200e', '::ffff:8.8.8.8', '64:ff9b::808:808', '8.8.8.8'])(
+    'should allow public address %s',
+    (address) => {
+      const checkAddress = buildCheckAddress(ipBlackList);
+      expect(checkAddress(address, 6, 'example.com')).toBe(true);
+    },
+  );
+
+  it('should apply an IPv4 exception to the embedded IPv4 address', () => {
+    const checkAddress = buildCheckAddress(ipBlackList, ['10.1.1.1', '10.10.0.1/24']);
+    expect(checkAddress('::ffff:10.1.1.1', 6, 'host')).toBe(true);
+    expect(checkAddress('::ffff:10.10.0.200', 6, 'host')).toBe(true);
+    expect(checkAddress('::ffff:10.10.1.1', 6, 'host')).toBe(false);
+  });
+
+  it('should compare prefixes that end inside a byte', () => {
+    const checkAddress = buildCheckAddress(['fc00::/7', 'fe80::/10', '172.16.0.0/12']);
+    for (const address of ['fc00::1', 'fdff::1', 'fe80::1', 'febf::1', '172.16.0.1', '172.31.255.255']) {
+      expect(checkAddress(address, 0, 'host')).toBe(false);
+    }
+    for (const address of ['fbff::1', 'fe00::1', 'fec0::1', '172.15.0.1', '172.32.0.1']) {
+      expect(checkAddress(address, 0, 'host')).toBe(true);
+    }
+  });
+
+  it('should block a value that is not an IP address', () => {
+    const checkAddress = buildCheckAddress(ipBlackList);
+    expect(checkAddress('not-an-ip', 4, 'host')).toBe(false);
+  });
+
+  it.each(['1.2.3.4/-5', '1.2.3.4/33', '::1/129', '10.0.0.0/8/9', '10.0.0.0/', '10.0.0.0/a', 'example.com'])(
+    'should throw on invalid rule %s',
+    (rule) => {
+      expect(() => buildCheckAddress([rule])).toThrow(`invalid CIDR subnet: ${rule}`);
+    },
+  );
+
+  it('should respect ipExceptionList for ipv6 address', () => {
+    const checkAddress = buildCheckAddress(['::/0'], ['::1/128']);
+    // ::1 is in the exception list, allowed even though ::/0 blacklists everything
+    expect(checkAddress([{ address: '::1', family: 6 }], 6, 'host')).toBe(true);
+    // another ipv6 address is blocked by ::/0
+    expect(checkAddress([{ address: 'fd00::1', family: 6 }], 6, 'host')).toBe(false);
   });
 });
 

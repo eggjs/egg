@@ -634,6 +634,10 @@ exports.security = {
       '10.0.0.0/8', // support CIDR subnet
       '0.0.0.0/32',
       '127.0.0.1', // support specific IP address
+      '169.254.0.0/16', // link-local, used by cloud metadata services
+      '::1',
+      'fc00::/7', // internal IPv6 addresses need their own rules
+      'fe80::/10',
     ],
     // ipBlackList does not take effect when checkAddress is configured
     checkAddress(ip) {
