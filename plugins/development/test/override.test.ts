@@ -4,7 +4,7 @@ import { scheduler } from 'node:timers/promises';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { beforeAll, afterAll, it, describe } from 'vite-plus/test';
 
-import { escape, getFilepath } from './utils.ts';
+import { escape, getFilepath, NO_RELOAD_DELAY, waitFor } from './utils.ts';
 
 describe('test/override.test.ts', () => {
   // TODO: flaky test on windows, Hook timed out in 20000ms
@@ -25,7 +25,7 @@ describe('test/override.test.ts', () => {
       await fs.writeFile(filepath, '');
       await scheduler.wait(1000);
       await fs.unlink(filepath);
-      await scheduler.wait(5000);
+      await waitFor(() => /a\.js/.test(app.stdout), 10_000);
       app.expect('stdout', /a\.js/);
     });
 
@@ -33,9 +33,9 @@ describe('test/override.test.ts', () => {
       app.debug();
       const filepath = getFilepath('override/app/no-trigger/index.js');
       await fs.writeFile(filepath, '');
-      await scheduler.wait(1000);
+      await scheduler.wait(500);
       await fs.unlink(filepath);
-      await scheduler.wait(5000);
+      await scheduler.wait(NO_RELOAD_DELAY);
       app.notExpect('stdout', /index\.js/);
     });
   });
@@ -66,9 +66,9 @@ describe('test/override.test.ts', () => {
       app.debug();
       const filepath = getFilepath('override-ignore/app/public/index.js');
       await fs.writeFile(filepath, '');
-      await scheduler.wait(1000);
+      await scheduler.wait(500);
       await fs.unlink(filepath);
-      await scheduler.wait(5000);
+      await scheduler.wait(NO_RELOAD_DELAY);
       app.notExpect('stdout', new RegExp(escape(`reload worker because ${filepath} change`)));
     });
   });

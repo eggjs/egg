@@ -1,7 +1,5 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { getFixtures, getLogContent, contains } from './utils.ts';
 
@@ -16,10 +14,13 @@ describe.skipIf(process.platform === 'win32')('test/schedule-plugin.test.ts', ()
   afterAll(() => app.close());
 
   it('should support interval and cron', async () => {
-    await sleep(5000);
-    const log = getLogContent('plugin');
-    // console.log(log);
-    expect(contains(log, 'interval')).toBeGreaterThanOrEqual(1);
-    expect(contains(log, 'cron')).toBeGreaterThanOrEqual(1);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('plugin');
+        expect(contains(log, 'interval')).toBeGreaterThanOrEqual(1);
+        expect(contains(log, 'cron')).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });

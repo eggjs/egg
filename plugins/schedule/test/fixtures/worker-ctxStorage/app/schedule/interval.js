@@ -1,6 +1,6 @@
 exports.schedule = {
   type: 'worker',
-  interval: '4s',
+  interval: '1s',
 };
 
 exports.task = async (ctx) => {

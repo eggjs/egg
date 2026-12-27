@@ -3,6 +3,15 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+// A real lookup of a domain that does not exist can take longer than the connect timeout.
+export const lookupNotFound = async (hostname: string): Promise<never> => {
+  throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${hostname}`), {
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname,
+  });
+};
+
 export const startLocalServer = (ip = '127.0.0.1'): Promise<string> => {
   let localServer: http.Server | null = null;
   process.once('exit', () => {

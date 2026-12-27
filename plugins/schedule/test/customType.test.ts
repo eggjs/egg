@@ -1,12 +1,10 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import type Agent from '../src/app/extend/agent.ts';
 import { Scheduler } from '../src/lib/schedule.ts';
 import { BaseStrategy } from '../src/lib/strategy/base.ts';
-import { getFixtures, getLogContent, contains } from './utils.ts';
+import { getFixtures, getLogContent, contains, waitForStable } from './utils.ts';
 
 it('propagates asynchronous strategy startup errors', async () => {
   class FailingStrategy extends BaseStrategy {
@@ -38,9 +36,9 @@ describe.skipIf(process.platform === 'win32')('test/customType.test.ts', () => {
   afterAll(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-    const log = getLogContent('customType');
-    // console.log(log);
-    expect(contains(log, 'cluster_log')).toBe(1);
+    await waitForStable(() => {
+      const log = getLogContent('customType');
+      expect(contains(log, 'cluster_log')).toBe(1);
+    });
   });
 });

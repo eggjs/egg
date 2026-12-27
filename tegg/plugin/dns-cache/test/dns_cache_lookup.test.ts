@@ -71,6 +71,7 @@ describe('test/dns_cache_lookup.test.ts', () => {
   });
 
   it('should throw error when the first dns lookup fail', async () => {
+    mm(app.dnsResolver, '_lookup', utils.lookupNotFound);
     await app
       .httpRequest()
       .get('/?url=' + encodeURIComponent('http://notexists-1111111local-domain.com'))
@@ -262,6 +263,7 @@ describe('test/dns_cache_lookup.test.ts', () => {
       }
       try {
         await utils.sleep(3000);
+        mm(app.dnsResolver, '_lookup', utils.lookupNotFound);
         await app.fetch('http://notexists-1111111local-domain.com');
         assert.fail('Should have thrown an error');
       } catch (err) {

@@ -5,9 +5,12 @@ import { scheduler } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
 import { levels } from 'egg-logger';
-import { describe, it, afterEach, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, afterEach, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { type MockApplication, createApp, cluster, getFilepath } from '../../utils.ts';
+
+// The loggers write their files asynchronously.
+const waitOptions = { timeout: 5000, interval: 50 };
 
 describe('test/lib/core/logger.test.ts', () => {
   let app: MockApplication | undefined;
@@ -120,12 +123,13 @@ describe('test/lib/core/logger.test.ts', () => {
     // app.config.logger.buffer.should.equal(false);
     ctx.logger.error(new Error('mock nobuffer error on logger'));
     ctx.coreLogger.error(new Error('mock nobuffer error on coreLogger'));
-    await scheduler.wait(1000);
     if (process.platform !== 'darwin') {
       // skip check on macOS
-      const content = fs.readFileSync(logfile, 'utf8');
-      assert.match(content, /nodejs\.Error: mock nobuffer error on logger/);
-      assert.match(content, /nodejs\.Error: mock nobuffer error on coreLogger/);
+      await vi.waitFor(() => {
+        const content = fs.readFileSync(logfile, 'utf8');
+        assert.match(content, /nodejs\.Error: mock nobuffer error on logger/);
+        assert.match(content, /nodejs\.Error: mock nobuffer error on coreLogger/);
+      }, waitOptions);
     }
 
     await app.close();
@@ -144,9 +148,9 @@ describe('test/lib/core/logger.test.ts', () => {
     // app.config.logger.buffer.should.equal(true);
     ctx.logger.error(new Error('mock enable buffer error'));
 
-    await scheduler.wait(1000);
-
-    assert(fs.readFileSync(logfile, 'utf8').includes(''));
+    await vi.waitFor(() => {
+      assert(fs.readFileSync(logfile, 'utf8').includes('mock enable buffer error'));
+    }, waitOptions);
 
     await app.close();
   });
@@ -161,10 +165,9 @@ describe('test/lib/core/logger.test.ts', () => {
     const logfile = path.join(app.config.logger.dir, 'logger-output-json-web.json.log');
     ctx.logger.info('json format');
 
-    await scheduler.wait(2000);
-
-    assert(fs.existsSync(logfile));
-    assert(fs.readFileSync(logfile, 'utf8').includes('"message":"json format"'));
+    await vi.waitFor(() => {
+      assert(fs.readFileSync(logfile, 'utf8').includes('"message":"json format"'));
+    }, waitOptions);
 
     await app.close();
   });
@@ -209,10 +212,11 @@ describe('test/lib/core/logger.test.ts', () => {
     app = cluster('apps/logger');
     await app.ready();
 
-    await scheduler.wait(1000);
-    const content = fs.readFileSync(path.join(baseDir, 'logs/logger/common-error.log'), 'utf8');
-    assert(content.includes('nodejs.Error: agent error'));
-    assert(content.includes('nodejs.Error: app error'));
+    await vi.waitFor(() => {
+      const content = fs.readFileSync(path.join(baseDir, 'logs/logger/common-error.log'), 'utf8');
+      assert(content.includes('nodejs.Error: agent error'));
+      assert(content.includes('nodejs.Error: app error'));
+    }, waitOptions);
 
     await app.close();
   });
@@ -226,13 +230,14 @@ describe('test/lib/core/logger.test.ts', () => {
     app.loggers.errorLogger.error(new Error('errorLogger error'));
     app.loggers.customLogger.error(new Error('customLogger error'));
 
-    await scheduler.wait(1000);
-
-    const content = fs.readFileSync(path.join(app.baseDir, 'logs/logger/common-error.log'), 'utf8');
-    assert(content.includes('nodejs.Error: logger error'));
-    assert(content.includes('nodejs.Error: coreLogger error'));
-    assert(content.includes('nodejs.Error: errorLogger error'));
-    assert(content.includes('nodejs.Error: customLogger error'));
+    const logfile = path.join(app.baseDir, 'logs/logger/common-error.log');
+    await vi.waitFor(() => {
+      const content = fs.readFileSync(logfile, 'utf8');
+      assert(content.includes('nodejs.Error: logger error'));
+      assert(content.includes('nodejs.Error: coreLogger error'));
+      assert(content.includes('nodejs.Error: errorLogger error'));
+      assert(content.includes('nodejs.Error: customLogger error'));
+    }, waitOptions);
 
     await app.close();
   });
@@ -257,8 +262,9 @@ describe('test/lib/core/logger.test.ts', () => {
     await app.httpRequest().get('/').expect(200).expect({
       enableFastContextLogger: true,
     });
-    await scheduler.wait(1000);
-    app.expectLog(/ INFO \d+ \[-\/127\.0\.0\.1\/mock-trace-id-123\/[\d.]+ms GET \/] enableFastContextLogger: true/);
+    await vi.waitFor(() => {
+      app!.expectLog(/ INFO \d+ \[-\/127\.0\.0\.1\/mock-trace-id-123\/[\d.]+ms GET \/] enableFastContextLogger: true/);
+    }, waitOptions);
 
     await app.close();
   });
@@ -293,9 +299,10 @@ describe('test/lib/core/logger.test.ts', () => {
           ok: true,
         })
         .expect(200);
-      await scheduler.wait(1000);
-      app.expectLog('[custom-logger-label] hello myLogger', 'myLogger');
-      app.expectLog('hello logger');
+      await vi.waitFor(() => {
+        app.expectLog('[custom-logger-label] hello myLogger', 'myLogger');
+        app.expectLog('hello logger');
+      }, waitOptions);
     });
   });
 });

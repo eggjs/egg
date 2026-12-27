@@ -10,6 +10,7 @@ export const DEFAULT_COMMAND = [
   'vp',
   'test',
   'run',
+  '--no-isolate',
   '--bail',
   '1',
   '--retry',

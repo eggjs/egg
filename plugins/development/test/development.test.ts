@@ -5,7 +5,7 @@ import { scheduler } from 'node:timers/promises';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { beforeAll, afterAll, it, describe, afterEach } from 'vite-plus/test';
 
-import { escape, getFilepath, DELAY, waitFor } from './utils.ts';
+import { escape, getFilepath, DELAY, NO_RELOAD_DELAY, waitFor } from './utils.ts';
 
 describe('test/development.test.ts', () => {
   let app: MockApplication;
@@ -34,9 +34,9 @@ describe('test/development.test.ts', () => {
     const filepath = getFilepath('development/app/assets/b.js');
     await fs.writeFile(filepath, 'let b = 1;');
     await fs.writeFile(filepath, 'let b = 2;');
-    await scheduler.wait(1000);
+    await scheduler.wait(500);
     await fs.rm(filepath, { force: true });
-    await scheduler.wait(5000);
+    await scheduler.wait(NO_RELOAD_DELAY);
     app.notExpect('stdout', new RegExp(escape(`reload worker because ${filepath}`)));
   });
 

@@ -6,7 +6,7 @@ import { scheduler } from 'node:timers/promises';
 import { mm } from '@eggjs/mock';
 import assertFile from 'assert-file';
 import { readJSONSync } from 'utility';
-import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { createApp, cluster, getFilepath, type MockApplication } from './utils.ts';
 
@@ -303,9 +303,13 @@ describe('test/egg.test.ts', { concurrent: false }, () => {
     afterEach(mm.restore);
 
     it('should custom dir', async () => {
-      await scheduler.wait(1000);
-      assertFile(path.join(runDir, 'application_config.json'));
-      assertFile(path.join(logDir, 'egg-web.log'));
+      await vi.waitFor(
+        () => {
+          assertFile(path.join(runDir, 'application_config.json'));
+          assertFile(path.join(logDir, 'egg-web.log'));
+        },
+        { timeout: 5000, interval: 50 },
+      );
       assertFile.fail(path.join(baseDir, 'run/application_config.json'));
     });
   });
@@ -390,20 +394,19 @@ describe('test/egg.test.ts', { concurrent: false }, () => {
       mm(app.config.logger, 'level', 'DEBUG');
       await app.httpRequest().get('/').expect('hello').expect(200);
 
-      await scheduler.wait(1000);
-
-      const logPath = path.join(
-        getFilepath('apps/base-context-class'),
-        'logs/base-context-class/base-context-class-web.log',
+      const logDir = path.join(getFilepath('apps/base-context-class'), 'logs/base-context-class');
+      await vi.waitFor(
+        () => {
+          const log = fs.readFileSync(path.join(logDir, 'base-context-class-web.log'), 'utf8');
+          assert(log.match(/INFO .*? \[service\.home\] appname: base-context-class/));
+          assert(log.match(/INFO .*? \[controller\.home\] appname: base-context-class/));
+          assert(log.match(/WARN .*? \[service\.home\] warn/));
+          assert(log.match(/WARN .*? \[controller\.home\] warn/));
+          const error = fs.readFileSync(path.join(logDir, 'common-error.log'), 'utf8');
+          assert(error.match(/nodejs.Error: some error/));
+        },
+        { timeout: 5000, interval: 50 },
       );
-      const log = fs.readFileSync(logPath, 'utf8');
-      assert(log.match(/INFO .*? \[service\.home\] appname: base-context-class/));
-      assert(log.match(/INFO .*? \[controller\.home\] appname: base-context-class/));
-      assert(log.match(/WARN .*? \[service\.home\] warn/));
-      assert(log.match(/WARN .*? \[controller\.home\] warn/));
-      const errorPath = path.join(getFilepath('apps/base-context-class'), 'logs/base-context-class/common-error.log');
-      const error = fs.readFileSync(errorPath, 'utf8');
-      assert(error.match(/nodejs.Error: some error/));
     });
 
     it('should get pathName success', async () => {

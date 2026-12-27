@@ -3,7 +3,7 @@ import { scheduler } from 'node:timers/promises';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { beforeEach, afterEach, it, describe } from 'vite-plus/test';
 
-import { getFilepath } from './utils.ts';
+import { getFilepath, waitFor } from './utils.ts';
 
 describe('test/fast_ready_false.test.ts', () => {
   let app: MockApplication;
@@ -21,7 +21,7 @@ describe('test/fast_ready_false.test.ts', () => {
     app.debug();
     await app.ready();
     // We need to wait for log written, because app.logger.info is async.
-    await scheduler.wait(1000);
+    await waitFor(() => /Server started./.test(app.stdout), 10_000);
 
     app.expect('stdout', /Server started./);
   });
@@ -33,7 +33,7 @@ describe('test/fast_ready_false.test.ts', () => {
     app.debug();
     await app.ready();
     // We need to wait for log written, because app.logger.info is async.
-    await scheduler.wait(1000);
+    await waitFor(() => /delayed 200ms done./.test(app.stdout) && /Server started./.test(app.stdout), 10_000);
 
     app.expect('stdout', /delayed 200ms done./);
     app.expect('stdout', /Server started./);

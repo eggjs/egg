@@ -1,7 +1,5 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll } from 'vite-plus/test';
+import { describe, it, afterAll, beforeAll, vi } from 'vite-plus/test';
 
 import { getFixtures } from './utils.ts';
 
@@ -16,7 +14,11 @@ describe.skipIf(process.platform === 'win32')('test/cronError.test.ts', () => {
   afterAll(() => app.close());
 
   it('should schedule cron instruction invalid', async () => {
-    await sleep(1000);
-    app.expect('stderr', /parse cron instruction\(invalid instruction\) error/);
+    await vi.waitFor(
+      () => {
+        app.expect('stderr', /parse cron instruction\(invalid instruction\) error/);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });
