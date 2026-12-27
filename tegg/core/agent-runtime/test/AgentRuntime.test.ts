@@ -2277,4 +2277,372 @@ describe('test/AgentRuntime.test.ts', () => {
       });
     }
   });
+
+  // The executor yields one message, then blocks without watching its signal
+  // until the test releases it.
+  describe('executor that ignores the abort signal', () => {
+    const SYSTEM = { type: 'system', subtype: 'init' } as AgentMessage;
+    const ASSISTANT: AgentMessage = {
+      type: 'assistant',
+      message: { role: 'assistant', content: [{ type: 'text', text: 'partial' }] },
+    };
+    const LATE: AgentMessage = {
+      type: 'assistant',
+      message: { role: 'assistant', content: [{ type: 'text', text: 'late' }] },
+    };
+
+    let blocked: ReturnType<typeof createSignal>;
+    let gate: ReturnType<typeof createSignal>;
+    let finished: ReturnType<typeof createSignal>;
+
+    beforeEach(async () => {
+      blocked = createSignal();
+      gate = createSignal();
+      finished = createSignal();
+      await rebuild();
+    });
+
+    // Runs before the outer afterEach, whose destroy() waits for the run task.
+    afterEach(() => gate.resolve());
+
+    async function rebuild(options?: Partial<AgentRuntimeOptions>): Promise<void> {
+      await runtime.destroy();
+      runtime = new AgentRuntime({
+        executor,
+        store,
+        logger: {
+          info() {
+            /* noop */
+          },
+          error() {
+            /* noop */
+          },
+        } as unknown as AgentRuntimeOptions['logger'],
+        cancelCommitTimeoutMs: 50,
+        abortTimeoutMs: 50,
+        ...options,
+      });
+    }
+
+    function blockAfter(first: AgentMessage, late: 'returns' | 'yields' | 'throws' = 'returns'): void {
+      executor.execRun = async function* (): AsyncGenerator<AgentMessage> {
+        try {
+          yield first;
+          blocked.resolve();
+          await gate.promise;
+          if (late === 'throws') throw new Error('late failure');
+          if (late === 'yields') yield LATE;
+        } finally {
+          finished.resolve();
+        }
+      };
+    }
+
+    async function settleWithin<T>(promise: Promise<T>, what: string, ms = 1000): Promise<T> {
+      let timer: NodeJS.Timeout | undefined;
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = globalThis.setTimeout(() => reject(new Error(`${what} is still pending after ${ms}ms`)), ms);
+      });
+      try {
+        return await Promise.race([promise, timeout]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function startAsyncRun(): Promise<{ runId: string; threadId: string }> {
+      const thread = await runtime.createThread();
+      const run = await runtime.asyncRun({
+        threadId: thread.id,
+        input: { messages: [{ role: 'user', content: 'Hi' }] },
+      });
+      return { runId: run.id, threadId: thread.id };
+    }
+
+    async function storedTypes(threadId: string): Promise<string[]> {
+      const { messages } = await store.getThread(threadId, { includeAllMessages: true });
+      return messages.map((m) => m.type);
+    }
+
+    async function assertCancelTimesOut(runId: string, message: RegExp): Promise<RunRecord> {
+      await assert.rejects(settleWithin(runtime.cancelRun(runId), 'cancelRun'), (err: unknown) => {
+        assert(err instanceof AgentTimeoutError, `expected AgentTimeoutError, got ${String(err)}`);
+        assert.match(err.message, message);
+        return true;
+      });
+      const run = await store.getRun(runId);
+      assert.equal(run.status, RunStatus.Failed);
+      assert.equal(run.cancelledAt, undefined);
+      assert.match(run.lastError?.message ?? '', message);
+      return run;
+    }
+
+    // Lets the executor finish after the runtime has given up on it.
+    async function releaseExecutor(): Promise<void> {
+      gate.resolve();
+      await settleWithin(finished.promise, 'the released executor');
+      await setTimeout(20);
+    }
+
+    for (const late of ['returns', 'yields', 'throws'] as const) {
+      it(`should fail an uncommitted run when cancelRun times out, even if the executor later ${late}`, async () => {
+        blockAfter(SYSTEM, late);
+        const { runId, threadId } = await startAsyncRun();
+        await blocked.promise;
+
+        const failed = await assertCancelTimesOut(runId, /to be committed before cancel/);
+        await releaseExecutor();
+
+        assert.deepEqual(await store.getRun(runId), failed);
+        assert.deepEqual(await storedTypes(threadId), []);
+      });
+
+      it(`should fail a committed run when cancelRun times out, even if the executor later ${late}`, async () => {
+        blockAfter(ASSISTANT, late);
+        const { runId, threadId } = await startAsyncRun();
+        await blocked.promise;
+
+        const failed = await assertCancelTimesOut(runId, /executor to stop after the abort/);
+        await releaseExecutor();
+
+        assert.deepEqual(await store.getRun(runId), failed);
+        assert.deepEqual(await storedTypes(threadId), ['user', 'assistant']);
+      });
+    }
+
+    it('should reject every concurrent cancelRun with the timeout', async () => {
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      await Promise.all([
+        assertCancelTimesOut(runId, /executor to stop after the abort/),
+        assertCancelTimesOut(runId, /executor to stop after the abort/),
+      ]);
+    });
+
+    it('should retry the failed write in cancelRun when the run task could not store it', async () => {
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      const origUpdateRun = store.updateRun.bind(store);
+      let rejected = 0;
+      store.updateRun = async (id: string, updates: Partial<RunRecord>) => {
+        if (updates.status === RunStatus.Failed && rejected++ === 0) throw new Error('store unavailable');
+        await origUpdateRun(id, updates);
+      };
+
+      await assertCancelTimesOut(runId, /executor to stop after the abort/);
+      assert.equal(rejected, 2);
+    });
+
+    for (const [name, first] of [
+      ['an uncommitted', SYSTEM],
+      ['a committed', ASSISTANT],
+    ] as const) {
+      it(`should store failed, not cancelled, when ${name} run is cancelled again after a store outage`, async () => {
+        blockAfter(first);
+        const { runId } = await startAsyncRun();
+        await blocked.promise;
+
+        const origUpdateRun = store.updateRun.bind(store);
+        store.updateRun = async (id: string, updates: Partial<RunRecord>) => {
+          if (updates.status === RunStatus.Failed) throw new Error('store unavailable');
+          await origUpdateRun(id, updates);
+        };
+        await assert.rejects(settleWithin(runtime.cancelRun(runId), 'cancelRun'), AgentTimeoutError);
+        assert.equal((await store.getRun(runId)).status, RunStatus.Cancelling);
+
+        // The executor is still blocked, so cancelled would be wrong.
+        store.updateRun = origUpdateRun;
+        await assertCancelTimesOut(runId, /executor to stop after the abort/);
+        await assert.rejects(runtime.cancelRun(runId), AgentConflictError);
+      });
+    }
+
+    it('should not wait forever for executor cleanup that never finishes', async () => {
+      executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
+        try {
+          yield ASSISTANT;
+          blocked.resolve();
+          await new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve(), { once: true }));
+          yield LATE;
+        } finally {
+          await gate.promise;
+        }
+      };
+      const { runId, threadId } = await startAsyncRun();
+      await blocked.promise;
+
+      await assertCancelTimesOut(runId, /executor to stop after the abort/);
+      assert.deepEqual(await storedTypes(threadId), ['user', 'assistant']);
+    });
+
+    it('should not wait forever for an isSessionCommitted hook that never settles', async () => {
+      blockAfter(ASSISTANT);
+      executor.isSessionCommitted = async () => {
+        blocked.resolve();
+        await gate.promise;
+        return true;
+      };
+      const { runId, threadId } = await startAsyncRun();
+      await blocked.promise;
+
+      const failed = await assertCancelTimesOut(runId, /to be committed before cancel/);
+      gate.resolve();
+      await setTimeout(20);
+
+      assert.deepEqual(await store.getRun(runId), failed);
+      assert.deepEqual(await storedTypes(threadId), []);
+    });
+
+    it('should cancel a run whose executor stops within the abort timeout', async () => {
+      await rebuild({ abortTimeoutMs: 2000 });
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      const cancel = runtime.cancelRun(runId);
+      await setTimeout(100);
+      gate.resolve();
+
+      assert.equal((await settleWithin(cancel, 'cancelRun')).status, RunStatus.Cancelled);
+      assert.equal((await store.getRun(runId)).status, RunStatus.Cancelled);
+    });
+
+    it('should share one abort timeout between the executor yield and its cleanup', async () => {
+      await rebuild({ abortTimeoutMs: 300 });
+      // Each step fits the timeout, both together do not.
+      executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
+        try {
+          yield ASSISTANT;
+          blocked.resolve();
+          await new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve(), { once: true }));
+          await setTimeout(200);
+          yield LATE;
+        } finally {
+          await setTimeout(200);
+        }
+      };
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      await assertCancelTimesOut(runId, /executor to stop after the abort/);
+    });
+
+    it('should not count store calls against the abort timeout', async () => {
+      executor.execRun = async function* (_input: CreateRunInput, signal?: AbortSignal): AsyncGenerator<AgentMessage> {
+        yield ASSISTANT;
+        assert(signal?.aborted, 'the abort must land during the append');
+      };
+      const origAppend = store.appendMessages.bind(store);
+      store.appendMessages = async (threadId, messages) => {
+        blocked.resolve();
+        await setTimeout(200);
+        await origAppend(threadId, messages);
+      };
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      const cancelled = await settleWithin(runtime.cancelRun(runId), 'cancelRun');
+      assert.equal(cancelled.status, RunStatus.Cancelled);
+    });
+
+    // Node runs a timer with a delay outside this range after about 1ms.
+    for (const abortTimeoutMs of [Number.NaN, -1, 2 ** 31, Number.POSITIVE_INFINITY]) {
+      it(`should reject abortTimeoutMs ${abortTimeoutMs}`, async () => {
+        await assert.rejects(rebuild({ abortTimeoutMs }), {
+          name: 'RangeError',
+          message: `AgentRuntimeOptions.abortTimeoutMs must be between 0 and 2147483647, got ${abortTimeoutMs}`,
+        });
+      });
+    }
+
+    it('should accept the longest abortTimeoutMs a timer supports', async () => {
+      await rebuild({ abortTimeoutMs: 2 ** 31 - 1 });
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      const cancel = runtime.cancelRun(runId);
+      await setTimeout(50);
+      gate.resolve();
+      assert.equal((await settleWithin(cancel, 'cancelRun')).status, RunStatus.Cancelled);
+    });
+
+    it('should not limit a run that was not aborted', async () => {
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+      await setTimeout(150);
+      assert.equal((await store.getRun(runId)).status, RunStatus.InProgress);
+
+      gate.resolve();
+      await settleWithin(runtime.waitForPendingTasks(), 'waitForPendingTasks');
+      assert.equal((await store.getRun(runId)).status, RunStatus.Completed);
+    });
+
+    it('syncRun: should return the failed run when the external signal aborts', async () => {
+      blockAfter(ASSISTANT);
+      const ac = new AbortController();
+      const sync = runtime.syncRun({ input: { messages: [{ role: 'user', content: 'Hi' }] } }, ac.signal);
+      await blocked.promise;
+      ac.abort();
+
+      const run = await settleWithin(sync, 'syncRun');
+      assert.equal(run.status, RunStatus.Failed);
+      assert.equal((await store.getRun(run.id)).status, RunStatus.Failed);
+    });
+
+    it('syncRun: should return the failed run when cancelRun times out', async () => {
+      blockAfter(ASSISTANT);
+      const thread = await runtime.createThread();
+      const sync = runtime.syncRun({
+        threadId: thread.id,
+        input: { messages: [{ role: 'user', content: 'Hi' }] },
+      });
+      await blocked.promise;
+      const runId = await store.getLatestRunId(thread.id);
+      assert(runId);
+
+      await assertCancelTimesOut(runId, /executor to stop after the abort/);
+      const run = await settleWithin(sync, 'syncRun');
+      assert.equal(run.status, RunStatus.Failed);
+      assert.match(run.lastError?.message ?? '', /executor to stop after the abort/);
+    });
+
+    it('streamRun: should end the SSE stream with the timeout error', async () => {
+      blockAfter(ASSISTANT);
+      const thread = await runtime.createThread();
+      const writer = new MockSSEWriter();
+      const stream = runtime.streamRun(
+        { threadId: thread.id, input: { messages: [{ role: 'user', content: 'Hi' }] } },
+        writer,
+      );
+      await blocked.promise;
+      const runId = await store.getLatestRunId(thread.id);
+      assert(runId);
+
+      await assertCancelTimesOut(runId, /executor to stop after the abort/);
+      await settleWithin(stream, 'streamRun');
+      const errors = writer.events.filter((e) => e.event === 'error');
+      assert.equal(errors.length, 1);
+      assert.match(
+        ((errors[0].data as StreamEvent).data as { message: string }).message,
+        /executor to stop after the abort/,
+      );
+    });
+
+    it('destroy: should settle and store the run as failed', async () => {
+      blockAfter(ASSISTANT);
+      const { runId } = await startAsyncRun();
+      await blocked.promise;
+
+      await settleWithin(runtime.destroy(), 'destroy');
+      const run = await store.getRun(runId);
+      assert.equal(run.status, RunStatus.Failed);
+      assert.match(run.lastError?.message ?? '', /executor to stop after the abort/);
+    });
+  });
 });
