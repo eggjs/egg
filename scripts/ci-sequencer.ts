@@ -7,7 +7,10 @@ import { orderFiles, splitShards } from './ci-shards.js';
 
 // Refresh the table with `node scripts/ci-test-durations.js`. A stale entry only makes the shards less even.
 const table = JSON.parse(readFileSync(path.join(import.meta.dirname, 'ci-test-durations.json'), 'utf8'));
-const durations: Record<string, number> = table[process.platform] ?? table.linux;
+// Pull requests run the main suite on every system with Node.js 24, so that entry is always there.
+const nodeMajor = process.versions.node.split('.')[0];
+const durations: Record<string, number> =
+  table[`${process.platform}-${nodeMajor}`] ?? table[`${process.platform}-24`] ?? {};
 
 // vite.config.ts imports this file for every command, so do not load Vitest here.
 export default class CiSequencer implements TestSequencer {

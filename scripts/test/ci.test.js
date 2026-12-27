@@ -8,22 +8,38 @@ import { summarizeProjectOption } from '../ci-test-benchmark/environment.js';
 
 const pr = { pull_request: { labels: [] } };
 
+const testEntries = (plan) => [...plan.matrix.include, ...plan['coverage-matrix'].include];
+
 await test('PR shards preserve all Node versions and operating systems', () => {
   const plan = createPlan('pull_request', pr, ['packages/egg/src/index.ts']);
   assert.equal(plan.tests, true);
-  assert.equal(plan.matrix.include.length, 10);
+  const entries = testEntries(plan);
+  const shards = {
+    'ubuntu-latest/22': 2,
+    'ubuntu-latest/24': 2,
+    'ubuntu-latest/26': 1,
+    'ubuntu-latest/27': 1,
+    'macos-latest/24': 3,
+    'windows-latest/24': 2,
+  };
   assert.deepEqual(
-    Object.fromEntries(plan.matrix.include.map(({ os, node, shardTotal }) => [`${os}/${node}`, shardTotal])),
-    {
-      'ubuntu-latest/22': 1,
-      'ubuntu-latest/24': 2,
-      'ubuntu-latest/26': 1,
-      'ubuntu-latest/27': 1,
-      'macos-latest/24': 2,
-      'windows-latest/24': 3,
-    },
+    entries.map(({ os, node, shardIndex, shardTotal }) => `${os}/${node} ${shardIndex}/${shardTotal}`).sort(),
+    Object.entries(shards)
+      .flatMap(([target, total]) => Array.from({ length: total }, (_, index) => `${target} ${index + 1}/${total}`))
+      .sort(),
   );
-  assert.equal(plan.matrix.include.filter((entry) => entry.coverage).length, 2);
+});
+
+await test('only the Linux shards for Node 24 measure coverage, in their own matrix', () => {
+  for (const eventName of ['pull_request', 'merge_group']) {
+    const plan = createPlan(eventName, pr, []);
+    assert.ok(plan['coverage-matrix'].include.length > 0);
+    for (const entry of testEntries(plan)) {
+      const measured = entry.os === 'ubuntu-latest' && entry.node === '24';
+      assert.equal(entry.coverage, measured);
+      assert.equal(plan['coverage-matrix'].include.includes(entry), measured);
+    }
+  }
 });
 
 await test('merge queue, branch pushes, manual runs and full PRs retain the complete matrix', () => {
@@ -35,12 +51,16 @@ await test('merge queue, branch pushes, manual runs and full PRs retain the comp
   ]) {
     const plan = createPlan(eventName, event, ['README.md', 'package.json']);
     assert.equal(plan.tests, true);
-    assert.ok(plan.matrix.include.every((entry) => entry.shardTotal === (entry.os === 'windows-latest' ? 2 : 1)));
+    const entries = testEntries(plan);
+    assert.ok(entries.every((entry) => entry.shardTotal === (entry.os === 'windows-latest' ? 2 : 1)));
     for (const os of ['ubuntu-latest', 'macos-latest', 'windows-latest']) {
-      assert.deepEqual(
-        plan.matrix.include.filter((entry) => entry.os === os && entry.shardIndex === 1).map((entry) => entry.node),
-        ['22', '24', '26', '27'],
-      );
+      for (const node of ['22', '24', '26', '27']) {
+        const matching = entries.filter((entry) => entry.os === os && entry.node === node);
+        assert.deepEqual(
+          matching.map((entry) => entry.shardIndex),
+          os === 'windows-latest' ? [1, 2] : [1],
+        );
+      }
     }
   }
 });
@@ -78,7 +98,7 @@ await test('only known documentation changes can skip tests', () => {
 });
 
 await test('the final gate rejects failed, cancelled, missing and unexpectedly skipped work', () => {
-  const names = ['test', 'coverage', 'test-tools', 'typecheck'];
+  const names = ['test', 'test-coverage', 'coverage', 'test-tools', 'typecheck'];
   const needs = Object.fromEntries(names.map((name) => [name, { result: 'success' }]));
   needs.plan = { result: 'success', outputs: { tests: 'true' } };
   checkResults(needs);

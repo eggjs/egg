@@ -25,6 +25,7 @@ jobs:
       pull-requests: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      coverage-matrix: ${{ steps.plan.outputs.coverage-matrix }}
       tests: ${{ steps.plan.outputs.tests }}
       profile: ${{ steps.plan.outputs.profile }}
       coverage-node: ${{ steps.node.outputs.node-version }}
@@ -125,7 +126,7 @@ jobs:
 
     name: Test (${{ matrix.os }}, ${{ matrix.node }}, ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ${{ matrix.os }}
-    env:
+    env: &test-env
       CI_TEST_REPORT: '1'
       CI_COVERAGE_REPORT: ${{ matrix.coverage && '1' || '0' }}
       CI_TEST_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
@@ -134,7 +135,7 @@ jobs:
       group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
       cancel-in-progress: true
 
-    steps:
+    steps: &test-steps
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,7 +147,9 @@ jobs:
         shell: bash
         env:
           DEPENDENCY_HASH: ${{ hashFiles('.utoo.toml', '**/package.json') }}
-        run: echo "hash=$DEPENDENCY_HASH" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "hash=$DEPENDENCY_HASH" >> "$GITHUB_OUTPUT"
+          echo "tsconfig=$(git ls-files --stage '*tsconfig*.json' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
 
       # Services can start while tools and dependencies are installed.
       - name: Start Redis (MacOS or Linux)
@@ -277,14 +280,29 @@ jobs:
               restore-keys: |
                 pkgstore-${{ runner.os }}-
 
-      - name: Restore Node compile cache
-        id: compile-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/node-compile-cache
-          key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
-          restore-keys: |
-            node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
+      - parallel:
+          - name: Restore Node compile cache
+            id: compile-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+            with:
+              path: ${{ runner.temp }}/node-compile-cache
+              key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
+              restore-keys: |
+                node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
+
+          # Both tools look up a file by its content, but not by the packages and the tsconfig files
+          # that it depends on. So the key has them, and there is no fallback to another key. The
+          # shard only decides which one of the matching caches is best.
+          - name: Restore compiled TypeScript
+            id: typescript-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+            with:
+              path: |
+                node_modules/.vitest-cache
+                node_modules/.cache/ts-register
+              key: typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}-${{ steps.cache-key.outputs.tsconfig }}-${{ matrix.shardIndex }}of${{ matrix.shardTotal }}
+              restore-keys: |
+                typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}-${{ steps.cache-key.outputs.tsconfig }}-
 
       - name: Enable Node compile cache
         # runner.* is not available in job-level env, so export NODE_COMPILE_CACHE
@@ -358,9 +376,37 @@ jobs:
             with:
               path: ${{ runner.temp }}/node-compile-cache
               key: ${{ steps.compile-cache.outputs.cache-primary-key }}
+          # Saved once per key, so the entries of changed files do not pile up.
+          - name: Save compiled TypeScript
+            if: ${{ steps.typescript-cache.outputs.cache-matched-key == '' }}
+            uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+            with:
+              path: |
+                node_modules/.vitest-cache
+                node_modules/.cache/ts-register
+              key: ${{ steps.typescript-cache.outputs.cache-primary-key }}
+
+  # The same job for the shards that measure coverage, so that `coverage` does not wait for
+  # the other systems.
+  test-coverage:
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.coverage-matrix) }}
+
+    name: Test (${{ matrix.os }}, ${{ matrix.node }}, ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    runs-on: ${{ matrix.os }}
+    env: *test-env
+
+    concurrency:
+      group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
+      cancel-in-progress: true
+
+    steps: *test-steps
 
   coverage:
-    needs: [plan, test]
+    needs: [plan, test-coverage]
     if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -535,6 +581,7 @@ jobs:
       - plan
       - coverage
       - test
+      - test-coverage
       - test-tools
       - typecheck
     steps:
