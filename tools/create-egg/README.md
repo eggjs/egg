@@ -35,6 +35,8 @@ ut create egg
 
 Then follow the prompts!
 
+If you choose to initialize Git and see `Failed to initialize git repository`, the project files are still ready to use. On Windows, this can happen when the path to the Git executable contains `%` or `^`. Check that Git is available on your `PATH`, then run `git init` in the generated project directory.
+
 You can also directly specify the project name and the template you want to use via additional command line options. For example, to scaffold a Egg.js + TypeScript project, run:
 
 ```bash

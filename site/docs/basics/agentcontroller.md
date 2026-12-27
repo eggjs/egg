@@ -62,6 +62,14 @@ With Egg's [default CSRF protection](../core/security.md), first send a `GET` to
 
 Use the returned `threadId` in `GET /api/v2/threads/<threadId>` to see the input and the reply. For SSE, send the same body to `/api/v2/runs/stream`. Set `persistence` to `'transient'` for progress events that should stay out of history. For an executor that supports resumption, set `sessionCommitted: true` once the provider can resume the session.
 
+## Cancel a run
+
+Send `POST /api/v2/runs/<id>/cancel` (use `/api/v1` for V1). Check the returned `status` before assuming the run was cancelled. The default runtime serializes status updates for each run within one instance. Workers sharing a store do not share this lock.
+
+- If the run is already in a terminal state when the runtime first reads it, the request returns HTTP 409. Use `GET /api/v2/runs/<id>` to check the result.
+- If the run finishes between that read and the attempt to write `cancelling`, the response preserves the final status, such as `completed` or `failed`.
+- If the runtime times out waiting for the executor to commit its session, the request returns HTTP 408 and the run moves from `cancelling` to `failed`.
+
 ## Upgrade a custom AgentStore
 
 If a write succeeds but its acknowledgement is lost, the runtime reads the transcript before retrying. A missing ID or stale read can duplicate a message. Update custom stores for **both versions** before enabling the new runtime.
