@@ -90,6 +90,10 @@ an HTTP application needs both listeners, since a Node.js server cannot listen
 on two ports at once. HTTPS applications already use a separate HTTP server for
 `debugPort` and are unaffected by this option.
 
+On supported platforms, enabling `reusePort` for the application listener also
+enables it on the separate HTTP debug server. This lets multiple worker threads
+listen on the same `debugPort` without a port conflict.
+
 ## Env
 
 `EGG_APP_CLOSE_TIMEOUT`: app worker boot timeout value
