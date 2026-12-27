@@ -58,7 +58,7 @@
 "address" = "2"
 "ajv" = "^8.20.0"
 "ajv-formats" = "^2.1.1"
-"ajv-keywords" = "^5.1.0"
+"ajv-keywords" = "^5.2.0"
 "assert-file" = "1"
 "await-event" = "2"
 "await-first" = "^1.0.0"
