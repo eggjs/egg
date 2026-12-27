@@ -126,7 +126,7 @@ export default defineConfig(async ({ command }) => ({
     ],
     coverage: {
       provider: 'v8',
-      exclude: ['**/test/**'],
+      exclude: ['**/test/**', 'scripts/**'],
     },
     hookTimeout: 20000,
     testTimeout: 20000,

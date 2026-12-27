@@ -1,6 +1,7 @@
 // Prints the key for the TypeScript that Vitest and scripts/ts-register.mjs compiled. Both find a
 // result by the content of the source file and by the configuration. But a compiled import holds the
-// path that its package resolved to. So the key has what decides about these paths.
+// path that its package resolved to. So the key has what decides about these paths. It also has the
+// configuration, because no result of an older one is ever found again.
 // Run it after `ut install`, which writes package-lock.json.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ const COMPILERS = new Set(['node_modules/vite-plus', 'node_modules/vitest']);
 
 /**
  * @param {string} root
- * @param {string[]} configFiles tsconfig files, relative to the root
+ * @param {string[]} configFiles tsconfig and Vite config files, relative to the root
  */
 export function compiledCacheKey(root, configFiles) {
   const hash = createHash('sha256');
@@ -37,7 +38,9 @@ export function compiledCacheKey(root, configFiles) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const configFiles = execFileSync('git', ['ls-files', '-z', '*tsconfig*.json'], { encoding: 'utf8' });
+  const configFiles = execFileSync('git', ['ls-files', '-z', '*tsconfig*.json', '*vite.config.ts'], {
+    encoding: 'utf8',
+  });
   const key = compiledCacheKey(process.cwd(), configFiles.split('\0').filter(Boolean));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `key=${key}\n`);
   console.log(key);

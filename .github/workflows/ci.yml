@@ -544,15 +544,16 @@ jobs:
       # @eggjs/scripts has no build script of its own, so build it through the root
       # Vite+ pack workspace filter. Windows runs only source-level regression tests.
       - name: Build egg-scripts
+        id: build-scripts
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && matrix.os != 'windows-latest' }}
         run: ut run build -- --filter @eggjs/scripts
 
       - name: Test egg-scripts (with coverage)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && matrix.coverage }}
+        if: ${{ !cancelled() && steps.build-scripts.outcome == 'success' && matrix.coverage }}
         run: ut run ci --workspace @eggjs/scripts
 
       - name: Test egg-scripts
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && !matrix.coverage && matrix.os != 'windows-latest' }}
+        if: ${{ !cancelled() && steps.build-scripts.outcome == 'success' && !matrix.coverage }}
         run: ut run test --workspace @eggjs/scripts
 
       - name: Test Windows startup and snapshot processes
