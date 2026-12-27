@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
 
-import { contains, getFixtures, getLogContent } from './utils.ts';
+import { contains, getFixtures, getLogContent, waitForStable } from './utils.ts';
 
 // TODO: flaky test on windows, Hook timed out in 20000ms
 describe.skipIf(process.platform === 'win32')('cluster', () => {
@@ -16,12 +16,12 @@ describe.skipIf(process.platform === 'win32')('cluster', () => {
   afterAll(() => app.close());
 
   it('should support dynamic disable', async () => {
-    await sleep(5000);
-
-    const log = getLogContent('dynamic-cluster');
-    // console.log(log);
-    expect(contains(log, 'interval')).toBe(0);
-    expect(contains(log, 'cron')).toBeGreaterThanOrEqual(1);
+    await waitForStable(() => {
+      const log = getLogContent('dynamic-cluster');
+      expect(contains(log, 'interval')).toBe(0);
+      // The disabled task has the same period, so two cron runs prove that it did not start.
+      expect(contains(log, 'cron')).toBeGreaterThanOrEqual(2);
+    });
   });
 });
 

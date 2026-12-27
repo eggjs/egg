@@ -4,7 +4,7 @@ import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockClusterApplication } from '@eggjs/mock';
 import coffee from 'coffee';
-import { describe, it, afterEach, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, afterEach, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { cluster, getFilepath } from './utils.ts';
 
@@ -157,7 +157,7 @@ describe('test/agent_worker.test.ts', () => {
       // app.debug();
       app.close = async () => app.proc.kill();
 
-      await scheduler.wait(2000);
+      await vi.waitFor(() => assert.match(app.stderr, /Error: Cannot find module/), { timeout: 10000, interval: 50 });
       app.emit('close', 0);
       app.expect('stderr', /Error: Cannot find module/);
       app.notExpect('stderr', /TypeError: process.send is not a function/);
@@ -173,9 +173,13 @@ describe('test/agent_worker.test.ts', () => {
     afterAll(() => app.close());
 
     it('should support custom logger in agent', async () => {
-      await scheduler.wait(1500);
-      const content = await readFile(getFilepath('apps/custom-logger/logs/monitor.log'), 'utf8');
-      assert.match(content, /hello monitor!/);
+      await vi.waitFor(
+        async () => {
+          const content = await readFile(getFilepath('apps/custom-logger/logs/monitor.log'), 'utf8');
+          assert.match(content, /hello monitor!/);
+        },
+        { timeout: 10000, interval: 50 },
+      );
     });
   });
 });

@@ -6,7 +6,7 @@ import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { request } from '@eggjs/supertest';
-import { describe, it, afterEach, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, afterEach, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { cluster, getFilepath } from '../utils.ts';
 
@@ -421,12 +421,16 @@ describe.skipIf(process.platform === 'win32')('beforeClose', () => {
     await app.ready();
 
     await app.close();
-    await scheduler.wait(5000);
 
-    app.expect('stdout', /app closing/);
-    app.expect('stdout', /app closed/);
-    app.expect('stdout', /agent closing/);
-    app.expect('stdout', /agent closed/);
+    await vi.waitFor(
+      () => {
+        app.expect('stdout', /app closing/);
+        app.expect('stdout', /app closed/);
+        app.expect('stdout', /agent closing/);
+        app.expect('stdout', /agent closed/);
+      },
+      { timeout: 10000, interval: 50 },
+    );
   });
 });
 

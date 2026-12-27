@@ -2,7 +2,7 @@
 
 exports.schedule = {
   type: 'undefined',
-  interval: 2000,
+  interval: 1000,
 };
 
 exports.task = async function (ctx) {

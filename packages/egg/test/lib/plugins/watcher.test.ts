@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { scheduler } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
-import { describe, it, beforeEach, afterEach, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { cluster, type MockApplication, getFilepath } from '../../utils.ts';
 
@@ -24,36 +24,27 @@ describe('test/lib/plugins/watcher.test.ts', () => {
     afterEach(mm.restore);
 
     it('should app watcher work', async () => {
-      let count = 0;
+      const getCount = async () => Number((await app.httpRequest().get('/app-msg').expect(200)).text);
+      // The agent starts to watch some time after the request returns, so write until it reports a change.
+      const waitForChange = async (file: string, lastCount: number) => {
+        await vi.waitFor(
+          async () => {
+            fs.writeFileSync(file, 'aaa');
+            await scheduler.wait(100);
+            const count = await getCount();
+            assert(count > lastCount, `count: ${count}, lastCount: ${lastCount}`);
+          },
+          { timeout: 10000, interval: 200 },
+        );
+        // Let the events of the last write arrive, so that they do not count for the next file.
+        await scheduler.wait(500);
+        return await getCount();
+      };
 
       await app.httpRequest().get('/app-watch').expect(200).expect('app watch success');
 
-      await scheduler.wait(5000);
-      fs.writeFileSync(file_path1, 'aaa');
-      await scheduler.wait(5000);
-
-      await app
-        .httpRequest()
-        .get('/app-msg')
-        .expect(200)
-        .expect(function (res) {
-          const lastCount = count;
-          count = parseInt(res.text);
-          assert(count > lastCount, `count: ${count}, lastCount: ${lastCount}`);
-        });
-
-      fs.writeFileSync(file_path2, 'aaa');
-      await scheduler.wait(5000);
-
-      await app
-        .httpRequest()
-        .get('/app-msg')
-        .expect(200)
-        .expect(function (res) {
-          const lastCount = count;
-          count = parseInt(res.text);
-          assert(count > lastCount, `count: ${count}, lastCount: ${lastCount}`);
-        });
+      const count = await waitForChange(file_path1, 0);
+      await waitForChange(file_path2, count);
     });
 
     it.skip('should agent watcher work', async () => {
@@ -86,10 +77,11 @@ describe('test/lib/plugins/watcher.test.ts', () => {
     afterAll(() => app.close());
 
     it('should warn user', async () => {
-      await scheduler.wait(3000);
       const logPath = getFilepath('apps/watcher-type-default/logs/watcher-type-default/egg-agent.log');
-      const content = fs.readFileSync(logPath, 'utf8');
-      assert.match(content, /defaultEventSource watcher will NOT take effect/);
+      await vi.waitFor(
+        () => assert.match(fs.readFileSync(logPath, 'utf8'), /defaultEventSource watcher will NOT take effect/),
+        { timeout: 10000, interval: 100 },
+      );
     });
   });
 });

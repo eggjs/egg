@@ -14,12 +14,8 @@ export async function collectEnvironment(command) {
   ]);
   const cpus = os.cpus();
   const availableParallelism = typeof os.availableParallelism === 'function' ? os.availableParallelism() : cpus.length;
-  // Prefer resolved project settings from the gating run. Retain the historical
-  // root-config estimate for local benchmark runs without an execution report.
-  const isWindowsCI = Boolean(process.env.CI) && os.platform() === 'win32';
-  const workerCeiling =
-    execution?.workerCeiling ??
-    (isWindowsCI && typeof vitestConfig?.maxWorkers === 'number' ? vitestConfig.maxWorkers : availableParallelism);
+  // Prefer the settings that the projects of the gating run resolved.
+  const workerCeiling = execution?.workerCeiling ?? availableParallelism;
   const commandParameters = extractCommandParameters(command);
   const projects = execution?.projects ?? null;
 
@@ -107,13 +103,7 @@ async function readVitestConfigDefaults(configPath) {
   }
   return {
     coverageProvider: matchStringProperty(source, 'provider'),
-    maxWorkers: matchNumberProperty(source, 'maxWorkers'),
   };
-}
-
-function matchNumberProperty(source, property) {
-  const match = new RegExp(`^\\s*(?!//|/\\*)${escapeRegExp(property)}:\\s*(\\d+)`, 'm').exec(source);
-  return match ? Number(match[1]) : null;
 }
 
 function matchStringProperty(source, property) {

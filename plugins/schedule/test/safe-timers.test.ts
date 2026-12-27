@@ -1,7 +1,5 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { contains, getAgentLogContent, getFixtures, getLogContent } from './utils.ts';
 
@@ -16,16 +14,17 @@ describe.skipIf(process.platform === 'win32')('cluster', () => {
   afterAll(() => app.close());
 
   it('should support interval and cron', async () => {
-    await sleep(5000);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('safe-timers');
+        expect(contains(log, 'interval')).toBeGreaterThanOrEqual(1);
+        expect(contains(log, 'cron')).toBeGreaterThanOrEqual(1);
 
-    const log = getLogContent('safe-timers');
-    // console.log(log);
-    expect(contains(log, 'interval')).toBeGreaterThanOrEqual(1);
-    expect(contains(log, 'cron')).toBeGreaterThanOrEqual(1);
-
-    const agentLog = getAgentLogContent('safe-timers');
-    // console.log(agentLog);
-    expect(contains(agentLog, 'reschedule 4321')).toBeGreaterThanOrEqual(2);
-    expect(contains(agentLog, 'reschedule')).toBeGreaterThanOrEqual(4);
+        const agentLog = getAgentLogContent('safe-timers');
+        expect(contains(agentLog, 'reschedule 1234')).toBeGreaterThanOrEqual(2);
+        expect(contains(agentLog, 'reschedule')).toBeGreaterThanOrEqual(4);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });

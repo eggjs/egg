@@ -2,7 +2,7 @@
 
 exports.schedule = {
   type: 'worker',
-  interval: 4000,
+  interval: 1000,
   env: ['unittest'],
 };
 

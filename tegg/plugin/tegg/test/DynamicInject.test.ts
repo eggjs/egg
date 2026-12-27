@@ -3,11 +3,6 @@ import assert from 'node:assert/strict';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
-// The app loads these classes through both the tegg loader and the controller. In a worker that
-// earlier test files used, each path can evaluate the file again, and `getEggObject()` then gets a
-// class that has no proto. Evaluate them once here, before the app boots.
-import './fixtures/apps/dynamic-inject-app/modules/dynamic-inject-module/HelloService.ts';
-import './fixtures/apps/dynamic-inject-app/modules/dynamic-inject-module/SingletonHelloService.ts';
 import { getAppBaseDir } from './utils.ts';
 
 describe('plugin/tegg/test/DynamicInject.test.ts', () => {

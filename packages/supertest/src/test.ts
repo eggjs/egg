@@ -25,6 +25,7 @@ export interface ExpectHeader {
 
 type ListenServer = Server & {
   _listen2?: (address: string, port: number, addressType: number) => void;
+  _listeningId?: number;
 };
 
 /**
@@ -37,6 +38,9 @@ function listenOnLoopback(server: ListenServer): void {
   // callers read address() and the URL right after request(app).get().
   // _listen2() is the step of listen() that binds, and it binds right away.
   if (typeof server._listen2 === 'function') {
+    // Cancel an earlier listen() that still looks up its host, as listen() does. It would emit
+    // `listening` again.
+    if (server._listeningId !== undefined) server._listeningId++;
     server._listen2('127.0.0.1', 0, 4);
   } else {
     server.listen(0);
