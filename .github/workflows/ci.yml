@@ -147,9 +147,7 @@ jobs:
         shell: bash
         env:
           DEPENDENCY_HASH: ${{ hashFiles('.utoo.toml', '**/package.json') }}
-        run: |
-          echo "hash=$DEPENDENCY_HASH" >> "$GITHUB_OUTPUT"
-          echo "tsconfig=$(git ls-files --stage '*tsconfig*.json' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+        run: echo "hash=$DEPENDENCY_HASH" >> "$GITHUB_OUTPUT"
 
       # Services can start while tools and dependencies are installed.
       - name: Start Redis (MacOS or Linux)
@@ -280,29 +278,14 @@ jobs:
               restore-keys: |
                 pkgstore-${{ runner.os }}-
 
-      - parallel:
-          - name: Restore Node compile cache
-            id: compile-cache
-            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-            with:
-              path: ${{ runner.temp }}/node-compile-cache
-              key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
-              restore-keys: |
-                node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
-
-          # Both tools look up a file by its content, but not by the packages and the tsconfig files
-          # that it depends on. So the key has them, and there is no fallback to another key. The
-          # shard only decides which one of the matching caches is best.
-          - name: Restore compiled TypeScript
-            id: typescript-cache
-            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-            with:
-              path: |
-                node_modules/.vitest-cache
-                node_modules/.cache/ts-register
-              key: typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}-${{ steps.cache-key.outputs.tsconfig }}-${{ matrix.shardIndex }}of${{ matrix.shardTotal }}
-              restore-keys: |
-                typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}-${{ steps.cache-key.outputs.tsconfig }}-
+      - name: Restore Node compile cache
+        id: compile-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
+          restore-keys: |
+            node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
 
       - name: Enable Node compile cache
         # runner.* is not available in job-level env, so export NODE_COMPILE_CACHE
@@ -314,6 +297,22 @@ jobs:
         env:
           UTOO_CACHE_DIR: ${{ runner.temp }}/utoo-store
         run: ut install
+
+      - name: Compute compiled TypeScript cache key
+        id: typescript-key
+        run: node scripts/ci-cache-key.js
+
+      # There is no fallback to another key. The shard only decides which matching cache is best.
+      - name: Restore compiled TypeScript
+        id: typescript-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            node_modules/.vitest-cache
+            node_modules/.cache/ts-register
+          key: typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.typescript-key.outputs.key }}-${{ matrix.shardIndex }}of${{ matrix.shardTotal }}
+          restore-keys: |
+            typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.typescript-key.outputs.key }}-
 
       # Join service startup before using its PATH changes or running database tests.
       - wait-all:

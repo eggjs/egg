@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 
+import { compiledCacheKey } from '../ci-cache-key.js';
 import { validateShards } from '../ci-coverage.js';
 import { checkResults, createPlan, parseFilePages } from '../ci-plan.js';
 import { orderFiles, splitShards } from '../ci-shards.js';
@@ -183,4 +187,39 @@ await test('the benchmark report shows the Vitest options that projects resolved
   assert.equal(summarizeProjectOption([{ isolate: true }, {}], 'isolate'), 'true (1 project), n/a (1 project)');
   assert.equal(summarizeProjectOption([{}], 'pool'), null);
   assert.equal(summarizeProjectOption(null, 'pool'), null);
+});
+
+await test('the key of compiled TypeScript follows what decides about the path of an import', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'egg-ci-cache-key-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const write = (file, content) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), JSON.stringify(content));
+  };
+  const key = () => compiledCacheKey(root, ['tsconfig.json']);
+  const install = (...directories) =>
+    write('package-lock.json', { packages: Object.fromEntries(directories.map((directory) => [directory, {}])) });
+
+  write('package.json', { name: 'root' });
+  write('tsconfig.json', {});
+  write('node_modules/a/package.json', { name: 'a', version: '1.0.0', main: 'index.js' });
+  write('node_modules/vitest/package.json', { name: 'vitest', version: '1.0.0' });
+  install('', 'node_modules/a', 'node_modules/vitest', 'node_modules/only-on-another-system');
+  const first = key();
+
+  write('node_modules/a/package.json', { name: 'a', version: '1.0.1', main: 'index.js' });
+  install('node_modules/vitest', 'node_modules/a', '');
+  assert.equal(key(), first, 'a new version with the same entry keeps the key');
+
+  const keys = [first];
+  write('node_modules/a/package.json', { name: 'a', version: '1.0.1', main: 'other.js' });
+  keys.push(key());
+  write('packages/b/node_modules/a/package.json', { name: 'a', version: '2.0.0', main: 'index.js' });
+  install('', 'node_modules/a', 'node_modules/vitest', 'packages/b/node_modules/a');
+  keys.push(key());
+  write('node_modules/vitest/package.json', { name: 'vitest', version: '1.0.1' });
+  keys.push(key());
+  write('tsconfig.json', { compilerOptions: {} });
+  keys.push(key());
+  assert.equal(new Set(keys).size, keys.length);
 });
