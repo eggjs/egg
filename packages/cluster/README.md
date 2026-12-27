@@ -71,6 +71,10 @@ startCluster({
 | ports     | `Array`         | startup port of each app worker, such as: [7001, 7002, 7003], only effects when the startMode is 'worker_threads' |
 | env       | `String`        | custom env, default is process.env.EGG_SERVER_ENV                                                                 |
 
+Set `clusterPort` to a number to choose the internal cluster client port.
+Omit it or set it to `0` to let the master find an available port.
+Sticky mode still selects a separate worker port automatically.
+
 ### Separate HTTP Debug Server
 
 For an HTTP application, set `config.cluster.separateDebugServer` to `true` to

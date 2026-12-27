@@ -38,6 +38,8 @@ export interface ClusterOptions {
    * listening port, default to `7001`(http) or `8443`(https)
    */
   port?: number | string | null;
+  /** Cluster client port. Omit it or use 0 to detect an available port. */
+  clusterPort?: number;
   /**
    * listening a debug port on http protocol
    */

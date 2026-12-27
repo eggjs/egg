@@ -29,7 +29,6 @@ import { WorkerManager } from './utils/worker_manager.ts';
 const debug = debuglog('egg/cluster/master');
 
 export interface MasterOptions extends ParsedClusterOptions {
-  clusterPort?: number;
   stickyWorkerPort?: number;
 }
 
@@ -250,11 +249,11 @@ export class Master extends ReadyEventEmitter {
   }
 
   async detectPorts(): Promise<void> {
-    // Detect cluster client port
     try {
-      const clusterPort = await detectPort();
-      this.options.clusterPort = clusterPort;
-      this.log('[master] detected cluster port: %s', clusterPort);
+      if (!this.options.clusterPort) {
+        this.options.clusterPort = await detectPort();
+        this.log('[master] detected cluster port: %s', this.options.clusterPort);
+      }
       // If sticky mode, detect worker port
       if (this.options.sticky) {
         const stickyWorkerPort = await detectPort();
