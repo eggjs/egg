@@ -11,7 +11,7 @@ const master = new Master({
   framework: path.join(import.meta.dirname, '../../../egg'),
   startMode: 'worker_threads',
   workers: 1,
-  port: await detectPort(),
+  port: await detectPort({ hostname: '0.0.0.0' }),
 });
 await master.ready();
 if (mode === 'race') {

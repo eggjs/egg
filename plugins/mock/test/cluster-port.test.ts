@@ -100,7 +100,7 @@ describe('test/cluster-port.test.ts', () => {
   });
 
   it('should preserve an explicit port', async () => {
-    const port = await detectPort();
+    const port = await detectPort({ hostname: '0.0.0.0' });
     const app = createApp({ port });
     await app.ready();
     assert.equal(app.port, port);
@@ -114,7 +114,7 @@ describe('test/cluster-port.test.ts', () => {
   });
 
   it('should preserve port zero as the application configured port', async () => {
-    const port = await detectPort();
+    const port = await detectPort({ hostname: '0.0.0.0' });
     const app = createApp({
       port: 0,
       opt: { env: { ...process.env, EGG_APP_CONFIG: JSON.stringify({ cluster: { listen: { port } } }) } },

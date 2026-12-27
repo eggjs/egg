@@ -17,7 +17,7 @@ describe('test/https.test.ts', () => {
     afterEach(() => app && app.close());
 
     it('should success with status 200', async () => {
-      const port = await detectPort();
+      const port = await detectPort({ hostname: '0.0.0.0' });
       const options = {
         baseDir: getFilepath('apps/https-server'),
         port,
@@ -39,8 +39,8 @@ describe('test/https.test.ts', () => {
     });
 
     it('should listen https and http at the same time', async () => {
-      const port = await detectPort();
-      const debugPort = await detectPort();
+      const port = await detectPort({ hostname: '0.0.0.0' });
+      const debugPort = await detectPort({ hostname: '0.0.0.0' });
       const options = {
         baseDir: getFilepath('apps/https-server'),
         debugPort,
@@ -72,7 +72,7 @@ describe('test/https.test.ts', () => {
     afterEach(() => app && app.close());
 
     it('should success with status 200', async () => {
-      const port = await detectPort();
+      const port = await detectPort({ hostname: '0.0.0.0' });
       const options = {
         baseDir: getFilepath('apps/https-server-config'),
         port,

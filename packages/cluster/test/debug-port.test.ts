@@ -45,8 +45,8 @@ describe('test/debug-port.test.ts', () => {
     { name: 'HTTP with an explicit hostname', protocol: 'http', hostname: '127.0.0.1' },
     { name: 'HTTPS', protocol: 'https', hostname: '' },
   ])('serves both ports and closes them for $name', async ({ protocol, hostname }) => {
-    const port = await detectPort();
-    const debugPort = await detectPort();
+    const port = await detectPort({ hostname: '0.0.0.0' });
+    const debugPort = await detectPort({ hostname: '0.0.0.0' });
     assert.notEqual(port, debugPort);
     mm(process.env, 'EGG_TEST_CLUSTER_DEBUG_HOSTNAME', hostname);
     mm(process.env, 'EGG_TEST_CLUSTER_SEPARATE_DEBUG_SERVER', String(protocol === 'http'));

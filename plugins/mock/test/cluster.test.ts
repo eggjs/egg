@@ -330,7 +330,7 @@ describe.skipIf(process.platform === 'win32' || process.version.startsWith('v20.
       afterAll(() => app.close());
 
       it('should use it', async () => {
-        let port = await detectPort();
+        let port = await detectPort({ hostname: '0.0.0.0' });
         app = mm.cluster({
           baseDir: getFixtures('demo'),
           // cache: false,

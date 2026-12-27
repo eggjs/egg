@@ -250,14 +250,17 @@ export class Master extends ReadyEventEmitter {
   }
 
   async detectPorts(): Promise<void> {
+    // The cluster client and the sticky workers listen on the loopback address. Without a hostname,
+    // detectPort() only checks the external address and can return a port that is in use here.
+    const hostname = '127.0.0.1';
     // Detect cluster client port
     try {
-      const clusterPort = await detectPort();
+      const clusterPort = await detectPort({ hostname });
       this.options.clusterPort = clusterPort;
       this.log('[master] detected cluster port: %s', clusterPort);
       // If sticky mode, detect worker port
       if (this.options.sticky) {
-        const stickyWorkerPort = await detectPort();
+        const stickyWorkerPort = await detectPort({ hostname });
         this.options.stickyWorkerPort = stickyWorkerPort;
       }
     } catch (err) {
