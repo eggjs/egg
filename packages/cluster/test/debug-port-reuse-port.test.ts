@@ -4,9 +4,7 @@ import type { Server } from 'node:http';
 import { createServer, type AddressInfo } from 'node:net';
 import os from 'node:os';
 
-import { describe, it, vi } from 'vite-plus/test';
-
-import { startAppWorker } from '../src/worker_protocol/app.ts';
+import { afterAll, beforeAll, describe, it, vi } from 'vite-plus/test';
 
 const servers = vi.hoisted(() => [] as Server[]);
 
@@ -21,6 +19,18 @@ vi.mock('node:http', async (importOriginal) => {
       return server;
     },
   };
+});
+
+// Under `--no-isolate` (the root `test` script), modules that earlier test files
+// evaluated stay cached in this worker. Load app.ts after a reset so it binds the
+// mocked `node:http`, and reset again at the end so later files get the real module.
+let startAppWorker: typeof import('../src/worker_protocol/app.ts').startAppWorker;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ startAppWorker } = await import('../src/worker_protocol/app.ts'));
+});
+afterAll(() => {
+  vi.resetModules();
 });
 
 async function getFreePort() {
