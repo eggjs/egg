@@ -33,7 +33,7 @@ The root `test` script runs Vitest with `--no-isolate` (file-based projects igno
 - **Busy time** — sum of per-file spans (the area under the concurrency curve).
 - **Avg concurrency** — `busy time ÷ execution window`, the time-weighted mean number of files running at once.
 - **Peak concurrency** — the maximum number of files whose intervals overlap (sweep line). The robust headline signal.
-- **Parallel efficiency** — `avg concurrency ÷ worker ceiling` (the ceiling mirrors `vite.config.ts`: Windows CI caps workers, otherwise the machine's available parallelism).
+- **Parallel efficiency** — `avg concurrency ÷ worker ceiling` (the ceiling is the highest `maxWorkers` of the projects, or the machine's available parallelism without an execution report).
 - **Critical path** — the longest single-file span (the wall-clock floor with unlimited workers).
 
 > **Interval caveat:** the Vitest 5 JSON reporter derives a file's `startTime`/`endTime` from test-level timings only, so the span covers test bodies and per-test `beforeEach`/`afterEach` but **excludes suite-level `beforeAll`/`afterAll` (where egg boots its apps — often the dominant per-file cost) and module transform/import**. That excluded time still occupies the worker threads, so **avg concurrency and parallel efficiency are lower bounds** on real worker utilization; for `beforeAll`-heavy suites avg can read below 1 while peak is high. Use **peak concurrency** as the primary signal. Fully-skipped files (no test timings) are dropped from the calculation.
