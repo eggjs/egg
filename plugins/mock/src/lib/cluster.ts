@@ -59,6 +59,8 @@ export class ClusterApplication extends Coffee {
   baseDir: string;
   closed: boolean;
   private _address: string | undefined;
+  /** Settles when the master and its workers have exited, because the workers inherit its stdio. */
+  private _stdioClosed: Promise<void> | undefined;
 
   /**
    * @class
@@ -106,6 +108,7 @@ export class ClusterApplication extends Coffee {
     }
 
     process.nextTick(() => {
+      this._stdioClosed = new Promise((resolve) => this.proc.once('close', () => resolve()));
       this.proc.on('message', (msg: any) => {
         // 'egg-ready' and { action: 'egg-ready' }
         const action = msg && msg.action ? msg.action : msg;
@@ -184,18 +187,20 @@ export class ClusterApplication extends Coffee {
     const proc = this.proc;
     const baseDir = this.baseDir;
     if (proc?.connected) {
-      // The workers inherit the master's stdio, so `close` fires once all of them have
-      // exited. Windows kills only the master, and its workers follow a moment later.
-      const closed = os.platform() === 'win32' ? once(proc, 'close') : undefined;
       proc.kill('SIGTERM');
       await once(proc, 'exit');
-      if (closed) {
-        await Promise.race([closed, sleep(1000)]);
-      }
     }
 
-    clusters.delete(baseDir);
+    // createCluster() replaces the cache entry of a cluster that is closing.
+    if (clusters.get(baseDir)?.proc === proc) {
+      clusters.delete(baseDir);
+    }
     debug('delete cluster cache %s, remain %s', baseDir, [...clusters.keys()]);
+
+    if (os.platform() === 'win32') {
+      // Windows kills only the master, and its workers follow a moment later.
+      await Promise.race([this._stdioClosed, sleep(1000)]);
+    }
   }
 
   get isClosed(): boolean {

@@ -1,5 +1,4 @@
-import { rmSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
+import fs from 'node:fs';
 import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -19,18 +18,18 @@ export async function sleep(delay: number): Promise<void> {
 
 // Windows refuses to remove a file while a closing process still has it open. Retry the
 // whole removal for about a second, because the retries of rm() multiply per directory level.
-const REMOVE_ATTEMPTS = process.platform === 'win32' ? 10 : 1;
+const REMOVE_ATTEMPTS = 10;
 const REMOVE_RETRY_DELAY = 100;
 
 function canRetryRemoval(err: unknown, attempt: number): boolean {
   const code = (err as NodeJS.ErrnoException).code ?? '';
-  return attempt < REMOVE_ATTEMPTS && ['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(code);
+  return process.platform === 'win32' && attempt < REMOVE_ATTEMPTS && ['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(code);
 }
 
 export async function rimraf(filepath: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await rm(filepath, { force: true, recursive: true });
+      return await fs.promises.rm(filepath, { force: true, recursive: true });
     } catch (err) {
       if (!canRetryRemoval(err, attempt)) throw err;
     }
@@ -42,7 +41,7 @@ export function rimrafSync(filepath: string): void {
   for (let attempt = 1; ; attempt++) {
     try {
       // Some releases of Node.js wait for retryDelay after every failure, also without retries.
-      return rmSync(filepath, { force: true, recursive: true, retryDelay: 0 });
+      return fs.rmSync(filepath, { force: true, recursive: true, retryDelay: 0 });
     } catch (err) {
       if (!canRetryRemoval(err, attempt)) throw err;
     }
