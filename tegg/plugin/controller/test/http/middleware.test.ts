@@ -23,13 +23,11 @@ describe('plugin/controller/test/http/middleware.test.ts', () => {
 
   it('global middleware should work', async () => {
     app.mockCsrf();
-    await app
-      .httpRequest()
-      .get('/middleware/global')
-      .expect(200)
-      .expect((res) => {
-        expect(res.body.count).toBe(0);
-      });
+    // The counter lives in the fixture module, so other test files in the same worker also raise it.
+    const first = await app.httpRequest().get('/middleware/global').expect(200);
+    const second = await app.httpRequest().get('/middleware/global').expect(200);
+    expect(first.body.count).toBeTypeOf('number');
+    expect(second.body.count).toBe(first.body.count + 1);
   });
 
   it('method middleware should work', async () => {

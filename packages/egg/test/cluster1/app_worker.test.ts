@@ -1,10 +1,9 @@
 import { strict as assert } from 'node:assert';
 import net from 'node:net';
-import { scheduler } from 'node:timers/promises';
 
 import { request } from '@eggjs/supertest';
 import { ip } from 'address';
-import { describe, it, beforeAll, afterAll, afterEach, beforeEach } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, afterEach, beforeEach, vi } from 'vite-plus/test';
 
 import { cluster, type MockApplication } from '../utils.ts';
 
@@ -98,8 +97,7 @@ describe('test/cluster1/app_worker.test.ts', () => {
 
     it('should not log when there is no rawPacket', async () => {
       await connect(app.port);
-      await scheduler.wait(1000);
-      app.expect('stderr', /HPE_INVALID_EOF_STATE/);
+      await vi.waitFor(() => app.expect('stderr', /HPE_INVALID_EOF_STATE/), { timeout: 5000, interval: 50 });
       app.notExpect('stderr', /A client/);
     });
   });

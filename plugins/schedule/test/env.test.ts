@@ -1,9 +1,7 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
 
-import { getFixtures, getCoreLogContent, contains, getScheduleLogContent } from './utils.ts';
+import { getFixtures, getCoreLogContent, contains, getScheduleLogContent, waitForStable } from './utils.ts';
 
 describe('test/env.test.ts', () => {
   let app: MockApplication;
@@ -15,13 +13,14 @@ describe('test/env.test.ts', () => {
   afterAll(() => app.close());
 
   it('should support env list', async () => {
-    await sleep(5000);
-    const log = getCoreLogContent('env');
-    expect(log).toMatch(/ignore schedule .*local\.js/);
+    await waitForStable(() => {
+      const log = getCoreLogContent('env');
+      expect(log).toMatch(/ignore schedule .*local\.js/);
 
-    const scheduleLog = getScheduleLogContent('env');
-    expect(contains(scheduleLog, 'undefined.js execute succeed')).toBeGreaterThanOrEqual(1);
-    expect(contains(scheduleLog, 'unittest.js execute succeed')).toBeGreaterThanOrEqual(1);
-    expect(contains(scheduleLog, 'local.js execute succeed')).toBe(0);
+      const scheduleLog = getScheduleLogContent('env');
+      expect(contains(scheduleLog, 'undefined.js execute succeed')).toBeGreaterThanOrEqual(1);
+      expect(contains(scheduleLog, 'unittest.js execute succeed')).toBeGreaterThanOrEqual(1);
+      expect(contains(scheduleLog, 'local.js execute succeed')).toBe(0);
+    });
   });
 });

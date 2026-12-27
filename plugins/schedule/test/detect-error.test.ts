@@ -1,9 +1,7 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
 
-import { getFixtures, getScheduleLogContent, contains } from './utils.ts';
+import { getFixtures, getScheduleLogContent, contains, waitForStable } from './utils.ts';
 
 describe('test/detect-error.test.ts', () => {
   let app: MockApplication;
@@ -19,10 +17,11 @@ describe('test/detect-error.test.ts', () => {
   afterAll(() => app.close());
 
   it('should error', async () => {
-    await sleep(5000);
-    const scheduleLog = getScheduleLogContent('detect-error');
-    expect(contains(scheduleLog, 'suc.js execute succeed'), scheduleLog).toBe(1);
-    expect(contains(scheduleLog, /fail\.js execute failed, used [\d.]+ms. fail/), scheduleLog).toBe(1);
-    expect(contains(scheduleLog, /error\.js execute failed, used [\d.]+ms. Error: some err/), scheduleLog).toBe(1);
+    await waitForStable(() => {
+      const scheduleLog = getScheduleLogContent('detect-error');
+      expect(contains(scheduleLog, 'suc.js execute succeed'), scheduleLog).toBe(1);
+      expect(contains(scheduleLog, /fail\.js execute failed, used [\d.]+ms. fail/), scheduleLog).toBe(1);
+      expect(contains(scheduleLog, /error\.js execute failed, used [\d.]+ms. Error: some err/), scheduleLog).toBe(1);
+    });
   });
 });

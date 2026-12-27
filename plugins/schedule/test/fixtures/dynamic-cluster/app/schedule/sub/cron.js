@@ -3,7 +3,7 @@
 module.exports = function () {
   exports.schedule = {
     type: 'worker',
-    cron: '*/5 * * * * *',
+    cron: '* * * * * *',
   };
 
   exports.task = async function (ctx) {

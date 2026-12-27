@@ -2,10 +2,11 @@ import { strict as assert } from 'node:assert';
 import { once } from 'node:events';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import net, { type AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 
 import { detectPort } from 'detect-port';
-import { afterEach, describe, it } from 'vite-plus/test';
+import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import mm, { type MockClusterApplication, type MockClusterOptions } from '../src/index.ts';
 import { getFixtures } from './helper.ts';
@@ -16,6 +17,7 @@ describe('test/cluster-port.test.ts', () => {
   let occupied: net.Server | undefined;
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     try {
       await Promise.all(apps.splice(0).map((app) => app.close()));
     } finally {
@@ -79,6 +81,22 @@ describe('test/cluster-port.test.ts', () => {
     await Promise.all([app.ready(), other.ready()]);
     assert.notEqual(app.port, other.port);
     await Promise.all([assertAddress(app), assertAddress(other)]);
+  });
+
+  it('should keep a cluster that replaces a closing one', async () => {
+    // On Windows, close() waits for the workers after the master has exited.
+    vi.spyOn(os, 'platform').mockReturnValue('win32');
+    const app = createApp({ cache: true });
+    await app.ready();
+    const exited = once(app.process, 'exit');
+    const closing = app.close();
+    await exited;
+    const options = { baseDir: app.baseDir, coverage: false };
+    const replacement = mm.cluster(options);
+    apps.push(replacement);
+    await closing;
+    assert.equal(mm.cluster(options), replacement);
+    await replacement.ready();
   });
 
   it('should preserve an explicit port', async () => {

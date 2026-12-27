@@ -8,13 +8,13 @@ import { debuglog } from 'node:util';
 import v8 from 'node:v8';
 
 import { reload } from 'cluster-reload';
-import { detectPort } from 'detect-port';
 import { EggConsoleLogger as ConsoleLogger } from 'egg-logger';
 import { ReadyEventEmitter } from 'get-ready';
 import terminalLink from 'terminal-link';
 import { readJSONSync } from 'utility';
 
 import { ClusterWorkerExceptionError } from './error/ClusterWorkerExceptionError.ts';
+import { detectFreePort } from './utils/detect_free_port.ts';
 import { Messenger } from './utils/messenger.ts';
 import { AgentProcessWorker, AgentProcessUtils as ProcessAgentWorker } from './utils/mode/impl/process/agent.ts';
 import { AppProcessWorker, AppProcessUtils as ProcessAppWorker } from './utils/mode/impl/process/app.ts';
@@ -251,12 +251,12 @@ export class Master extends ReadyEventEmitter {
   async detectPorts(): Promise<void> {
     try {
       if (!this.options.clusterPort) {
-        this.options.clusterPort = await detectPort();
+        this.options.clusterPort = await detectFreePort([this.options.port]);
         this.log('[master] detected cluster port: %s', this.options.clusterPort);
       }
       // If sticky mode, detect worker port
       if (this.options.sticky) {
-        const stickyWorkerPort = await detectPort();
+        const stickyWorkerPort = await detectFreePort([this.options.port, this.options.clusterPort]);
         this.options.stickyWorkerPort = stickyWorkerPort;
       }
     } catch (err) {

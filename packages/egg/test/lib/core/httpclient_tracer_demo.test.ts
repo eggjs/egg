@@ -1,7 +1,6 @@
 import { strict as assert } from 'node:assert';
-import { scheduler } from 'node:timers/promises';
 
-import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { createApp, startLocalServer, type MockApplication } from '../../utils.js';
 
@@ -51,9 +50,12 @@ describe('test/lib/core/httpclient_tracer_demo.test.ts', () => {
         assert(res.body.data['x-request-id'].startsWith('anonymous-'));
       })
       .expect(200);
-    await scheduler.wait(2000);
-    app.expectLog(
-      / INFO \d+ \[-\/127.0.0.1\/mock-traceId-123123\/[\d.]+ms GET \/foo\?url=http%3A%2F%2F127.0.0.1%3A\d+%2Fget_headers] app logger support traceId/,
+    await vi.waitFor(
+      () =>
+        app.expectLog(
+          / INFO \d+ \[-\/127.0.0.1\/mock-traceId-123123\/[\d.]+ms GET \/foo\?url=http%3A%2F%2F127.0.0.1%3A\d+%2Fget_headers] app logger support traceId/,
+        ),
+      { timeout: 5000, interval: 50 },
     );
   });
 });

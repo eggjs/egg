@@ -25,6 +25,7 @@ jobs:
       pull-requests: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      coverage-matrix: ${{ steps.plan.outputs.coverage-matrix }}
       tests: ${{ steps.plan.outputs.tests }}
       profile: ${{ steps.plan.outputs.profile }}
       coverage-node: ${{ steps.node.outputs.node-version }}
@@ -125,7 +126,7 @@ jobs:
 
     name: Test (${{ matrix.os }}, ${{ matrix.node }}, ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ${{ matrix.os }}
-    env:
+    env: &test-env
       CI_TEST_REPORT: '1'
       CI_COVERAGE_REPORT: ${{ matrix.coverage && '1' || '0' }}
       CI_TEST_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
@@ -134,7 +135,7 @@ jobs:
       group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
       cancel-in-progress: true
 
-    steps:
+    steps: &test-steps
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,8 +158,8 @@ jobs:
           redis-version: '7'
           auto-start: 'true'
 
-      # Keep Chocolatey installations sequential: Memurai finishes before MySQL starts.
       - name: Start Redis (Windows via Memurai)
+        background: true
         if: ${{ matrix.os == 'windows-latest' }}
         shell: pwsh
         run: |
@@ -216,27 +217,42 @@ jobs:
         with:
           mysql-version: '8'
           auto-start: 'true'
+      # The runner image has the MySQL binaries, but no data directory and no service.
       - name: Start MySQL (Windows)
         background: true
         if: ${{ matrix.os == 'windows-latest' }}
         shell: pwsh
         run: |
-          # retry up to 3 times to handle Chocolatey feed flakiness
-          for ($i = 1; $i -le 3; $i++) {
-            choco install -y mysql
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($i -lt 3) {
-              Write-Host "choco install failed (attempt $i/3), retrying in 15s..."
-              Start-Sleep -Seconds 15
-            } else {
-              Write-Error "choco install failed after 3 attempts"
-              exit 1
-            }
+          $candidates = @(
+            (Get-Command mysqld -ErrorAction SilentlyContinue).Source
+            'C:\mysql\bin\mysqld.exe'
+            (Resolve-Path "$env:ProgramFiles\MySQL\*\bin\mysqld.exe" -ErrorAction SilentlyContinue).Path
+          )
+          $mysqld = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $mysqld) {
+            Write-Error 'The runner image has no MySQL'
+            exit 1
           }
-          refreshenv
-          # MySQL default root has no password, set a password and create database/user
-          # & mysqladmin -u root password root
-          & mysql -uroot -e "CREATE DATABASE IF NOT EXISTS test;"
+          $bin = Split-Path $mysqld
+          $data = Join-Path $env:RUNNER_TEMP 'mysql-data'
+          # root gets an empty password
+          & $mysqld --initialize-insecure --console "--datadir=$data"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Do not redirect the output. The server would keep the pipes of this step open, and the
+          # runner ends such processes after the step.
+          $log = Join-Path $env:RUNNER_TEMP 'mysql.log'
+          Start-Process $mysqld -ArgumentList "--datadir=$data", "--log-error=$log" -WindowStyle Hidden
+
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            Start-Sleep -Milliseconds 500
+            & "$bin\mysql.exe" --protocol=tcp --host=127.0.0.1 --user=root -e 'CREATE DATABASE IF NOT EXISTS test;'
+          } while ($LASTEXITCODE -ne 0 -and (Get-Date) -lt $deadline)
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $log
+            Write-Error 'MySQL not ready on 127.0.0.1:3306'
+            exit 1
+          }
 
       - parallel:
           - name: Setup utoo
@@ -282,6 +298,22 @@ jobs:
           UTOO_CACHE_DIR: ${{ runner.temp }}/utoo-store
         run: ut install
 
+      - name: Compute compiled TypeScript cache key
+        id: typescript-key
+        run: node scripts/ci-cache-key.js
+
+      # There is no fallback to another key. The shard only decides which matching cache is best.
+      - name: Restore compiled TypeScript
+        id: typescript-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            node_modules/.vitest-cache
+            node_modules/.cache/ts-register
+          key: typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.typescript-key.outputs.key }}-${{ matrix.shardIndex }}of${{ matrix.shardTotal }}
+          restore-keys: |
+            typescript-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.typescript-key.outputs.key }}-
+
       # Join service startup before using its PATH changes or running database tests.
       - wait-all:
 
@@ -293,12 +325,12 @@ jobs:
       - name: Run tests (with coverage)
         if: ${{ matrix.coverage }}
         shell: bash
-        run: ut run ci -- --shard="$CI_TEST_SHARD"
+        run: ut run ci -- --shard="$CI_TEST_SHARD" --maxWorkers=100%
 
       - name: Run tests
         if: ${{ !matrix.coverage }}
         shell: bash
-        run: ut run test -- --shard="$CI_TEST_SHARD"
+        run: ut run test -- --shard="$CI_TEST_SHARD" --maxWorkers=100%
 
       - name: Report parallelism metrics
         if: always()
@@ -343,9 +375,37 @@ jobs:
             with:
               path: ${{ runner.temp }}/node-compile-cache
               key: ${{ steps.compile-cache.outputs.cache-primary-key }}
+          # Saved once per key, so the entries of changed files do not pile up.
+          - name: Save compiled TypeScript
+            if: ${{ steps.typescript-cache.outputs.cache-matched-key == '' }}
+            uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+            with:
+              path: |
+                node_modules/.vitest-cache
+                node_modules/.cache/ts-register
+              key: ${{ steps.typescript-cache.outputs.cache-primary-key }}
+
+  # The same job for the shards that measure coverage, so that `coverage` does not wait for
+  # the other systems.
+  test-coverage:
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.coverage-matrix) }}
+
+    name: Test (${{ matrix.os }}, ${{ matrix.node }}, ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    runs-on: ${{ matrix.os }}
+    env: *test-env
+
+    concurrency:
+      group: test-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.os }}-${{ matrix.node }}-${{ matrix.shardIndex }}
+      cancel-in-progress: true
+
+    steps: *test-steps
 
   coverage:
-    needs: [plan, test]
+    needs: [plan, test-coverage]
     if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -383,7 +443,9 @@ jobs:
           use_oidc: true
           fail_ci_if_error: true
 
-  test-egg-bin:
+  # The command line tools and the Vitest runner have their own test setups. One job per
+  # OS and Node.js version runs all of them, because the setup takes as long as each suite.
+  test-tools:
     needs: plan
     if: needs.plan.outputs.tests == 'true'
     permissions:
@@ -392,23 +454,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ['ubuntu-latest', 'windows-latest']
-        node: ['24', '26', '27']
-        coverage: [false]
-        exclude:
-          - os: 'ubuntu-latest'
-            node: '24'
-            coverage: false
         include:
-          - os: 'ubuntu-latest'
-            node: '24'
-            coverage: true
+          - { os: windows-latest, node: '24', bin: true, scripts: true }
+          - { os: windows-latest, node: '26', bin: true }
+          - { os: windows-latest, node: '27', bin: true }
+          - { os: ubuntu-latest, node: '24', bin: true, scripts: true, vitest: true, coverage: true }
+          - { os: ubuntu-latest, node: '26', bin: true, scripts: true, vitest: true }
+          - { os: ubuntu-latest, node: '27', bin: true, scripts: true, vitest: true }
+          - { os: ubuntu-latest, node: '22', scripts: true }
 
-    name: Test bin (${{ matrix.os }}, ${{ matrix.node }})
+    name: Test tools (${{ matrix.os }}, ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
 
     concurrency:
-      group: test-egg-bin-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-(${{ matrix.os }}, ${{ matrix.node }})
+      group: test-tools-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-(${{ matrix.os }}, ${{ matrix.node }})
       cancel-in-progress: true
 
     steps:
@@ -463,132 +522,42 @@ jobs:
         run: echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
 
       - name: Install dependencies
+        id: install
         env:
           UTOO_CACHE_DIR: ${{ runner.temp }}/utoo-store
         run: ut install
 
+      # A failure in one suite does not hide the result of the next one.
       - name: Build egg-bin
+        if: ${{ matrix.bin }}
         working-directory: tools/egg-bin
         run: ut run build
 
-      - name: Run tests (with coverage)
-        if: ${{ matrix.coverage }}
+      - name: Test egg-bin (with coverage)
+        if: ${{ matrix.bin && matrix.coverage }}
         run: ut run ci --workspace @eggjs/bin
 
-      - name: Run tests
-        if: ${{ !matrix.coverage }}
+      - name: Test egg-bin
+        if: ${{ matrix.bin && !matrix.coverage }}
         run: ut run test --workspace @eggjs/bin
 
-      - name: Code Coverage
-        if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
-
-  test-egg-scripts:
-    needs: plan
-    if: needs.plan.outputs.tests == 'true'
-    permissions:
-      contents: read
-      id-token: write # Authenticate Codecov uploads with OIDC.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ['ubuntu-latest']
-        node: ['22', '24', '26', '27']
-        coverage: [false]
-        exclude:
-          - os: 'ubuntu-latest'
-            node: '24'
-            coverage: false
-        include:
-          - os: 'windows-latest'
-            node: '24'
-            coverage: false
-          - os: 'ubuntu-latest'
-            node: '24'
-            coverage: true
-
-    name: Test scripts (${{ matrix.os }}, ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
-
-    concurrency:
-      group: test-egg-scripts-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-(${{ matrix.os }}, ${{ matrix.node }})
-      cancel-in-progress: true
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Resolve the digest before installation, then reuse it without scanning node_modules.
-      - name: Compute dependency cache key
-        id: cache-key
-        shell: bash
-        env:
-          DEPENDENCY_HASH: ${{ hashFiles('.utoo.toml', '**/package.json') }}
-        run: echo "hash=$DEPENDENCY_HASH" >> "$GITHUB_OUTPUT"
-
-      - parallel:
-          - name: Setup utoo
-            uses: utooland/setup-utoo@e7aa4d726a17f79f68aed736476ea5bd68f8ba52 # pinned from main
-            with:
-              utoo-version: 'latest'
-
-          - name: Set up Node.js
-            id: node
-            uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-            with:
-              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
-              check-latest: true
-
-          - name: Restore utoo package store
-            id: package-store
-            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-            with:
-              path: ${{ runner.temp }}/utoo-store
-              key: pkgstore-${{ runner.os }}-${{ steps.cache-key.outputs.hash }}
-              restore-keys: |
-                pkgstore-${{ runner.os }}-
-
-      - name: Restore Node compile cache
-        id: compile-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/node-compile-cache
-          key: node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ steps.cache-key.outputs.hash }}
-          restore-keys: |
-            node-compile-cache-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
-
-      - name: Enable Node compile cache
-        # runner.* is not available in job-level env, so export NODE_COMPILE_CACHE
-        # here (bash on every OS) — every later step and forked child inherits it.
-        shell: bash
-        run: echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
-
-      - name: Install dependencies
-        env:
-          UTOO_CACHE_DIR: ${{ runner.temp }}/utoo-store
-        run: ut install
-
-      # own step for clear failure attribution; @eggjs/scripts has no build
-      # script of its own, so build it through the root Vite+ pack workspace
-      # filter. Windows runs only source-level regression tests and needs no build.
+      # @eggjs/scripts has no build script of its own, so build it through the root
+      # Vite+ pack workspace filter. Windows runs only source-level regression tests.
       - name: Build egg-scripts
-        if: ${{ matrix.os != 'windows-latest' }}
+        id: build-scripts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && matrix.os != 'windows-latest' }}
         run: ut run build -- --filter @eggjs/scripts
 
-      - name: Run tests (with coverage)
-        if: ${{ matrix.coverage }}
+      - name: Test egg-scripts (with coverage)
+        if: ${{ !cancelled() && steps.build-scripts.outcome == 'success' && matrix.coverage }}
         run: ut run ci --workspace @eggjs/scripts
 
-      - name: Run tests
-        if: ${{ !matrix.coverage && matrix.os != 'windows-latest' }}
+      - name: Test egg-scripts
+        if: ${{ !cancelled() && steps.build-scripts.outcome == 'success' && !matrix.coverage }}
         run: ut run test --workspace @eggjs/scripts
 
-      - name: Run Windows startup and snapshot process regression tests
-        if: ${{ matrix.os == 'windows-latest' }}
+      - name: Test Windows startup and snapshot processes
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && matrix.os == 'windows-latest' }}
         run: ut run test --workspace @eggjs/scripts -- test/helper.test.ts test/start-unit.test.ts test/snapshot-start.test.ts test/snapshot-stop.test.ts test/snapshot-process.test.ts
 
       - name: Code Coverage
@@ -597,45 +566,12 @@ jobs:
         with:
           use_oidc: true
 
-  test-tegg-vitest:
-    needs: plan
-    if: needs.plan.outputs.tests == 'true'
-    name: Test tegg-vitest (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['24', '26', '27']
-
-    concurrency:
-      group: test-tegg-vitest-${{ github.workflow }}-#${{ github.event.pull_request.number || github.head_ref || github.ref }}-${{ matrix.node }}
-      cancel-in-progress: true
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - parallel:
-          - name: Setup utoo
-            uses: utooland/setup-utoo@e7aa4d726a17f79f68aed736476ea5bd68f8ba52 # pinned from main
-            with:
-              utoo-version: 'latest'
-
-          - name: Set up Node.js
-            uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-            with:
-              node-version: ${{ matrix.node == '27' && needs.plan.outputs.node-27 || matrix.node }}
-              check-latest: true
-
-      - name: Install dependencies
-        run: ut install
-
-      - name: Test isolated workers
+      - name: Test tegg-vitest with isolated workers
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.vitest }}
         run: node_modules/.bin/vp test run --root tegg/core/vitest
 
-      - name: Test shared worker
+      - name: Test tegg-vitest with a shared worker
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.vitest }}
         run: node_modules/.bin/vp test run --root tegg/core/vitest --pool threads --no-isolate --maxWorkers 1
 
   done:
@@ -645,9 +581,8 @@ jobs:
       - plan
       - coverage
       - test
-      - test-egg-bin
-      - test-egg-scripts
-      - test-tegg-vitest
+      - test-coverage
+      - test-tools
       - typecheck
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

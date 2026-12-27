@@ -3,6 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+// The organization can run 20 jobs at a time, and five of them on macOS. More shards than this make
+// one pull request slower, because its last jobs wait for a runner.
+const SHARDS = {
+  pr: { 'ubuntu-latest/22': 2, 'ubuntu-latest/24': 2, 'macos-latest': 3, 'windows-latest': 2 },
+  full: { 'windows-latest': 2 },
+};
+
 export function parseFilePages(output) {
   return output
     .split(/\r?\n/)
@@ -21,16 +28,18 @@ export function createPlan(eventName, event, files = []) {
     files.length < 3000 &&
     files.every((file) => file.endsWith('.md') || file.startsWith('site/docs/') || file.startsWith('site/public/'));
   const include = [];
+  const coverage = [];
   for (const os of ['ubuntu-latest', 'macos-latest', 'windows-latest']) {
     for (const node of ['22', '24', '26', '27']) {
       if (profile === 'pr' && os !== 'ubuntu-latest' && node !== '24') continue;
-      const shardTotal = profile === 'pr' && (node === '22' || node === '24') ? 2 : 1;
+      const shardTotal = SHARDS[profile][`${os}/${node}`] ?? SHARDS[profile][os] ?? 1;
       for (let shardIndex = 1; shardIndex <= shardTotal; shardIndex++) {
-        include.push({ os, node, coverage: os === 'ubuntu-latest' && node === '24', shardIndex, shardTotal });
+        const measured = os === 'ubuntu-latest' && node === '24';
+        (measured ? coverage : include).push({ os, node, coverage: measured, shardIndex, shardTotal });
       }
     }
   }
-  return { profile, tests: !docsOnly, matrix: { include } };
+  return { profile, tests: !docsOnly, matrix: { include }, 'coverage-matrix': { include: coverage } };
 }
 
 export function checkResults(needs) {
@@ -38,7 +47,7 @@ export function checkResults(needs) {
   assert.equal(needs.typecheck?.result, 'success', 'Static checks must succeed');
   const tests = needs.plan.outputs.tests;
   assert.ok(tests === 'true' || tests === 'false', 'The test plan must be explicit');
-  for (const name of ['test', 'coverage', 'test-egg-bin', 'test-egg-scripts', 'test-tegg-vitest']) {
+  for (const name of ['test', 'test-coverage', 'coverage', 'test-tools']) {
     assert.equal(needs[name]?.result, tests === 'true' ? 'success' : 'skipped', `Unexpected result for ${name}`);
   }
 }

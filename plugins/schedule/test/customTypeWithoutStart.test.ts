@@ -1,7 +1,5 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterAll, beforeAll, expect } from 'vite-plus/test';
+import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
 import { getFixtures, getLogContent, contains } from './utils.ts';
 
@@ -19,9 +17,12 @@ describe.skipIf(process.platform === 'win32')('test/customTypeWithoutStart.test.
   afterAll(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-    const log = getLogContent('customTypeWithoutStart');
-    // console.log(log);
-    expect(contains(log, 'cluster_log')).toBeGreaterThanOrEqual(1);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('customTypeWithoutStart');
+        expect(contains(log, 'cluster_log')).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });

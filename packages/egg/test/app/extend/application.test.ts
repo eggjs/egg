@@ -3,9 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
-import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, vi } from 'vite-plus/test';
 
 import { createApp, type MockApplication, cluster } from '../../utils.ts';
+
+function readLogLines(file: string, minimum: number): string[] {
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  // The last item is the text after the final line break.
+  assert(lines.length > minimum, `${file} has ${lines.length - 1} lines`);
+  return lines;
+}
 
 describe('test/app/extend/application.test.ts', () => {
   describe('app.logger', () => {
@@ -206,10 +213,8 @@ describe('test/app/extend/application.test.ts', () => {
       const app = createApp('apps/app-runInAnonymousContextScope');
       await app.ready();
       await app.close();
-      await scheduler.wait(2100);
-      const logdir = app.config.logger.dir;
-      const logs = fs.readFileSync(path.join(logdir, 'app-runInAnonymousContextScope-web.log'), 'utf8').split('\n');
-      // console.log(logs);
+      const logfile = path.join(app.config.logger.dir, 'app-runInAnonymousContextScope-web.log');
+      const logs = await vi.waitFor(() => readLogLines(logfile, 3), { timeout: 5000, interval: 50 });
       // 2022-12-15 23:00:08,551 INFO 86728 [-/127.0.0.1/-/1ms GET /] before close on ctx logger
       // 2022-12-15 23:00:08,551 INFO 86728 [-/127.0.0.1/-/1ms GET /] before close on app logger
       // 2022-12-15 23:03:16,086 INFO 89216 outside before close on app logger
@@ -224,11 +229,8 @@ describe('test/app/extend/application.test.ts', () => {
       const app = createApp('apps/app-runInAnonymousContextScope-withRequest');
       await app.ready();
       await app.close();
-      await scheduler.wait(2100);
-      const logdir = app.config.logger.dir;
-      const logs = fs
-        .readFileSync(path.join(logdir, 'app-runInAnonymousContextScope-withRequest-web.log'), { encoding: 'utf8' })
-        .split('\n');
+      const logfile = path.join(app.config.logger.dir, 'app-runInAnonymousContextScope-withRequest-web.log');
+      const logs = await vi.waitFor(() => readLogLines(logfile, 3), { timeout: 5000, interval: 50 });
 
       assert.match(logs[0], / INFO \d+ \[-\/127.0.0.2\/-\/[\d.]+ms GET \/] inside before close on ctx logger/);
       assert.match(logs[1], / INFO \d+ \[-\/127.0.0.2\/-\/[\d.]+ms GET \/] inside before close on app logger/);

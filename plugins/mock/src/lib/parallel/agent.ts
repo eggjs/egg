@@ -48,7 +48,8 @@ export class MockAgent extends Base {
       }
     }
 
-    this.options.clusterPort = await detectPort();
+    // The second call checks the port on all addresses, the first one only on the external address.
+    this.options.clusterPort = await detectPort(await detectPort());
     process.env.CLUSTER_PORT = String(this.options.clusterPort);
     debug('get clusterPort %s', this.options.clusterPort);
     const { Agent }: { Agent: typeof EggAgent } = await importModule(this.options.framework);

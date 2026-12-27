@@ -5,7 +5,7 @@ import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, it, afterEach, beforeEach } from 'vite-plus/test';
+import { describe, it, afterEach, beforeEach, vi } from 'vite-plus/test';
 
 import { cluster, getFilepath } from '../utils.ts';
 
@@ -35,9 +35,8 @@ describe.skipIf(process.platform === 'win32')('pid file', { concurrent: false },
     assert(pid === String(app.process.pid));
 
     app.proc.kill('SIGTERM');
-    await scheduler.wait(6000);
-    app.expect('stdout', /\[master\] exit with code:0/);
-    assert(!fs.existsSync(pidFile));
+    await vi.waitFor(() => app.expect('stdout', /\[master\] exit with code:0/), { timeout: 10000, interval: 50 });
+    await vi.waitFor(() => assert(!fs.existsSync(pidFile)), { timeout: 5000, interval: 50 });
   });
 
   it.skip('master should ignore fail when delete pid file ', async () => {

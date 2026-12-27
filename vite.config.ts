@@ -1,15 +1,18 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { defineConfig } from 'vite-plus';
 
+import CiSequencer from './scripts/ci-sequencer.ts';
 import { workspacePackages } from './scripts/pack.ts';
 
 const isCI = Boolean(process.env.CI);
-const isWindowsCI = isCI && process.platform === 'win32';
 
 // In CI, emit a Vitest JSON report next to the benchmark harness so the
 // "Report parallelism metrics" step can summarize the real gating run.
-// execution.json records effective project options: file-based projects do not
-// inherit the root pool/isolate options. Keep this path in sync with the metrics step
-// in .github/workflows/ci.yml. Locally we keep the default reporter only.
+// execution.json records effective project options. Keep this path in sync with
+// the metrics step in .github/workflows/ci.yml. Locally we keep the default
+// reporter only.
 const CI_VITEST_JSON = 'benchmark/ci-test/ci-run/vitest-results.json';
 
 export default defineConfig(async ({ command }) => ({
@@ -93,8 +96,9 @@ export default defineConfig(async ({ command }) => ({
     },
   },
   test: {
-    pool: 'threads',
-    isolate: false,
+    // File-based `projects` do not inherit root `pool`, `isolate` or `maxWorkers`, so
+    // every project runs in the default forks pool. The root `test` script passes
+    // `--no-isolate`, and CI passes `--maxWorkers`. Vitest applies both to every project.
     reporters: [
       'default',
       ...(isCI ? [['json', { outputFile: CI_VITEST_JSON }] as ['json', { outputFile: string }]] : []),
@@ -103,14 +107,7 @@ export default defineConfig(async ({ command }) => ({
         ? [['blob', { outputFile: 'benchmark/ci-test/ci-run/blob.json' }] as ['blob', { outputFile: string }]]
         : []),
     ],
-    // Windows CI is more contention-sensitive than posix, so we cap the thread
-    // pool. Use the full standard `windows-latest` runner (4 vCPU) instead of the
-    // previous hard cap of 2; the suite already retries flaky tests (--retry 2).
-    ...(isWindowsCI
-      ? {
-          maxWorkers: 4,
-        }
-      : {}),
+    ...(isCI ? { sequence: { sequencer: CiSequencer } } : {}),
     projects: [
       'packages/*',
       'plugins/*',
@@ -129,7 +126,7 @@ export default defineConfig(async ({ command }) => ({
     ],
     coverage: {
       provider: 'v8',
-      exclude: ['**/test/**'],
+      exclude: ['**/test/**', 'scripts/**'],
     },
     hookTimeout: 20000,
     testTimeout: 20000,
@@ -137,7 +134,7 @@ export default defineConfig(async ({ command }) => ({
       // disable tegg plugins by default on unittest, make test speed up
       DISABLE_TEGG_PLUGINS: 'true',
       // Load TypeScript fixtures, plugins and workspace sources with decorator support.
-      NODE_OPTIONS: '--import=@oxc-node/core/register',
+      NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'scripts/ts-register.mjs')).href}`,
     },
     fsModuleCache: true,
   },

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { afterEach, beforeEach, describe, it, vi } from 'vite-plus/test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
   gracefulExit: vi.fn(),
@@ -23,8 +23,22 @@ vi.mock('node:worker_threads', async (importOriginal) => ({
   threadId: 42,
 }));
 
-import { createProcessWorkerIO } from '../src/worker_protocol/process.ts';
-import { createWorkerThreadIO, WORKER_THREAD_GRACEFUL_EXIT } from '../src/worker_protocol/worker-thread.ts';
+import { WORKER_THREAD_GRACEFUL_EXIT } from '../src/worker_protocol/worker-thread.ts';
+
+// Under `--no-isolate` (the root `test` script), modules that earlier test files
+// evaluated stay cached in this worker. Load the modules under test after a reset
+// so they bind the mocks above, and reset again at the end so later files get the
+// real modules.
+let createProcessWorkerIO: typeof import('../src/worker_protocol/process.ts').createProcessWorkerIO;
+let createWorkerThreadIO: typeof import('../src/worker_protocol/worker-thread.ts').createWorkerThreadIO;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ createProcessWorkerIO } = await import('../src/worker_protocol/process.ts'));
+  ({ createWorkerThreadIO } = await import('../src/worker_protocol/worker-thread.ts'));
+});
+afterAll(() => {
+  vi.resetModules();
+});
 
 describe('test/worker-protocol-io.test.ts', () => {
   const originalSendDescriptor = Object.getOwnPropertyDescriptor(process, 'send');

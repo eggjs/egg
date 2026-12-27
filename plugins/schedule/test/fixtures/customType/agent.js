@@ -2,9 +2,9 @@ module.exports = class Boot {
   constructor(agent) {
     class ClusterStrategy extends agent.ScheduleStrategy {
       start() {
-        this.interval = setInterval(() => {
+        setTimeout(() => {
           this.sendOne();
-        }, this.schedule.interval);
+        }, this.schedule.delay);
       }
     }
     agent.schedule.use('cluster', ClusterStrategy);
