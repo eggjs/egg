@@ -121,6 +121,9 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
     app = mm.cluster({
       baseDir: getFixtures('apps/controller-app'),
       workers: 2,
+      // The tests poll for events that only one of the workers knows. Windows leaves the choice of the
+      // worker to the system by default, which can pick the same one every time.
+      opt: { env: { ...process.env, NODE_CLUSTER_SCHED_POLICY: 'rr' } },
     });
     await app.ready();
   }, 30_000);
