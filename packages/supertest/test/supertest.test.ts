@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import dns from 'node:dns/promises';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -159,6 +160,21 @@ describe('request(app)', () => {
     const res = await request(listener, { http2: true }).get('/');
 
     expect(res.text).toBe('2.0 127.0.0.1');
+  });
+
+  it('should start a server once that still looks up its host', async () => {
+    const server = http.createServer((_req, res) => {
+      res.end('hey');
+    });
+    let listening = 0;
+    server.on('listening', () => listening++);
+    server.listen(0, '127.0.0.1');
+
+    await request(server).get('/').expect(200, 'hey');
+
+    // The lookup of listen() ends before this one starts.
+    await dns.lookup('127.0.0.1');
+    expect(listening).toBe(1);
   });
 
   it('should have the port in address() and the URL right after the request is created', async () => {
