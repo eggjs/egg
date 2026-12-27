@@ -39,7 +39,7 @@ export function contains(content: string, match: string | RegExp): number {
  */
 export function getExecutors(scheduleLog: string, file: string): Set<string>[] {
   const jobs = new Map<string, Set<string>>();
-  for (const [, pid, job, key] of scheduleLog.matchAll(/ INFO (\d+) \[Job#(\d+)\] (\S+) execute succeed/g)) {
+  for (const [, pid, job, key] of scheduleLog.matchAll(/ INFO (\d+) \[Job#(\d+)\] (.+) execute succeed/g)) {
     if (!key.endsWith(file)) continue;
     const executors = jobs.get(job);
     if (executors) executors.add(pid);
