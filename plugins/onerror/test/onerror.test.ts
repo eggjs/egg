@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { type Context } from 'egg';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, afterEach, vi } from 'vite-plus/test';
 
 import { ErrorView } from '../src/lib/error_view.ts';
 
@@ -412,8 +412,13 @@ describe('test/onerror.test.ts', () => {
       await app.close();
 
       const warnLog = getFixtures('onerror-4xx/logs/onerror-4xx/onerror-4xx-web.log');
-      const content = fs.readFileSync(warnLog, 'utf8');
-      assert.match(content, /POST \/body_parser] nodejs\..*?Error: request entity too large/);
+      // The logger still flushes its last lines after close().
+      await vi.waitFor(() =>
+        assert.match(
+          fs.readFileSync(warnLog, 'utf8'),
+          /POST \/body_parser] nodejs\..*?Error: request entity too large/,
+        ),
+      );
     });
   }
 

@@ -3,7 +3,7 @@
 const safetimers = require('safe-timers');
 
 module.exports = (agent) => {
-  safetimers.maxInterval = 4000;
+  safetimers.maxInterval = 1000;
 
   const proto = safetimers.Timeout.prototype;
   const originFn = proto.reschedule;

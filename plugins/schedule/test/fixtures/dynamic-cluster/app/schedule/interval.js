@@ -3,7 +3,7 @@
 module.exports = function (app) {
   exports.schedule = {
     type: 'worker',
-    interval: 4000,
+    interval: 1000,
     disable: app.config.disable,
   };
 

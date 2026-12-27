@@ -4,9 +4,8 @@ import path from 'node:path';
 
 import { mm, type MockApplication } from '@eggjs/mock';
 import { BackgroundTaskHelper } from '@eggjs/tegg';
-import { TimerUtil } from '@eggjs/tegg-common-util';
 import { type EggContext, EggContextLifecycleUtil } from '@eggjs/tegg-runtime';
-import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
+import { describe, it, afterAll, afterEach, beforeAll, vi } from 'vite-plus/test';
 
 // The controllers use these classes. Evaluate them once before the app boots, see DynamicInject.test.ts.
 import './fixtures/apps/background-app/modules/multi-module-background/BackgroundService.ts';
@@ -38,18 +37,21 @@ describe('plugin/tegg/test/BackgroundTask.test.ts', () => {
 
     const countService = await app.getEggObject(CountService);
     assert.equal(countService.count, 0);
-    await TimerUtil.sleep(1000);
-    assert.equal(countService.count, 1);
+    await vi.waitFor(() => assert.equal(countService.count, 1), { timeout: 5000, interval: 50 });
   });
 
   it('background timeout with humanize error info', async () => {
     app.mockCsrf();
     await app.httpRequest().get('/backgroudTimeout').expect(200);
 
-    await TimerUtil.sleep(7000);
-    const errorLog = fs.readFileSync(path.resolve(appDir, 'logs/egg-app/common-error.log'), 'utf-8');
-    assert(errorLog.includes('Can not read property `testObj` because egg ctx has been destroyed ['));
-  }, 10000);
+    await vi.waitFor(
+      () => {
+        const errorLog = fs.readFileSync(path.resolve(appDir, 'logs/egg-app/common-error.log'), 'utf-8');
+        assert(errorLog.includes('Can not read property `testObj` because egg ctx has been destroyed ['));
+      },
+      { timeout: 10_000, interval: 100 },
+    );
+  }, 15_000);
 
   it('should release', async () => {
     let teggCtx: EggContext;

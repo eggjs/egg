@@ -2,7 +2,7 @@
 
 exports.schedule = {
   type: 'all',
-  cron: '*/5 * * * * *',
+  cron: '* * * * * *',
 };
 
 exports.task = async function (ctx) {

@@ -2,9 +2,10 @@
 
 exports.schedule = {
   type: 'worker',
-  cron: '*/2 * * * * *',
+  cron: '* * * * * *',
   cronOptions: {
-    endDate: Date.now() + 4500,
+    // The agent loads this file before the app worker starts, so leave time for a slow start.
+    endDate: Date.now() + 60000,
   },
 };
 

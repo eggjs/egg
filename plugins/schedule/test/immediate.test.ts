@@ -1,9 +1,7 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, beforeAll, expect, vi } from 'vite-plus/test';
 
-import { contains, getFixtures, getLogContent } from './utils.ts';
+import { contains, getFixtures, getLogContent, waitForStable } from './utils.ts';
 
 // TODO: flaky test on windows, Hook timed out in 20000ms
 describe.skipIf(process.platform === 'win32')('cluster - immediate', () => {
@@ -40,11 +38,9 @@ describe.skipIf(process.platform === 'win32')('cluster - immediate-onlyonce', ()
   afterAll(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-
-    const log = getLogContent('immediate-onlyonce');
-    // console.log(log);
-    // unstable
-    expect(contains(log, 'immediate-onlyonce')).toBeGreaterThanOrEqual(0);
+    await waitForStable(() => {
+      const log = getLogContent('immediate-onlyonce');
+      expect(contains(log, 'immediate-onlyonce')).toBe(1);
+    });
   });
 });

@@ -1,5 +1,3 @@
-import { setTimeout as sleep } from 'node:timers/promises';
-
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vite-plus/test';
 
@@ -40,20 +38,20 @@ describe('cluster - worker-ctxStorage', () => {
   afterAll(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-    const log = getLogContent('worker-ctxStorage');
-    // console.log(log);
-    // unstable
-    expect(contains(log, 'interval')).toBeGreaterThanOrEqual(0);
-    expect(contains(log, 'foobar')).toBeGreaterThanOrEqual(0);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('worker-ctxStorage');
+        expect(contains(log, 'interval')).toBeGreaterThanOrEqual(1);
+        expect(contains(log, 'foobar')).toBeGreaterThanOrEqual(1);
 
-    const scheduleLog = getScheduleLogContent('worker-ctxStorage');
-    // console.log(scheduleLog);
-    // unstable
-    expect(contains(scheduleLog, 'foobar.js executing by app')).toBeGreaterThanOrEqual(0);
-    expect(contains(scheduleLog, 'foobar.js execute succeed')).toBeGreaterThanOrEqual(0);
-    expect(contains(scheduleLog, 'interval.js executing by app')).toBeGreaterThanOrEqual(0);
-    expect(contains(scheduleLog, 'interval.js execute succeed')).toBeGreaterThanOrEqual(0);
+        const scheduleLog = getScheduleLogContent('worker-ctxStorage');
+        expect(contains(scheduleLog, 'foobar.js executing by app')).toBeGreaterThanOrEqual(1);
+        expect(contains(scheduleLog, 'foobar.js execute succeed')).toBeGreaterThanOrEqual(1);
+        expect(contains(scheduleLog, 'interval.js executing by app')).toBeGreaterThanOrEqual(1);
+        expect(contains(scheduleLog, 'interval.js execute succeed')).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });
 
@@ -67,12 +65,14 @@ describe('cluster - cronOptions', () => {
   afterAll(() => app.close());
 
   it('should work', async () => {
-    await sleep(5000);
-    const log = getLogContent('cronOptions');
-    // const scheduleLog = getScheduleLogContent('cronOptions');
-    // console.log(log);
-    // unstable
-    expect(contains(log, 'cron-options')).toBeGreaterThanOrEqual(0);
-    // expect(scheduleLog).toMatch(/cron-options.js reach endDate, will stop/);
+    await vi.waitFor(
+      () => {
+        const log = getLogContent('cronOptions');
+        // const scheduleLog = getScheduleLogContent('cronOptions');
+        expect(contains(log, 'cron-options')).toBeGreaterThanOrEqual(1);
+        // expect(scheduleLog).toMatch(/cron-options.js reach endDate, will stop/);
+      },
+      { timeout: 10000, interval: 100 },
+    );
   });
 });

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
-import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
+import { describe, it, beforeAll, afterAll, afterEach, vi } from 'vite-plus/test';
 
 import { Application } from '../src/index.ts';
 import { type MockApplication, cluster, createApp, getFilepath, startLocalServer } from './utils.ts';
@@ -139,16 +139,20 @@ describe('test/application.test.ts', () => {
     it('should warn if confused configurations exist', async () => {
       const app = createApp('apps/confused-configuration');
       await app.ready();
-      await scheduler.wait(1000);
-      const logs = fs.readFileSync(
-        getFilepath('apps/confused-configuration/logs/confused-configuration/confused-configuration-web.log'),
-        'utf8',
+      const logfile = getFilepath(
+        'apps/confused-configuration/logs/confused-configuration/confused-configuration-web.log',
       );
-      assert.match(logs, /Unexpected config key `'bodyparser'` exists, Please use `'bodyParser'` instead\./);
-      assert.match(logs, /Unexpected config key `'notFound'` exists, Please use `'notfound'` instead\./);
-      assert.match(logs, /Unexpected config key `'sitefile'` exists, Please use `'siteFile'` instead\./);
-      assert.match(logs, /Unexpected config key `'middlewares'` exists, Please use `'middleware'` instead\./);
-      assert.match(logs, /Unexpected config key `'httpClient'` exists, Please use `'httpclient'` instead\./);
+      await vi.waitFor(
+        () => {
+          const logs = fs.readFileSync(logfile, 'utf8');
+          assert.match(logs, /Unexpected config key `'bodyparser'` exists, Please use `'bodyParser'` instead\./);
+          assert.match(logs, /Unexpected config key `'notFound'` exists, Please use `'notfound'` instead\./);
+          assert.match(logs, /Unexpected config key `'sitefile'` exists, Please use `'siteFile'` instead\./);
+          assert.match(logs, /Unexpected config key `'middlewares'` exists, Please use `'middleware'` instead\./);
+          assert.match(logs, /Unexpected config key `'httpClient'` exists, Please use `'httpclient'` instead\./);
+        },
+        { timeout: 5000, interval: 50 },
+      );
     });
   });
 

@@ -1,6 +1,6 @@
 exports.schedule = {
   type: 'worker',
-  cron: '*/5 * * * * *',
+  cron: '* * * * * *',
 };
 
 exports.task = async (ctx, ...args) => {

@@ -24,7 +24,7 @@ describe.skipIf(process.platform === 'win32')('cluster - context', () => {
         expect(log).toMatch(/path: \/__schedule/);
         expect(log).toMatch(/(.*?)sub(\/|\\)cron\.js/);
         expect(log).toMatch(/"type":"worker"/);
-        expect(log).toMatch(/"cron":"\*\/5 \* \* \* \* \*"/);
+        expect(log).toMatch(/"cron":"\* \* \* \* \* \*"/);
         expect(log).toMatch(/hello busi/);
       },
       { timeout: 10000, interval: 100 },
