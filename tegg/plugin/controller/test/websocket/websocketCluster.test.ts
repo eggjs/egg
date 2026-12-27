@@ -15,6 +15,14 @@ function requestUrl(app: ReturnType<typeof mm.cluster>, pathname: string) {
 function createJSONReceiver(socket: WebSocket) {
   const messages: any[] = [];
   const waiters: Array<{ resolve: (value: any) => void; reject: (error: Error) => void }> = [];
+  let failure: Error | undefined;
+
+  function fail(error: Error) {
+    failure ??= error;
+    while (waiters.length) {
+      waiters.shift()!.reject(failure);
+    }
+  }
 
   socket.on('message', (data) => {
     const message = JSON.parse((data as Buffer).toString('utf8'));
@@ -25,21 +33,16 @@ function createJSONReceiver(socket: WebSocket) {
     }
     messages.push(message);
   });
-  socket.once('error', (error) => {
-    while (waiters.length) {
-      waiters.shift()!.reject(error);
-    }
-  });
-  socket.once('close', () => {
-    while (waiters.length) {
-      waiters.shift()!.reject(new Error('websocket closed before message'));
-    }
-  });
+  socket.once('error', fail);
+  socket.once('close', () => fail(new Error('websocket closed before message')));
 
   return {
     next() {
       if (messages.length) {
         return Promise.resolve(messages.shift());
+      }
+      if (failure) {
+        return Promise.reject(failure);
       }
       return new Promise((resolve, reject) => {
         waiters.push({ resolve, reject });
