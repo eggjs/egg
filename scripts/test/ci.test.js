@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { validateShards } from '../ci-coverage.js';
 import { checkResults, createPlan, parseFilePages } from '../ci-plan.js';
+import { summarizeProjectOption } from '../ci-test-benchmark/environment.js';
 
 const pr = { pull_request: { labels: [] } };
 
@@ -118,4 +119,15 @@ await test('coverage requires a complete, disjoint inventory from successful mat
     { files: [{ key: 'b', state: 'pending' }] },
   ])
     assert.throws(() => validateShards([reports[0], { ...reports[1], ...override }]));
+});
+
+await test('the benchmark report shows the Vitest options that projects resolved', () => {
+  assert.equal(summarizeProjectOption([{ isolate: false }, { isolate: false }], 'isolate'), false);
+  assert.equal(
+    summarizeProjectOption([{ pool: 'forks' }, { pool: 'threads' }, { pool: 'forks' }], 'pool'),
+    'forks (2 projects), threads (1 project)',
+  );
+  assert.equal(summarizeProjectOption([{ isolate: true }, {}], 'isolate'), 'true (1 project), n/a (1 project)');
+  assert.equal(summarizeProjectOption([{}], 'pool'), null);
+  assert.equal(summarizeProjectOption(null, 'pool'), null);
 });

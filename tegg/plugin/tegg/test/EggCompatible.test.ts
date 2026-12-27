@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
+// The controllers use these classes. Evaluate them once before the app boots, see DynamicInject.test.ts.
+import './fixtures/apps/egg-app/modules/multi-module-service/AppService.ts';
 import EggTypeService from './fixtures/apps/egg-app/modules/multi-module-service/EggTypeService.ts';
 import TraceService from './fixtures/apps/egg-app/modules/multi-module-service/TraceService.ts';
 import { getAppBaseDir } from './utils.ts';

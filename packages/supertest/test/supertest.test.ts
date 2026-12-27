@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -11,6 +12,7 @@ import express, { type Express } from 'express';
 import { describe, it, beforeEach, beforeAll, expect, vi } from 'vite-plus/test';
 
 import request, { Test } from '../src/index.ts';
+import type { H2RequestListener } from '../src/types.ts';
 import { throwError } from './throwError.ts';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -116,6 +118,70 @@ describe('request(app)', () => {
 
     expect(res.status).toBe(200);
     expect(res.text).toBe('hey');
+  });
+
+  it('should listen on the loopback address it sends the request to', async () => {
+    // On macOS a wildcard listen (`::`) can share its port with another process
+    // bound to 127.0.0.1, and a request to 127.0.0.1 then reaches that process.
+    const server = http.createServer((_req, res) => {
+      res.end((server.address() as AddressInfo).address);
+    });
+
+    const res = await request(server).get('/');
+
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('127.0.0.1');
+  });
+
+  it('should listen a https server on the loopback address', async () => {
+    const fixtures = path.join(__dirname, 'fixtures');
+    const server = https.createServer(
+      {
+        key: fs.readFileSync(path.join(fixtures, 'test_key.pem')),
+        cert: fs.readFileSync(path.join(fixtures, 'test_cert.pem')),
+      },
+      (_req, res) => {
+        res.end((server.address() as AddressInfo).address);
+      },
+    );
+
+    const res = await request(server).get('/');
+
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('127.0.0.1');
+  });
+
+  it('should listen a http2 server on the loopback address', async () => {
+    const listener: H2RequestListener = (req, res) => {
+      res.end(`${req.httpVersion} ${req.socket.localAddress}`);
+    };
+
+    const res = await request(listener, { http2: true }).get('/');
+
+    expect(res.text).toBe('2.0 127.0.0.1');
+  });
+
+  it('should have the port in address() and the URL right after the request is created', async () => {
+    const server = http.createServer((_req, res) => {
+      res.end('hey');
+    });
+
+    const test = request(server).get('/');
+
+    const { address, port } = server.address() as AddressInfo;
+    expect(address).toBe('127.0.0.1');
+    expect(test.url).toBe(`http://127.0.0.1:${port}/`);
+    await test.expect(200, 'hey');
+  });
+
+  it('should fail the request when the server cannot listen', async () => {
+    const server = http.createServer();
+    // Fail like Node does: no address, then the error on the next tick
+    vi.spyOn(server as unknown as { _listen2: () => void }, '_listen2').mockImplementation(() => {
+      process.nextTick(() => server.emit('error', new Error('mock listen error')));
+    });
+
+    await expect(request(server).get('/')).rejects.toThrow('mock listen error');
   });
 
   it('should work with an active server', async () => {
