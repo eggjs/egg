@@ -1,3 +1,6 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { defineConfig } from 'vite-plus';
 
 import { workspacePackages } from './scripts/pack.ts';
@@ -138,7 +141,7 @@ export default defineConfig(async ({ command }) => ({
       // disable tegg plugins by default on unittest, make test speed up
       DISABLE_TEGG_PLUGINS: 'true',
       // Load TypeScript fixtures, plugins and workspace sources with decorator support.
-      NODE_OPTIONS: '--import=@oxc-node/core/register',
+      NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'scripts/ts-register.mjs')).href}`,
     },
     fsModuleCache: true,
   },
