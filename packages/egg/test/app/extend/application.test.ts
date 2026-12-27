@@ -183,7 +183,7 @@ describe('test/app/extend/application.test.ts', () => {
   describe('app.runInBackground(scope)', () => {
     let app: MockApplication;
     beforeAll(async () => {
-      app = createApp('apps/ctx-background');
+      app = createApp('apps/app-background');
       await app.ready();
     });
     afterAll(() => app.close());
@@ -193,7 +193,7 @@ describe('test/app/extend/application.test.ts', () => {
       // await scheduler.wait(2100);
       // const logdir = app.config.logger.dir;
       // const log = fs.readFileSync(
-      //   path.join(logdir, 'ctx-background-web.log'),
+      //   path.join(logdir, 'app-background-web.log'),
       //   'utf8'
       // );
       // assert.match(log, /mock background run at app result file size: \d+/);
