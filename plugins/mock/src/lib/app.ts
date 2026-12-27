@@ -1,5 +1,4 @@
 import { strict as assert } from 'node:assert';
-import os from 'node:os';
 import path from 'node:path';
 import { debuglog } from 'node:util';
 
@@ -51,18 +50,12 @@ class MockApplicationWorker extends Base {
     if (this.options.clean !== false) {
       const logDir = path.join(this.options.baseDir, 'logs');
       try {
-        if (os.platform() === 'win32') {
-          await sleep(1000);
-        }
         await rimraf(logDir);
       } catch (err: any) {
         console.error(`remove log dir ${logDir} failed: ${err.stack}`);
       }
       const runDir = path.join(this.options.baseDir, 'run');
       try {
-        if (os.platform() === 'win32') {
-          await sleep(1000);
-        }
         await rimraf(runDir);
       } catch (err: any) {
         console.error(`remove run dir ${runDir} failed: ${err.stack}`);
@@ -180,10 +173,6 @@ class MockApplicationWorker extends Base {
 
     apps.delete(baseDir);
     debug('delete app cache %s, remain %s', baseDir, [...apps.keys()]);
-
-    if (os.platform() === 'win32') {
-      await sleep(1000);
-    }
   }
 
   /**

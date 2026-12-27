@@ -184,16 +184,18 @@ export class ClusterApplication extends Coffee {
     const proc = this.proc;
     const baseDir = this.baseDir;
     if (proc?.connected) {
+      // The workers inherit the master's stdio, so `close` fires once all of them have
+      // exited. Windows kills only the master, and its workers follow a moment later.
+      const closed = os.platform() === 'win32' ? once(proc, 'close') : undefined;
       proc.kill('SIGTERM');
       await once(proc, 'exit');
+      if (closed) {
+        await Promise.race([closed, sleep(1000)]);
+      }
     }
 
     clusters.delete(baseDir);
     debug('delete cluster cache %s, remain %s', baseDir, [...clusters.keys()]);
-
-    if (os.platform() === 'win32') {
-      await sleep(1000);
-    }
   }
 
   get isClosed(): boolean {
