@@ -67,12 +67,11 @@ describe('cluster - cronOptions', () => {
   it('should work', async () => {
     await vi.waitFor(
       () => {
-        const log = getLogContent('cronOptions');
-        // const scheduleLog = getScheduleLogContent('cronOptions');
-        expect(contains(log, 'cron-options')).toBeGreaterThanOrEqual(1);
-        // expect(scheduleLog).toMatch(/cron-options.js reach endDate, will stop/);
+        expect(contains(getLogContent('cronOptions'), 'cron-options')).toBeGreaterThanOrEqual(1);
+        expect(getScheduleLogContent('cronOptions')).toMatch(/cron-ended\.js reach endDate, will stop/);
       },
       { timeout: 10000, interval: 100 },
     );
+    expect(contains(getLogContent('cronOptions'), 'cron-ended')).toBe(0);
   });
 });
