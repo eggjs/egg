@@ -559,6 +559,12 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.scripts && matrix.os == 'windows-latest' }}
         run: ut run test --workspace @eggjs/scripts -- test/helper.test.ts test/start-unit.test.ts test/snapshot-start.test.ts test/snapshot-stop.test.ts test/snapshot-process.test.ts
 
+      - name: Code Coverage
+        if: ${{ matrix.coverage }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+
       - name: Test tegg-vitest with isolated workers
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.vitest }}
         run: node_modules/.bin/vp test run --root tegg/core/vitest
@@ -566,12 +572,6 @@ jobs:
       - name: Test tegg-vitest with a shared worker
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.vitest }}
         run: node_modules/.bin/vp test run --root tegg/core/vitest --pool threads --no-isolate --maxWorkers 1
-
-      - name: Code Coverage
-        if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
 
   done:
     if: always()
