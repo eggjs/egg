@@ -3,9 +3,6 @@ import assert from 'node:assert/strict';
 import { mm, type MockApplication } from '@eggjs/mock';
 import { describe, it, afterAll, afterEach, beforeAll } from 'vite-plus/test';
 
-// The controllers use these classes. Evaluate them once before the app boots, see DynamicInject.test.ts.
-import './fixtures/apps/inject-module-config/modules/module-with-config/foo.ts';
-import './fixtures/apps/inject-module-config/modules/module-with-overwrite-config/bar.ts';
 import { getAppBaseDir } from './utils.ts';
 
 describe('plugin/tegg/test/ModuleConfig.test.ts', () => {

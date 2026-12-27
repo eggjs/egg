@@ -8,9 +8,6 @@ import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
 import type { TeggManifest } from '@eggjs/tegg-types';
 import { describe, it, beforeAll, afterEach, afterAll } from 'vite-plus/test';
 
-// The controllers use these classes. Evaluate them once before the app boots, see DynamicInject.test.ts.
-import './fixtures/apps/egg-app/modules/multi-module-service/AppService.ts';
-import './fixtures/apps/egg-app/modules/multi-module-service/TraceService.ts';
 import { getAppBaseDir } from './utils.ts';
 
 /**
