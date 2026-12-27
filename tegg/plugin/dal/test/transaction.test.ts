@@ -1,6 +1,6 @@
 import type { MysqlDataSourceManager } from '@eggjs/dal-plugin';
 import { mm, type MockApplication } from '@eggjs/mock';
-import { describe, afterEach, beforeAll, afterAll, it, expect } from 'vite-plus/test';
+import { describe, afterEach, beforeAll, afterAll, it, expect, vi } from 'vite-plus/test';
 
 import FooDAO from './fixtures/apps/dal-app/modules/dal/dal/dao/FooDAO.ts';
 import { Foo } from './fixtures/apps/dal-app/modules/dal/Foo.ts';
@@ -106,6 +106,56 @@ describe('plugin/dal/test/transaction.test.ts', () => {
         expect(foo3.length).toBe(1);
         expect(foo4.length).toBe(1);
       });
+    });
+  });
+
+  describe('several apps in one process', () => {
+    async function bootApp(): Promise<MockApplication> {
+      const newApp = mm.app({
+        baseDir: getFixtures('apps/dal-app'),
+        cache: false,
+      });
+      await newApp.ready();
+      return newApp;
+    }
+
+    it('should not use the data source of an app that has closed', async () => {
+      const closedApp = await bootApp();
+      await closedApp.close();
+      const newApp = await bootApp();
+      try {
+        await newApp.mockModuleContextScope(async () => {
+          const fooService = await newApp.getEggObject(FooService);
+          const fooDao = await newApp.getEggObject(FooDAO);
+          await fooService.succeedTransaction();
+          await expect(fooService.failedTransaction()).rejects.toThrow(/mock error/);
+          expect((await fooDao.findByName('insert_succeed_transaction_1')).length).toBe(1);
+          expect((await fooDao.findByName('insert_failed_transaction_1')).length).toBe(0);
+        });
+      } finally {
+        await newApp.close();
+      }
+    });
+
+    it('should open a transaction only on the data source of the current app', async () => {
+      const otherApp = await bootApp();
+      try {
+        const getDataSource = async (target: MockApplication) => {
+          const manager = await target.getEggObjectFromName<MysqlDataSourceManager>('mysqlDataSourceManager');
+          return manager.get('dal', 'foo')!;
+        };
+        const ownScope = vi.spyOn(await getDataSource(otherApp), 'beginTransactionScope');
+        const foreignScope = vi.spyOn(await getDataSource(app), 'beginTransactionScope');
+        await otherApp.mockModuleContextScope(async () => {
+          const fooService = await otherApp.getEggObject(FooService);
+          await fooService.succeedTransaction();
+        });
+        expect(ownScope).toHaveBeenCalledTimes(1);
+        expect(foreignScope).not.toHaveBeenCalled();
+      } finally {
+        vi.restoreAllMocks();
+        await otherApp.close();
+      }
     });
   });
 });

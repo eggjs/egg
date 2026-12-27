@@ -58,6 +58,7 @@ export class TransactionPrototypeHook implements LifecycleHook<EggPrototypeLifec
       }
       const adviceParams: TransactionalParams = {
         propagation: transactionMetadata.propagation,
+        dataSourceManager: this.mysqlDataSourceManager,
         dataSourceGetter: () => {
           const mysqlDataSource = this.mysqlDataSourceManager.get(moduleName, datasourceName);
           if (!mysqlDataSource) {
