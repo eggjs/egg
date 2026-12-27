@@ -98,6 +98,8 @@ describe('plugin/tegg/test/Inject.test.ts', () => {
         baseDir: getAppBaseDir('invalid-inject'),
       });
       await assert.rejects(app.ready(), /EggPrototypeNotFound: Object doesNotExist not found in LOAD_UNIT:a/);
+      // ready() rejects while the app still loads its other files, and the load has to end before close().
+      await app.loadFinished;
     });
   });
 });

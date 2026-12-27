@@ -9,6 +9,13 @@ const waitOptions = { timeout: 10000, interval: 50 };
 
 let app: MockApplication;
 
+// Without a callback, a message to a master that has already exited is an unhandled error of the whole run.
+function sendToMaster(message: object): Promise<void> {
+  return new Promise((resolve, reject) => {
+    app.proc.send(message, (err: Error | null) => (err ? reject(err) : resolve()));
+  });
+}
+
 afterEach(mm.restore);
 
 describe('Messenger', () => {
@@ -21,12 +28,12 @@ describe('Messenger', () => {
 
     await app.ready();
 
-    app.proc.send({
+    await sendToMaster({
       action: 'parent2app',
       data: 'parent -> app',
       to: 'app',
     });
-    app.proc.send({
+    await sendToMaster({
       action: 'parent2agent',
       data: 'parent -> agent',
       to: 'agent',
