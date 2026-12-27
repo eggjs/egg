@@ -1,3 +1,9 @@
+codecov:
+  notify:
+    # CI uploads coverage from two jobs: `coverage` and `test-tools`. Without this, Codecov compares
+    # the first upload alone with the full base report. Update the count when an upload is added.
+    after_n_builds: 2
+
 coverage:
   status:
     project:
