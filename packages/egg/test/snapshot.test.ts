@@ -10,7 +10,7 @@ import { restoreSnapshot } from '../src/lib/snapshot.ts';
 import { startEgg } from '../src/lib/start.ts';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures');
-const demoApp = path.join(fixtures, 'apps/demo');
+const demoApp = path.join(fixtures, 'apps/demo-snapshot');
 
 describe('test/snapshot.test.ts', () => {
   describe('Agent keepalive timer', () => {
