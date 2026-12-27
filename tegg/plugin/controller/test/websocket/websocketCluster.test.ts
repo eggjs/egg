@@ -1,23 +1,15 @@
 import { strict as assert } from 'node:assert';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { mm } from '@eggjs/mock';
 import { describe, it, beforeAll, afterAll } from 'vite-plus/test';
 import WebSocket from 'ws';
-import type { RawData } from 'ws';
+import type { ClientOptions } from 'ws';
 
 import { getFixtures } from '../utils.ts';
 
 function requestUrl(app: ReturnType<typeof mm.cluster>, pathname: string) {
   return app.httpRequest().get(pathname).url.replace(/^http/, 'ws');
-}
-
-async function receiveJSON(socket: WebSocket): Promise<any> {
-  const data = await new Promise<RawData>((resolve, reject) => {
-    socket.once('message', resolve);
-    socket.once('error', reject);
-    socket.once('close', () => reject(new Error('websocket closed before message')));
-  });
-  return JSON.parse((data as Buffer).toString('utf8'));
 }
 
 function createJSONReceiver(socket: WebSocket) {
@@ -67,14 +59,31 @@ async function receiveClose(socket: WebSocket): Promise<{ code: number; reason: 
   });
 }
 
-async function createClientWithFirstMessage(url: string) {
-  const socket = new WebSocket(url);
-  const firstMessage = receiveJSON(socket);
-  await new Promise<void>((resolve, reject) => {
-    socket.once('open', resolve);
-    socket.once('error', reject);
-  });
-  return { socket, firstMessage };
+/**
+ * Connect, and collect the messages from the start.
+ *
+ * `app.ready()` resolves when the master reports `egg-ready`. A worker registers its upgrade handler
+ * when the same message reaches it, which can be a moment later. Until then it answers the handshake
+ * like a plain GET request, with status 200, so connect again.
+ */
+async function connect(url: string, options?: ClientOptions, timeout = 5000) {
+  const deadline = Date.now() + timeout;
+  while (true) {
+    const socket = new WebSocket(url, options);
+    const receiver = createJSONReceiver(socket);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        socket.once('open', resolve);
+        socket.once('error', reject);
+      });
+      return { socket, receiver };
+    } catch (error) {
+      if ((error as Error).message !== 'Unexpected server response: 200' || Date.now() > deadline) {
+        throw error;
+      }
+      await sleep(20);
+    }
+  }
 }
 
 async function closeClient(socket: WebSocket) {
@@ -98,7 +107,7 @@ async function waitForStreamCloseEvent(app: ReturnType<typeof mm.cluster>, name:
     if (res.body.event) {
       return res.body.event;
     }
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
   }
   assert.fail(`stream close event ${name} should be stored before timeout`);
 }
@@ -120,12 +129,12 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
   it('should handle websocket controller in cluster', async () => {
     const entries = await Promise.all(
       [1, 2, 3, 4].map((index) => {
-        return createClientWithFirstMessage(requestUrl(app, `/ws/echo/cluster-${index}?name=bar&tag=${index}`));
+        return connect(requestUrl(app, `/ws/echo/cluster-${index}?name=bar&tag=${index}`));
       }),
     );
     const clients = entries.map((entry) => entry.socket);
     try {
-      const readyMessages = await Promise.all(entries.map((entry) => entry.firstMessage));
+      const readyMessages = await Promise.all(entries.map((entry) => entry.receiver.next()));
       assert.equal(readyMessages.length, 4);
       for (const [index, ready] of readyMessages.entries()) {
         assert.equal(ready.type, 'ready');
@@ -137,7 +146,7 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
       }
 
       clients.forEach((socket, index) => socket.send(`hello-${index}`));
-      const echoMessages = await Promise.all(clients.map((socket) => receiveJSON(socket)));
+      const echoMessages = await Promise.all(entries.map((entry) => entry.receiver.next()));
       for (const [index, echo] of echoMessages.entries()) {
         assert.equal(echo.type, 'echo');
         assert.equal(echo.data, `hello-${index}`);
@@ -151,12 +160,12 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
   it('should handle websocket stream params in cluster', async () => {
     const entries = await Promise.all(
       [1, 2, 3, 4].map((index) => {
-        return createClientWithFirstMessage(requestUrl(app, `/ws/stream/stream-${index}?name=bar`));
+        return connect(requestUrl(app, `/ws/stream/stream-${index}?name=bar`));
       }),
     );
     const clients = entries.map((entry) => entry.socket);
     try {
-      const readyMessages = await Promise.all(entries.map((entry) => entry.firstMessage));
+      const readyMessages = await Promise.all(entries.map((entry) => entry.receiver.next()));
       assert.equal(readyMessages.length, 4);
       for (const [index, ready] of readyMessages.entries()) {
         assert.equal(ready.type, 'ready');
@@ -166,7 +175,7 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
       }
 
       clients.forEach((socket, index) => socket.send(`stream-${index}`));
-      const echoMessages = await Promise.all(clients.map((socket) => receiveJSON(socket)));
+      const echoMessages = await Promise.all(entries.map((entry) => entry.receiver.next()));
       for (const [index, echo] of echoMessages.entries()) {
         assert.equal(echo.type, 'stream');
         assert.equal(echo.data, `stream-${index}`);
@@ -178,13 +187,8 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
   });
 
   it('should handle websocket fetch controller in cluster', async () => {
-    const socket = new WebSocket(requestUrl(app, '/ws-fetch/cluster-fetch?name=bar&tag=cluster'), {
+    const { socket, receiver } = await connect(requestUrl(app, '/ws-fetch/cluster-fetch?name=bar&tag=cluster'), {
       headers: { 'x-client-id': 'cluster-fetch-client' },
-    });
-    const receiver = createJSONReceiver(socket);
-    await new Promise<void>((resolve, reject) => {
-      socket.once('open', resolve);
-      socket.once('error', reject);
     });
     try {
       const connection = await receiver.next();
@@ -273,12 +277,7 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
   });
 
   it('should serialize websocket fetch messages on the same connection in cluster', async () => {
-    const socket = new WebSocket(requestUrl(app, '/ws-fetch/cluster-serial'));
-    const receiver = createJSONReceiver(socket);
-    await new Promise<void>((resolve, reject) => {
-      socket.once('open', resolve);
-      socket.once('error', reject);
-    });
+    const { socket, receiver } = await connect(requestUrl(app, '/ws-fetch/cluster-serial'));
 
     try {
       const connection = await receiver.next();
@@ -311,21 +310,11 @@ describe('plugin/controller/test/websocket/websocketCluster.test.ts', () => {
   });
 
   it('should destroy only the closed connection websocket fetch streams in cluster', async () => {
-    const firstSocket = new WebSocket(requestUrl(app, '/ws-fetch/cluster-cleanup-first'));
-    const secondSocket = new WebSocket(requestUrl(app, '/ws-fetch/cluster-cleanup-second'));
-    const firstMessages = createJSONReceiver(firstSocket);
-    const secondMessages = createJSONReceiver(secondSocket);
-
-    await Promise.all([
-      new Promise<void>((resolve, reject) => {
-        firstSocket.once('open', resolve);
-        firstSocket.once('error', reject);
-      }),
-      new Promise<void>((resolve, reject) => {
-        secondSocket.once('open', resolve);
-        secondSocket.once('error', reject);
-      }),
-    ]);
+    const [{ socket: firstSocket, receiver: firstMessages }, { socket: secondSocket, receiver: secondMessages }] =
+      await Promise.all([
+        connect(requestUrl(app, '/ws-fetch/cluster-cleanup-first')),
+        connect(requestUrl(app, '/ws-fetch/cluster-cleanup-second')),
+      ]);
 
     try {
       await Promise.all([firstMessages.next(), firstMessages.next(), secondMessages.next(), secondMessages.next()]);
