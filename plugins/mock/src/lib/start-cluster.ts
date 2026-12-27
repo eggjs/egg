@@ -18,8 +18,8 @@ async function main() {
   // Test threads share a PID, so a PID-based counter can allocate the same
   // HTTP port to concurrent clusters. Probe a free port in the child instead.
   // Preserve explicit ports, including zero (use the application's config).
-  // The application listens on all addresses, so the port must be free on all of them.
-  options.port = options.port ?? (await detectPort({ hostname: '0.0.0.0' }));
+  // The second call checks the port on all addresses, the first one only on the external address.
+  options.port = options.port ?? (await detectPort(await detectPort()));
   debug('startCluster with options: %o', options);
   const { startCluster } = await importModule(options.framework);
   assert(

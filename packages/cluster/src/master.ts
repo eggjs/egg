@@ -8,13 +8,13 @@ import { debuglog } from 'node:util';
 import v8 from 'node:v8';
 
 import { reload } from 'cluster-reload';
-import { detectPort } from 'detect-port';
 import { EggConsoleLogger as ConsoleLogger } from 'egg-logger';
 import { ReadyEventEmitter } from 'get-ready';
 import terminalLink from 'terminal-link';
 import { readJSONSync } from 'utility';
 
 import { ClusterWorkerExceptionError } from './error/ClusterWorkerExceptionError.ts';
+import { detectFreePort } from './utils/detect_free_port.ts';
 import { Messenger } from './utils/messenger.ts';
 import { AgentProcessWorker, AgentProcessUtils as ProcessAgentWorker } from './utils/mode/impl/process/agent.ts';
 import { AppProcessWorker, AppProcessUtils as ProcessAppWorker } from './utils/mode/impl/process/app.ts';
@@ -250,17 +250,14 @@ export class Master extends ReadyEventEmitter {
   }
 
   async detectPorts(): Promise<void> {
-    // The cluster client and the sticky workers listen on the loopback address. Without a hostname,
-    // detectPort() only checks the external address and can return a port that is in use here.
-    const hostname = '127.0.0.1';
     // Detect cluster client port
     try {
-      const clusterPort = await detectPort({ hostname });
+      const clusterPort = await detectFreePort([this.options.port]);
       this.options.clusterPort = clusterPort;
       this.log('[master] detected cluster port: %s', clusterPort);
       // If sticky mode, detect worker port
       if (this.options.sticky) {
-        const stickyWorkerPort = await detectPort({ hostname });
+        const stickyWorkerPort = await detectFreePort([this.options.port, clusterPort]);
         this.options.stickyWorkerPort = stickyWorkerPort;
       }
     } catch (err) {

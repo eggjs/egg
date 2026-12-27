@@ -62,8 +62,8 @@ class MockApplicationWorker extends Base {
       }
     }
 
-    // The cluster client listens on this address.
-    this.options.clusterPort = await detectPort({ hostname: '127.0.0.1' });
+    // The second call checks the port on all addresses, the first one only on the external address.
+    this.options.clusterPort = await detectPort(await detectPort());
     debug('[init] options: %o', this.options);
     const egg = await importModule(this.options.framework);
     assert(egg.Agent, `should export Agent class from framework ${this.options.framework}`);
