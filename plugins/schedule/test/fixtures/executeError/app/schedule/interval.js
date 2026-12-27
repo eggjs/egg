@@ -1,6 +1,6 @@
 exports.schedule = {
   type: 'worker',
-  interval: 1500,
+  interval: 1000,
 };
 
 exports.task = async function () {

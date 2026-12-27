@@ -6,7 +6,7 @@ class Interval extends Subscription {
   static get schedule() {
     return {
       type: 'cluster-all',
-      interval: 2000,
+      delay: 1000,
     };
   }
 

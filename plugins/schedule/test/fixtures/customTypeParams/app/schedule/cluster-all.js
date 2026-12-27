@@ -2,7 +2,7 @@
 
 exports.schedule = {
   type: 'cluster-all',
-  interval: 2000,
+  delay: 1000,
 };
 
 exports.task = async function (ctx, data) {

@@ -3,18 +3,18 @@
 module.exports = function (agent) {
   class ClusterStrategy extends agent.ScheduleStrategy {
     start() {
-      this.interval = setInterval(() => {
+      setTimeout(() => {
         this.sendOne({ foo: 'worker' });
-      }, this.schedule.interval);
+      }, this.schedule.delay);
     }
   }
   agent.schedule.use('cluster', ClusterStrategy);
 
   class ClusterAllStrategy extends agent.ScheduleStrategy {
     start() {
-      this.interval = setInterval(() => {
+      setTimeout(() => {
         this.sendAll({ foo: 'all' });
-      }, this.schedule.interval);
+      }, this.schedule.delay);
     }
   }
   agent.schedule.use('cluster-all', ClusterAllStrategy);
