@@ -213,7 +213,7 @@ jobs:
       - name: Start MySQL (macOS or Linux)
         background: true
         if: ${{ matrix.os == 'macos-latest' || matrix.os == 'ubuntu-latest' }}
-        uses: shogo82148/actions-setup-mysql@13a38f2af408e58a0c80168fc620a63a15357339 # v1.56.2
+        uses: shogo82148/actions-setup-mysql@e9b8c2c44bcbe63cf28905ab9fc8dd2ebb017abc # v1.57.0
         with:
           mysql-version: '8'
           auto-start: 'true'
