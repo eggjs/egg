@@ -6,7 +6,6 @@ import { PrototypeUtil } from '@eggjs/core-decorator';
 import { ColumnModel, TableModel } from '@eggjs/dal-decorator';
 import { Templates } from '@eggjs/tegg-types';
 import type { CodeGeneratorOptions } from '@eggjs/tegg-types';
-import js_beautify from 'js-beautify';
 import _ from 'lodash';
 import nunjucks, { type Environment } from 'nunjucks';
 
@@ -17,6 +16,30 @@ import { TemplateUtil } from './TemplateUtil.ts';
 // available. Restore it from import.meta.url to locate the ./templates dir
 // shipped alongside the built output.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** Drop blank lines and indent by bracket depth; the templates decide where lines break. */
+function indentCode(code: string): string {
+  const open: number[] = []; // line number of every open bracket
+  const lines = code.split('\n').map((line) => line.trim());
+  return lines
+    .filter(Boolean)
+    .map((line, i) => {
+      if (/^(\/\/|\/?\*)/.test(line)) {
+        return '  '.repeat(new Set(open).size) + (line.startsWith('*') ? ' ' : '') + line;
+      }
+      let from = i;
+      let depth: number | undefined;
+      for (const char of line) {
+        const closing = ')]}'.includes(char);
+        if (closing) from = open.pop() ?? i;
+        else depth ??= new Set(open.filter((no) => no < from)).size;
+        if ('([{'.includes(char)) open.push(i);
+      }
+      depth ??= new Set(open.filter((no) => no < from)).size;
+      return '  '.repeat(depth) + line;
+    })
+    .join('\n');
+}
 
 export class CodeGenerator {
   private readonly moduleDir: string;
@@ -135,12 +158,7 @@ export class CodeGenerator {
       const code = this.genCode(templates, filePath, tableModel);
       let beautified: string;
       if (beautify) {
-        beautified = js_beautify(code, {
-          brace_style: 'preserve-inline',
-          indent_size: 2,
-          jslint_happy: true,
-          preserve_newlines: false,
-        });
+        beautified = indentCode(code);
       } else {
         beautified = code;
       }
