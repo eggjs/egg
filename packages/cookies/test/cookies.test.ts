@@ -460,6 +460,7 @@ describe('test/cookies.test.ts', () => {
       `${iOS('12_0')} (KHTML, like Gecko) CriOS/70.0.3538.75 Mobile/15E148 Safari/605.1`,
       `${iOS('12_0')} (KHTML, like Gecko) Mobile/16A366 MicroMessenger/7.0.4`,
       'Mozilla/5.0 (iPad; CPU OS 12_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1 Safari/604.1',
+      'Mozilla/5.0 (iPhone; U; CPU iPhone OS 12_0 like Mac OS X; en-us) AppleWebKit/605.1.15',
       `${macOS('10_14_6')} (KHTML, like Gecko) Version/12.1.2 Safari/605.1.15`,
       `${macOS('10_14')} (KHTML, like Gecko)`,
       `${uc('11.9.4.974')} U3/0.8.0 Mobile Safari/534.30`,

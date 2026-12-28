@@ -293,8 +293,8 @@ function parseChromiumAndMajorVersion(userAgent: string): ParseChromiumResult {
 // Known clients, other than Chromium, that reject SameSite=None or handle it as SameSite=Strict
 // https://www.chromium.org/updates/same-site/incompatible-clients/
 function isSameSiteNoneIncompatible(userAgent: string): boolean {
-  // All browsers on iOS 12
-  if (/\(iP[^();]+; CPU [^()]*OS 12(?!\d)/.test(userAgent)) {
+  // All browsers on iOS 12, some send an extra field: (iPhone; U; CPU iPhone OS 12_0 ...)
+  if (/\(iP[^();]+(?:;[^();]+)?; CPU [^()]*OS 12(?!\d)/.test(userAgent)) {
     return true;
   }
   // Safari and embedded browsers on macOS 10.14
