@@ -52,7 +52,7 @@ Web 应用中的单元测试更加重要，Web 产品快速迭代的时期，每
 | `beforeEach()` | `beforeEach()`（相同） |
 | `afterEach()`  | `afterEach()`（相同）  |
 
-`@eggjs/mock` 不再支持 Mocha。`@eggjs/mock/register` 和 `mm.setGetAppCallback()` 已移除，迁移时请从测试配置中删掉它们。
+`@eggjs/mock` 不再支持 Mocha。`@eggjs/mock/register`、`@eggjs/mock/inject_mocha` 和 `mm.setGetAppCallback()` 已移除，迁移时请从测试配置中删掉它们。如果项目仍在使用 Mocha，请继续使用 `@eggjs/mock` 7.2 或更早的版本。
 
 ## 断言库
 

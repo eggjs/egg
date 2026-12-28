@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
 import { mock, type MockApplication } from './index.ts';
+// Resets the shared app. This has to run before the test runner creates one.
+import './lib/app_handler.ts';
 
 // Provide Mocha-compatible aliases so existing tests using before/after still work
 // Vitest globals only inject beforeAll/afterAll, not Mocha's before/after
