@@ -161,7 +161,6 @@
 "safe-timers" = "^1.1.0"
 "sdk-base" = "^5.0.1"
 "sendmessage" = "^3.0.2"
-"should-send-same-site-none" = "^2.0.5"
 "smol-toml" = "^1.9.1"
 "source-map-support" = "^0.5.21"
 "sqlstring" = "^2.3.3"

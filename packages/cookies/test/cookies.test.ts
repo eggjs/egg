@@ -447,6 +447,48 @@ describe('test/cookies.test.ts', () => {
     }
   });
 
+  it('should detect clients that are incompatible with SameSite=None', () => {
+    const iOS = (version: string) =>
+      `Mozilla/5.0 (iPhone; CPU iPhone OS ${version} like Mac OS X) AppleWebKit/605.1.15`;
+    const macOS = (version: string) => `Mozilla/5.0 (Macintosh; Intel Mac OS X ${version}) AppleWebKit/605.1.15`;
+    const uc = (version: string) =>
+      `Mozilla/5.0 (Linux; U; Android 9; en-US) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 UCBrowser/${version}`;
+    const cookies = Cookies();
+
+    const incompatible = [
+      `${iOS('12_1_4')} (KHTML, like Gecko) Version/12.0 Mobile/15E148 Safari/604.1`,
+      `${iOS('12_0')} (KHTML, like Gecko) CriOS/70.0.3538.75 Mobile/15E148 Safari/605.1`,
+      `${iOS('12_0')} (KHTML, like Gecko) Mobile/16A366 MicroMessenger/7.0.4`,
+      'Mozilla/5.0 (iPad; CPU OS 12_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1 Safari/604.1',
+      `${macOS('10_14_6')} (KHTML, like Gecko) Version/12.1.2 Safari/605.1.15`,
+      `${macOS('10_14')} (KHTML, like Gecko)`,
+      `${uc('11.9.4.974')} U3/0.8.0 Mobile Safari/534.30`,
+      `${uc('12.12.9.1000')} U3/0.8.0 Mobile Safari/534.30`,
+      `${uc('12.13.1.1000')} U3/0.8.0 Mobile Safari/534.30`,
+      'UCBrowser/unknown',
+    ];
+    for (const ua of incompatible) {
+      assert.equal(cookies.isSameSiteNoneCompatible(ua), false, ua);
+    }
+
+    const compatible = [
+      `${iOS('11_4')} (KHTML, like Gecko) Version/11.0 Mobile/15E148 Safari/604.1`,
+      `${iOS('13_0')} (KHTML, like Gecko) Version/13.0 Mobile/15E148 Safari/604.1`,
+      `${iOS('17_5_1')} (KHTML, like Gecko) Mobile/15E148`,
+      `${macOS('10_13_6')} (KHTML, like Gecko) Version/12.1.2 Safari/605.1.15`,
+      `${macOS('10_15_7')} (KHTML, like Gecko) Version/17.4 Safari/605.1.15`,
+      `${macOS('10_15_7')} (KHTML, like Gecko)`,
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:70.0) Gecko/20100101 Firefox/70.0',
+      `${uc('12.13.2.1005')} U3/0.8.0 Mobile Safari/534.30`,
+      `${uc('12.14.0.1000')} U3/0.8.0 Mobile Safari/534.30`,
+      `${uc('13.0.0.1000')} U3/0.8.0 Mobile Safari/534.30`,
+      'curl/8.7.1',
+    ];
+    for (const ua of compatible) {
+      assert.equal(cookies.isSameSiteNoneCompatible(ua), true, ua);
+    }
+  });
+
   it('should not send SameSite=none property on non-secure context', () => {
     const cookies = Cookies(
       {
