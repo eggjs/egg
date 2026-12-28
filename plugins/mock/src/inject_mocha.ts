@@ -29,8 +29,6 @@ function findNodeJSMocha() {
     });
 }
 
-import 'mocha';
-
 const modules = findNodeJSMocha();
 debug('modules length: %s', modules.length);
 

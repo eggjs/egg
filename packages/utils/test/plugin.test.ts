@@ -45,7 +45,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it.skip('should get plugins using npminstall', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({
@@ -61,7 +61,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it.skip('should get plugins using npminstall on test', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({
@@ -109,7 +109,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it('should get plugins using npminstall', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({
@@ -134,7 +134,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it('should get plugins when baseDir is not exist', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({
@@ -194,7 +194,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it('should get configs using npminstall on framework = egg', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({
@@ -210,7 +210,7 @@ describe.skip('test/plugin.test.ts', () => {
     });
 
     it('should get configs using npminstall on framework = custom egg', async () => {
-      const cmd = process.env.CI ? 'npminstall' : 'npminstall -c';
+      const cmd = process.env.CI ? 'npx npminstall' : 'npx npminstall -c';
       await runscript(cmd, { cwd: tmp });
 
       const args = JSON.stringify({

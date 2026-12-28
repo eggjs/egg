@@ -189,10 +189,8 @@
     "address": "catalog:",
     "assert-file": "catalog:",
     "coffee": "catalog:",
-    "egg-plugin-puml": "catalog:",
     "egg-view-nunjucks": "catalog:",
     "formstream": "catalog:",
-    "koa-static": "catalog:",
     "mm": "catalog:",
     "sdk-base": "catalog:",
     "typescript": "catalog:"
