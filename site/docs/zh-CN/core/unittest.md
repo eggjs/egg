@@ -52,6 +52,8 @@ Web 应用中的单元测试更加重要，Web 产品快速迭代的时期，每
 | `beforeEach()` | `beforeEach()`（相同） |
 | `afterEach()`  | `afterEach()`（相同）  |
 
+`@eggjs/mock` 不再支持 Mocha。`@eggjs/mock/register` 和 `mm.setGetAppCallback()` 已移除，迁移时请从测试配置中删掉它们。
+
 ## 断言库
 
 我们推荐使用 Node.js 内置的 [assert](https://nodejs.org/api/assert.html) 模块进行断言。它遵循『无 API 是最好的 API』的原则——简单、熟悉，且无需额外依赖。
