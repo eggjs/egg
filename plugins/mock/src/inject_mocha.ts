@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import { debuglog } from 'node:util';
 
 import { getRequire } from '@eggjs/utils';
@@ -30,16 +29,9 @@ function findNodeJSMocha() {
     });
 }
 
-let modules = findNodeJSMocha();
-if (modules.length === 0) {
-  // This file is loaded before Mocha, for example by `mocha --import`
-  try {
-    createRequire(import.meta.url)('mocha');
-    modules = findNodeJSMocha();
-  } catch (err) {
-    debug('mocha is not installed: %s', err);
-  }
-}
+import 'mocha';
+
+const modules = findNodeJSMocha();
 debug('modules length: %s', modules.length);
 
 for (const module of modules) {

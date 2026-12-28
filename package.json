@@ -55,6 +55,7 @@
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "js-yaml": "catalog:",
+    "mocha": "catalog:",
     "publint": "catalog:",
     "smol-toml": "catalog:",
     "typescript": "catalog:",
