@@ -282,7 +282,7 @@ interface ParseChromiumResult {
 }
 
 function parseChromiumAndMajorVersion(userAgent: string): ParseChromiumResult {
-  const m = /Chrom[^ /]{1,100}\/(\d{1,100}?)\./.exec(userAgent);
+  const m = /Chrom[^ /]{1,100}\/(\d{1,100})/.exec(userAgent);
   if (!m) {
     return { chromium: false, majorVersion: 0 };
   }
@@ -305,13 +305,10 @@ function isSameSiteNoneIncompatible(userAgent: string): boolean {
       return true;
     }
   }
-  // UCBrowser < 12.13.2
-  if (userAgent.includes('UCBrowser/')) {
-    const m = /UCBrowser\/(\d+)\.(\d+)\.(\d+)/.exec(userAgent);
-    if (!m) {
-      return true;
-    }
-    const [major, minor, build] = m.slice(1).map(Number);
+  // UCBrowser < 12.13.2, or without a full version
+  const uc = /UCBrowser\/(?:(\d+)\.(\d+)\.(\d+))?/.exec(userAgent);
+  if (uc) {
+    const [major, minor, build] = uc.slice(1).map(Number);
     return !(major > 12 || (major === 12 && (minor > 13 || (minor === 13 && build >= 2))));
   }
   return false;

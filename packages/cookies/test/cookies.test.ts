@@ -453,7 +453,8 @@ describe('test/cookies.test.ts', () => {
     const macOS = (version: string) => `Mozilla/5.0 (Macintosh; Intel Mac OS X ${version}) AppleWebKit/605.1.15`;
     const uc = (version: string) =>
       `Mozilla/5.0 (Linux; U; Android 9; en-US) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 UCBrowser/${version}`;
-    const cookies = Cookies();
+    // A new instance for every header, because each one keeps the Chromium version of its request
+    const isCompatible = (ua: string) => Cookies().isSameSiteNoneCompatible(ua);
 
     const incompatible = [
       `${iOS('12_1_4')} (KHTML, like Gecko) Version/12.0 Mobile/15E148 Safari/604.1`,
@@ -467,9 +468,10 @@ describe('test/cookies.test.ts', () => {
       `${uc('12.12.9.1000')} U3/0.8.0 Mobile Safari/534.30`,
       `${uc('12.13.1.1000')} U3/0.8.0 Mobile Safari/534.30`,
       'UCBrowser/unknown',
+      'HbbTV/1.4.1 (+DRM;Samsung;SmartTV2019:URU8000;T-MSMDEUC-0616.10;MuseM;) Tizen/5.0 (+SmartHubLink) Chrome/63 VID/9',
     ];
     for (const ua of incompatible) {
-      assert.equal(cookies.isSameSiteNoneCompatible(ua), false, ua);
+      assert.equal(isCompatible(ua), false, ua);
     }
 
     const compatible = [
@@ -483,10 +485,12 @@ describe('test/cookies.test.ts', () => {
       `${uc('12.13.2.1005')} U3/0.8.0 Mobile Safari/534.30`,
       `${uc('12.14.0.1000')} U3/0.8.0 Mobile Safari/534.30`,
       `${uc('13.0.0.1000')} U3/0.8.0 Mobile Safari/534.30`,
+      uc('13.0.0.1000'),
+      `${macOS('10_14_6')} (KHTML, like Gecko) Slack_SSB/4.0.2`,
       'curl/8.7.1',
     ];
     for (const ua of compatible) {
-      assert.equal(cookies.isSameSiteNoneCompatible(ua), true, ua);
+      assert.equal(isCompatible(ua), true, ua);
     }
   });
 
