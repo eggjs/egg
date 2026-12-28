@@ -296,7 +296,7 @@ In case the previous versions still requires maintenance:
 
 - Create a new branch which based on previous `1.x` version.
 - Change the `publishConfig.tag` property in `package.json` to `release-1.x` in previous version.
-- If the previous version has new Bugfix, tag it as `release-1.x` when publishing, so users may use `npm i egg-xx@release-1` to import the old version.
+- If the previous version has new Bugfix, tag it as `release-1.x` when publishing, so users may use `npm i <plugin-name>@release-1.x` to import the old version.
 - See [npm documentations](https://docs.npmjs.com/cli/dist-tag).
 
 [co]: https://github.com/tj/co

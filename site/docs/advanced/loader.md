@@ -58,7 +58,7 @@ module.exports = {
 // package.json
 {
   "dependencies": {
-    "framework1": "^1.0.0",
+    "framework1": "file:../framework1"
   }
 }
 
