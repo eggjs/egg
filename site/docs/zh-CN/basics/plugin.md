@@ -91,14 +91,14 @@ exports.onerror = false;
 
 同时，我们还支持 `plugin.{env}.js` 的模式，会根据[运行环境](../basics/env.md)加载插件配置。
 
-比如，如果定义了一个只在开发环境使用的插件 `egg-dev`，希望只在本地环境加载，可以将其安装到 `devDependencies` 中。
+比如，本地开发时前端开发服务器运行在另一个端口，如果希望只在本地环境加载 [`@eggjs/cors`](https://github.com/eggjs/egg/tree/main/plugins/cors) 插件，可以将其安装到 `devDependencies` 中。
 
 ```js
-// npm i egg-dev --save-dev
+// npm i @eggjs/cors --save-dev
 // package.json
 {
   "devDependencies": {
-    "egg-dev": "*"
+    "@eggjs/cors": "^4.0.0"
   }
 }
 ```
@@ -107,13 +107,22 @@ exports.onerror = false;
 
 ```js
 // config/plugin.local.js
-exports.dev = {
+exports.cors = {
   enable: true,
-  package: 'egg-dev',
+  package: '@eggjs/cors',
 };
 ```
 
-这样，在生产环境下执行 `npm i --production` 时，就不需要下载 `egg-dev` 包了。
+该插件只允许已配置的来源跨域访问，需要在 `config.local.js` 中设置前端开发服务器的地址：
+
+```js
+// config/config.local.js
+exports.cors = {
+  origin: 'http://localhost:5173',
+};
+```
+
+这样，在生产环境下执行 `npm i --production` 时，就不需要下载 `@eggjs/cors` 包了。
 
 **注意:**
 
