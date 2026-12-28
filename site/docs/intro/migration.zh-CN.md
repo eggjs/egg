@@ -297,7 +297,7 @@ task = app.toAsyncFunction(schedule.task);
 
 - 为上一个版本建立一个 `1.x` 分支。
 - 修改上一个版本的 `package.json` 中的 `publishConfig.tag` 为 `1.x`。
-- 这样，当上一个版本有 BugFix 时，在 npm 版本中会发布为 `release-1.x` 这个 tag，用户通过 `npm i egg-xx@release-1.x` 来引入旧版本。
+- 这样，当上一个版本有 BugFix 时，在 npm 版本中会发布为 `release-1.x` 这个 tag，用户通过 `npm i <plugin-name>@release-1.x` 来引入旧版本。
 - 参见 [npm 文档](https://docs.npmjs.com/cli/dist-tag)。
 
 

@@ -127,7 +127,7 @@ egg-ua
 然后改造原有的应用，对应的代码参见 [step3/example-app](https://github.com/eggjs/examples/tree/master/progressive/step3/example-app)。
 
 - 移除 `lib/plugin/egg-ua` 目录。
-- `package.json` 中声明对 `egg-ua` 的依赖。
+- `package.json` 中声明对 `egg-ua` 的依赖，发布前请写成 `"egg-ua": "file:../egg-ua"`。
 - `config/plugin.js` 中修改依赖声明为 `package` 方式。
 
 ```javascript
@@ -137,6 +137,8 @@ exports.ua = {
   package: 'egg-ua'
 };
 ```
+
+**注意：**`egg-ua` 和 `example-framework` 只是本文的示例名，不要从 npm 安装。发布自己的插件或框架时，请换成自己的包名，推荐放在自己的 npm scope 下。
 
 **注意：**在插件还没发布前，可以通过 `npm link` 的方式进行本地测试，具体参见 [npm-link](https://docs.npmjs.com/cli/link)。
 
@@ -192,7 +194,7 @@ example-framework
     "framework": "example-framework"
   },
   "dependencies": {
-    "example-framework": "*"
+    "example-framework": "file:../example-framework"
   }
 }
 ```
@@ -201,7 +203,7 @@ example-framework
 
 ```bash
 cd example-app
-npm link ../egg-framework
+npm link ../example-framework
 npm install
 npm test
 ```

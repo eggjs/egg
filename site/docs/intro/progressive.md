@@ -128,7 +128,7 @@ Codes refer to [step3/egg-ua](https://github.com/eggjs/examples/tree/master/prog
 Then modify the application, details refer to [step3/example-app](https://github.com/eggjs/examples/tree/master/progressive/step3/example-app).
 
 - Remove directory `lib/plugin/egg-ua`.
-- Declare dependencies `egg-ua` in `package.json`.
+- Declare dependencies `egg-ua` in `package.json`. Use `"egg-ua": "file:../egg-ua"` until you publish it.
 - Change type to `package` in `config/plugin.js`.
 
 ```js
@@ -138,6 +138,8 @@ exports.ua = {
   package: 'egg-ua',
 };
 ```
+
+**Note: `egg-ua` and `example-framework` are sample names in this guide, not packages to install from npm. Use your own package names when you publish, preferably under your own npm scope.**
 
 **Note：We can use `npm link` for local test before releasing the plugin. Details refer to [npm-link](https://docs.npmjs.com/cli/link).**
 
@@ -193,7 +195,7 @@ Then modify the application, details refer to [step4/example-app](https://github
     "framework": "example-framework"
   },
   "dependencies": {
-    "example-framework": "*"
+    "example-framework": "file:../example-framework"
   }
 }
 ```
@@ -202,7 +204,7 @@ Then modify the application, details refer to [step4/example-app](https://github
 
 ```bash
 $ cd example-app
-$ npm link ../egg-framework
+$ npm link ../example-framework
 $ npm i
 $ npm test
 ```
