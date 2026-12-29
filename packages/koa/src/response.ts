@@ -7,7 +7,7 @@ import util from 'node:util';
 import { getType } from 'cache-content-type';
 import contentDisposition, { type Options as ContentDispositionOptions } from 'content-disposition';
 import destroy from 'destroy';
-import encodeUrl from 'encodeurl';
+import { encodeUrl } from 'encodeurl';
 import escape from 'escape-html';
 import onFinish from 'on-finished';
 import statuses from 'statuses';
