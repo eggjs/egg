@@ -68,7 +68,10 @@ export class DemoAgentController implements AgentHandlerV2 {
 
 - 如果运行时首次读取时运行已处于终态，请求会返回 HTTP 409。可通过 `GET /api/v2/runs/<id>` 查询结果。
 - 如果运行在首次读取后、尝试写入 `cancelling` 前结束，响应会保留实际终态，例如 `completed` 或 `failed`。
-- 如果等待执行器提交会话超时，请求会返回 HTTP 408，运行状态从 `cancelling` 变为 `failed`。
+- 如果等待执行器提交会话超时（`cancelCommitTimeoutMs`，默认 30 秒），请求会返回 HTTP 408，运行状态从 `cancelling` 变为 `failed`。
+- 发出中止信号后，运行时会等待执行器停止（`abortTimeoutMs`，默认 10 秒）。等待时间包括执行器清理资源的时间，不计入存储调用耗时。如果等待超时，请求也会返回 HTTP 408，运行时会将运行标记为 `failed`。此时执行器可能仍在运行，在同一会话中发起新运行可能导致两次执行重叠。
+
+这两个超时选项都在创建 `AgentRuntime` 实例时设置。
 
 ## 迁移自定义 AgentStore
 

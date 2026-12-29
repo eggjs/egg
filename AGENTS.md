@@ -31,7 +31,9 @@ The repository runs on [utoo](https://github.com/utooland/utoo) (`ut`); workspac
 
 ### Local CI
 
-Run tests **without building first**. The CI workflow (`ut install → ut run ci`) never runs `build` before tests. If `dist/` directories exist from a prior build, tegg plugin tests will fail with `duplicate proto` errors because globby scans both `src/*.ts` and `dist/*.js`, loading the same decorated class twice.
+Run tests **without building first**. The main CI suite runs `ut run test` after `ut install`, or `ut run ci` for coverage shards. If `dist/` directories exist from a prior build, tegg plugin tests will fail with `duplicate proto` errors because globby scans both `src/*.ts` and `dist/*.js`, loading the same decorated class twice.
+
+The root test script passes `--no-isolate` to every Vitest project. Files in the same worker can share cached modules and process state. Restore mocks and listeners after each suite and avoid deleting logs used by other test files. CI uses `--maxWorkers=100%` and balances shards using recorded durations in `scripts/ci-test-durations.json`. To reproduce a shard locally, set `CI=1` to enable the same sequencer, for example `CI=1 ut run test -- --shard=1/2 --maxWorkers=100%` on a POSIX shell.
 
 The root `pretest` script runs workspace `pretest` scripts and leaves existing `dist/` directories in place. If you see `duplicate proto` failures, clean the build outputs before retrying.
 
