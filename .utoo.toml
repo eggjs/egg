@@ -173,7 +173,7 @@
 "verkit" = "^0.5.0"
 "vite-plus" = "1.12.0"
 "vitepress" = "2.0.0-alpha.21"
-"vitepress-plugin-llms" = "^1.15.0"
+"vitepress-plugin-llms" = "^1.16.0"
 "vitest" = "5.1.2"
 "ws" = "^8.21.0"
 "xss" = "^1.0.17"
