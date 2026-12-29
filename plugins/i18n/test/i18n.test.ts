@@ -192,6 +192,13 @@ describe('test/i18n.test.ts', () => {
     });
     afterAll(() => app.close());
 
+    it('should merge page translations with the base locale and preserve dotted keys', async () => {
+      await app.httpRequest().get('/?key=orders.title').set('Accept-Language', 'zh-CN').expect('订单');
+      await app.httpRequest().get('/?key=profile.title').set('Accept-Language', 'zh-CN').expect('个人资料');
+      await app.httpRequest().get('/?key=Email').set('Accept-Language', 'zh-CN').expect('邮箱');
+      expect(app.mockContext().app.__('zh-cn', 'orders.welcome', { name: 'Ada' })).toBe('你好，Ada');
+    });
+
     it('should return locale from plugin a', async () => {
       await app.httpRequest().get('/?key=pluginA').set('Accept-Language', 'zh-CN,zh;q=0.5').expect('true');
     });
