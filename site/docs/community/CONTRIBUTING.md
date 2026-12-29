@@ -68,7 +68,7 @@ No one can garantee how much will be remembered about certain PR after some time
 
 ### Style Guide
 
-Eslint can help to identify styling issues that may exist in your code. Your code is required to pass the test from eslint. Run the test locally by `$ npm run lint`.
+Oxlint and Oxfmt can help to identify issues that may exist in your code. Your code is required to pass their checks, which also include type checking. Run them locally by `$ ut run check`, and fix the formatting by `$ ut run fmt`.
 
 ### Commit Message Format
 

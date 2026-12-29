@@ -2,7 +2,7 @@
   "name": "helloworld-ts",
   "private": true,
   "scripts": {
-    "lint": "eslint . --ext .ts",
+    "lint": "oxlint",
     "dev": "egg-bin dev",
     "pretest": "npm run lint -- --fix",
     "test": "egg-bin test",
@@ -21,8 +21,7 @@
     "@eggjs/tsconfig": "3",
     "@types/mocha": "10",
     "@types/node": "24",
-    "eslint": "8",
-    "eslint-config-egg": "14",
+    "oxlint": "1",
     "typescript": "5"
   }
 }

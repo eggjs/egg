@@ -37,7 +37,7 @@ Add `egg-bin` to `package.json` scripts:
     "test": "npm run lint -- --fix && npm run test-local",
     "cov": "egg-bin cov",
     "bundle": "egg-bin bundle",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "ci": "npm run lint && npm run cov"
   }
 }

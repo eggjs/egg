@@ -396,7 +396,7 @@ describe('test/app/controller/users.test.js', () => {
 ```json
 {
   "scripts": {
-    "ci": "eslint . && NODE_ENV=test npx sequelize db:migrate && egg-bin cov"
+    "ci": "oxlint && NODE_ENV=test npx sequelize db:migrate && egg-bin cov"
   }
 }
 ```
