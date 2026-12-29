@@ -105,7 +105,7 @@
 "graceful-process" = "^2.2.0"
 "http-errors" = "^2.0.1"
 "humanize-ms" = "^2.0.0"
-"iconv-lite" = "^0.7.4"
+"iconv-lite" = "^1.1.0"
 "inflection" = "^3.0.2"
 "ini" = "^6.0.0"
 "ioredis" = "^5.11.1"
