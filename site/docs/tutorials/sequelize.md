@@ -394,7 +394,7 @@ Finally, if we need to run unit tests in the CI, we need to ensure that we perfo
 ```js
 {
   "scripts": {
-    "ci": "oxlint && NODE_ENV=test npx sequelize db:migrate && egg-bin cov"
+    "ci": "oxlint --deny-warnings && NODE_ENV=test npx sequelize db:migrate && egg-bin cov"
   }
 }
 ```

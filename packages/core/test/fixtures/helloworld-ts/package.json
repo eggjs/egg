@@ -2,7 +2,7 @@
   "name": "helloworld-ts",
   "private": true,
   "scripts": {
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "dev": "egg-bin dev",
     "pretest": "npm run lint -- --fix",
     "test": "egg-bin test",
