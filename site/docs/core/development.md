@@ -92,7 +92,15 @@ And then we can run unit test by `npm test`.
 
 ### Run specific test files
 
-By default, JavaScript projects match `test/**/*.test.js` and TypeScript projects match `test/**/*.test.ts`. Set `TESTS` to a file path or a comma-separated list of glob patterns.
+`egg-bin test` looks for `test/**/*.test.js` by default and `test/**/*.test.ts` in TypeScript mode. Unless you explicitly set the mode, `egg-bin` enables TypeScript if `dependencies` or `devDependencies` lists `typescript`, the project root contains `tsconfig.json`, or you configure `tscompiler`.
+
+If you use TypeScript tooling but write your tests in JavaScript, the command can succeed without running any tests. To run the JavaScript tests, disable TypeScript mode for this run.
+
+```bash
+npm test -- --no-typescript
+```
+
+To select specific files, set `TESTS` to a file path or a comma-separated list of glob patterns.
 
 ```bash
 TESTS=test/home.test.js npm test

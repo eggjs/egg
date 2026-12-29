@@ -89,7 +89,15 @@ $ npm i @eggjs/bin --save-dev
 
 ### 运行特定用例文件
 
-默认情况下，JavaScript 项目匹配 `test/**/*.test.js`，TypeScript 项目匹配 `test/**/*.test.ts`。可以用 `TESTS` 指定文件或用逗号分隔多个 glob 模式。
+`egg-bin test` 默认匹配 `test/**/*.test.js`，在 TypeScript 模式下则匹配 `test/**/*.test.ts`。如果没有显式指定模式，以下任一条件都会启用 TypeScript 模式：`dependencies` 或 `devDependencies` 中声明了 `typescript`、项目根目录下有 `tsconfig.json`，或配置了 `tscompiler`。
+
+如果项目使用 TypeScript 工具，但测试用 JavaScript 编写，命令可能在没有运行任何测试的情况下成功退出。可以用以下命令临时关闭 TypeScript 模式，运行 JavaScript 测试。
+
+```bash
+npm test -- --no-typescript
+```
+
+要运行特定文件，可以用 `TESTS` 指定文件路径或用逗号分隔多个 glob 模式。
 
 ```bash
 TESTS=test/home.test.js npm test
