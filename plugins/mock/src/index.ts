@@ -3,7 +3,6 @@ import { mock as _mock } from 'mm';
 
 import type ApplicationUnittest from './app/extend/application.ts';
 import { createApp } from './lib/app.ts';
-import { setGetAppCallback } from './lib/app_handler.ts';
 import { createCluster, type MockClusterApplication } from './lib/cluster.ts';
 // import { getMockAgent } from './lib/mock_agent.js';
 import { restore } from './lib/restore.ts';
@@ -23,7 +22,6 @@ interface ExtendedMock {
   env: (env: string) => void;
   consoleLevel: (level: string) => void;
   home: (homePath?: string) => void;
-  setGetAppCallback: typeof setGetAppCallback;
 }
 
 // inherit & extends mm
@@ -80,8 +78,6 @@ const mock = Object.assign({}, mm, {
       _mock(process.env, 'EGG_HOME', homePath as any);
     }
   },
-
-  setGetAppCallback,
 });
 
 // import mm from '@eggjs/mock';
@@ -104,7 +100,6 @@ export {
   proxyMock as mm,
   type MockClusterApplication,
   type ApplicationUnittest as MockApplication,
-  setGetAppCallback,
   createApp,
   createCluster,
 };

@@ -55,6 +55,8 @@ Previous versions of `@eggjs/bin` (v7 and earlier) used [Mocha](http://mochajs.o
 | `beforeEach()` | `beforeEach()` (same) |
 | `afterEach()`  | `afterEach()` (same)  |
 
+`@eggjs/mock` no longer supports Mocha. `@eggjs/mock/register`, `@eggjs/mock/inject_mocha` and `mm.setGetAppCallback()` have been removed, so take them out of your test setup when you migrate. If your project still runs Mocha, stay on `@eggjs/mock` 7.2 or earlier.
+
 ## Assertion Library
 
 We recommend using Node.js built-in [assert](https://nodejs.org/api/assert.html) module for assertions. It follows the principle of 『No API is the best API』— simple, familiar, and requires no additional dependencies.

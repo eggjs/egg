@@ -438,13 +438,6 @@ describe('test app', () => {
       .expect(/bar/);
   });
 });
-
-describe('test ctx', () => {
-  it('can use ctx', async function () {
-    const res = await this.ctx.service.foo();
-    assert(res === 'foo');
-  });
-});
 ```
 
 我们将会在每个 case 中自定注入 ctx, 可以通过 `app.currentContext` 来获取当前的 ctx。

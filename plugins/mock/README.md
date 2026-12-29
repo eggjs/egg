@@ -449,13 +449,6 @@ describe('test app', () => {
       .expect(/bar/);
   });
 });
-
-describe('test ctx', () => {
-  it('can use ctx', async function () {
-    const res = await this.ctx.service.foo();
-    assert(res === 'foo');
-  });
-});
 ```
 
 We inject ctx to every test case, so you can use `app.currentContext` in your test case.
@@ -481,29 +474,6 @@ describe('test ctx', () => {
     const mockCtx2 = app.mockContext();
     assert(ctx !== mockCtx);
   });
-});
-```
-
-And if you use mm.app to bootstrap app, you can manually call setGetAppCallback,
-then egg-mock will inject ctx for each test case.
-
-```js
-// test/.setup.js
-const mm = require('@eggjs/mock');
-const path = require('path');
-
-before(async function () {
-  const app = (this.app = mm.app());
-  mm.setGetAppCallback(() => {
-    return app;
-  });
-  await app.ready();
-});
-
-// test/index.test.js
-it('should work', function () {
-  // eslint-disable-next-line no-undef
-  assert(this.app.currentContext);
 });
 ```
 
