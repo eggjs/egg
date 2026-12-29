@@ -2,12 +2,11 @@ import { strict as assert } from 'node:assert';
 import { once } from 'node:events';
 import net from 'node:net';
 
-import { ip } from 'address';
 import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import { detectFreePort } from '../src/utils/detect_free_port.ts';
 
-describe.skipIf(!ip())('test/detect-free-port.test.ts', () => {
+describe('test/detect-free-port.test.ts', () => {
   let occupied: net.Server | undefined;
 
   afterEach(async () => {
@@ -19,18 +18,19 @@ describe.skipIf(!ip())('test/detect-free-port.test.ts', () => {
     }
   });
 
-  // The system chooses `port` the first time that a server asks for a free port on the external address.
+  // The system chooses `port` the first time that a server asks for a free port on an address.
   function chooseOnce(port: number) {
     const { listen } = net.Server.prototype as unknown as { listen: (...args: unknown[]) => net.Server };
-    let chosen = false;
+    const addresses = new Set<unknown>();
     vi.spyOn(net.Server.prototype, 'listen').mockImplementation(function (this: net.Server, ...args: unknown[]) {
-      if (!chosen && args[0] === 0 && args[1] === ip()) {
-        chosen = true;
-        args[0] = port;
+      const [requestedPort, address] = args;
+      if (requestedPort === 0 && !addresses.has(address)) {
+        addresses.add(address);
+        vi.spyOn(this, 'address').mockReturnValue({ address: '127.0.0.1', family: 'IPv4', port });
       }
       return listen.apply(this, args);
     });
-    return () => chosen;
+    return () => addresses.size > 0;
   }
 
   it('should not return a port that is only in use on the loopback address', async () => {
