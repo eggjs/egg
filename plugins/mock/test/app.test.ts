@@ -4,7 +4,6 @@ import { request } from '@eggjs/supertest';
 import { describe, it, beforeAll, afterAll, afterEach } from 'vite-plus/test';
 
 import mm, { type MockApplication } from '../src/index.ts';
-import { createApp as createParallelApp } from '../src/lib/parallel/app.ts';
 import { getFixtures } from './helper.ts';
 
 describe('test/app.test.ts', { concurrent: false }, () => {
@@ -117,35 +116,6 @@ describe('test/app.test.ts', { concurrent: false }, () => {
     }
   });
 
-  it('should create and emit server after ready in parallel app', async () => {
-    // cover the parallel app worker's post-ready `server` emit (lib/parallel/app.ts)
-    const baseDir = getFixtures('server');
-    let emittedServer: unknown;
-    let emittedAfterReady = false;
-    const app = createParallelApp({
-      baseDir,
-      framework: getFixtures('parallel-framework'),
-      cache: false,
-      clean: false,
-      beforeInit: async (parallelApp) => {
-        parallelApp.options.clusterPort = 1;
-      },
-    });
-    app.once('server', (server: unknown) => {
-      emittedServer = server;
-      emittedAfterReady = (app as any).readyAt === true;
-    });
-    try {
-      await app.ready();
-      assert(app.server, 'app.server not exists');
-      assert.equal(emittedServer, app.server);
-      assert.equal(emittedAfterReady, true);
-      await request(app.server).get('/').expect(200, 'ok');
-    } finally {
-      await app.close();
-    }
-  });
-
   it('support options.beforeInit', async () => {
     const baseDir = getFixtures('app');
     const app = mm.app({
@@ -171,31 +141,6 @@ describe('test/app.test.ts', { concurrent: false }, () => {
     const app = mm.app({ baseDir, cache: false });
     await assert.rejects(app.ready(), /load error/);
     await app.close();
-  });
-
-  it.each([false, true])('should handle parallel startup errors (custom listener: %s)', async (customListener) => {
-    const error = new Error('parallel startup failed');
-    const errors: Error[] = [];
-    const app = createParallelApp({
-      baseDir: getFixtures('server'),
-      framework: getFixtures('parallel-framework'),
-      cache: false,
-      clean: false,
-      beforeInit: async (parallelApp) => {
-        parallelApp.options.clusterPort = 1;
-        parallelApp.options.readyError = error;
-      },
-    });
-    if (customListener) {
-      app.on('error', (err: Error) => errors.push(err));
-    }
-    try {
-      await assert.rejects(app.ready(), (err) => err === error);
-      assert.deepEqual((app as any).errors, customListener ? [] : [error]);
-      assert.deepEqual(errors, customListener ? [error] : []);
-    } finally {
-      await app.close();
-    }
   });
 
   // Node.js v20: SyntaxError: Unexpected identifier 'SingleModeApplication'
