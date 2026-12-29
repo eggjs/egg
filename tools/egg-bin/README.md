@@ -27,7 +27,7 @@ npm i @eggjs/bin --save-dev
 
 ## Usage
 
-Add `egg-bin` to `package.json` scripts:
+Add `egg-bin` to `package.json` scripts. The `lint` script needs [Oxlint](https://oxc.rs/docs/guide/usage/linter.html), which you can install with `npm i oxlint --save-dev`:
 
 ```json
 {
@@ -37,7 +37,7 @@ Add `egg-bin` to `package.json` scripts:
     "test": "npm run lint -- --fix && npm run test-local",
     "cov": "egg-bin cov",
     "bundle": "egg-bin bundle",
-    "lint": "eslint .",
+    "lint": "oxlint --deny-warnings",
     "ci": "npm run lint && npm run cov"
   }
 }

@@ -18,7 +18,7 @@
     "cov": "egg-bin cov",
     "tsc": "ets && tsc -p tsconfig.json",
     "ci": "npm run lint && npm run cov && npm run tsc",
-    "lint": "eslint . --ext .ts --resolve-plugins-relative-to .",
+    "lint": "oxlint --type-aware --deny-warnings",
     "clean": "ets clean"
   },
   "dependencies": {
@@ -31,8 +31,8 @@
     "@types/node": "24",
     "egg-bin": "6",
     "egg-mock": "5",
-    "eslint": "8",
-    "eslint-config-egg": "14",
+    "oxlint": "1",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "5"
   },
   "engines": {

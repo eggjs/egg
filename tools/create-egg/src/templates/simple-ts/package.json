@@ -39,7 +39,7 @@
     "@eggjs/tsconfig": "beta",
     "@types/node": "24",
     "oxlint": "1",
-    "oxlint-tsgolint": "^7.0.2003",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7.0.2",
     "vitest": "^5.0.1"
   },
