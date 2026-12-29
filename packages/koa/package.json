@@ -60,7 +60,6 @@
     "@types/accepts": "catalog:",
     "@types/content-type": "catalog:",
     "@types/destroy": "catalog:",
-    "@types/encodeurl": "catalog:",
     "@types/escape-html": "catalog:",
     "@types/fresh": "catalog:",
     "@types/http-errors": "catalog:",
