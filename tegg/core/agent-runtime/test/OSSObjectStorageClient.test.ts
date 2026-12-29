@@ -1,9 +1,8 @@
 import assert from 'node:assert';
 
-import type { OSSObject } from 'oss-client';
 import { describe, it, beforeEach } from 'vite-plus/test';
 
-import { OSSObjectStorageClient } from '../src/OSSObjectStorageClient.ts';
+import { OSSObjectStorageClient, type OSSObjectClient } from '../src/OSSObjectStorageClient.ts';
 
 /** Simple mock function helper for mocha tests. */
 function mockFn() {
@@ -88,7 +87,7 @@ describe('test/OSSObjectStorageClient.test.ts', () => {
       append: mockFn(),
       head: mockFn(),
     };
-    client = new OSSObjectStorageClient(mockOSS as unknown as OSSObject);
+    client = new OSSObjectStorageClient(mockOSS as unknown as OSSObjectClient);
   });
 
   describe('put', () => {

@@ -43,14 +43,12 @@
     "@eggjs/rds": "catalog:",
     "@eggjs/tegg-loader": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
-    "js-beautify": "catalog:",
     "lodash": "catalog:",
     "nunjucks": "catalog:",
     "sdk-base": "catalog:",
     "sqlstring": "catalog:"
   },
   "devDependencies": {
-    "@types/js-beautify": "catalog:",
     "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@types/nunjucks": "catalog:",

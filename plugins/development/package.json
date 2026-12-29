@@ -48,7 +48,6 @@
     "access": "public"
   },
   "dependencies": {
-    "debounce": "catalog:",
     "multimatch": "catalog:",
     "utility": "catalog:"
   },

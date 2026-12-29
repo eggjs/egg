@@ -11,10 +11,10 @@ if (tmp !== undefined) {
 
 {% macro findLogic(funcName, sqlName, idx, uniq) %}
 public async {{ funcName }}(
-  {% for key in idx.keys %}
-  ${{ key.propertyName }}: {{columnMap[key.propertyName].type.type | dbTypeToTSType}}{% if loop.last !== true %},{% endif%}
-  {% endfor %}
-): Promise<{{ clazzName }}{{ '| null' if uniq else '[]' }}> {
+  {%- for key in idx.keys -%}
+  ${{ key.propertyName }}: {{columnMap[key.propertyName].type.type | dbTypeToTSType}}{% if loop.last !== true %}, {% endif%}
+  {%- endfor -%}
+): Promise<{{ clazzName }}{{ ' | null' if uniq else '[]' }}> {
   return this.dataSource.{{ 'executeScalar' if uniq else 'execute' }}('{{ sqlName }}', {
     {% for key in idx.keys %}
     ${{ key.propertyName }},
@@ -23,17 +23,17 @@ public async {{ funcName }}(
 }
 {% endmacro %}
 
-{% macro generatePrimaryType(primary) %}
-{% if (primary.keys | length) === 1 %}
+{% macro generatePrimaryType(primary) -%}
+{% if (primary.keys | length) === 1 -%}
 {{primary.keys[0].propertyName}}: {{ columnMap[primary.keys[0].propertyName].type.type | dbTypeToTSType}}
-{% else %}
+{%- else -%}
 primary: {
   {% for key in primary.keys %}
   {{ key.propertyName }}: {{columnMap[key.propertyName].type.type | dbTypeToTSType}}{% if loop.last !== true %},{% endif%}
   {% endfor %}
 }
-{% endif %}
-{% endmacro %}
+{%- endif %}
+{%- endmacro %}
 
 {% macro generateUpdateValue(primary) %}
 {% if (primary.keys | length) === 1 %}
@@ -49,24 +49,22 @@ const newData: Record<string, any> = {
 {% endif %}
 {% endmacro %}
 
-{% macro generateDeleteValue(primary) %}
-{% if (primary.keys | length) === 1 %}
+{% macro generateDeleteValue(primary) -%}
+{% if (primary.keys | length) === 1 -%}
 {
   {{primary.keys[0].propertyName}},
 }
-
-{% else %}
+{%- else -%}
 primary
-{% endif %}
-{% endmacro %}
+{%- endif %}
+{%- endmacro %}
 
-{% macro generateInsertType(primary) %}
-Optional<{{clazzName}},
-  {% for key in primary.keys %}
-  '{{ key.propertyName }}'{% if loop.last !== true %}|{% endif%}
-  {% endfor %}
+{% macro generateInsertType(primary) -%}
+Optional<{{clazzName}}, {% for key in primary.keys -%}
+  '{{ key.propertyName }}'{% if loop.last !== true %} | {% endif%}
+  {%- endfor -%}
 >
-{% endmacro %}
+{%- endmacro %}
 
 import fs from 'node:fs';
 import path from 'node:path';
