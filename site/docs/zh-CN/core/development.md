@@ -2,12 +2,10 @@
 
 为了提升研发体验，我们提供了便捷的方式在本地进行开发、调试、单元测试等。
 
-在这里我们需要使用到 [egg-bin] 模块（只在本地开发和单元测试使用，如果线上请参考 [应用部署](./deployment.md)）。
-
-首先，我们需要把 `egg-bin` 模块作为 `devDependencies` 引入：
+安装 [@eggjs/bin][egg-bin] 作为开发依赖。它提供的 `egg-bin` 命令用于本地开发和测试。生产环境请参考[应用部署](./deployment.md)。
 
 ```bash
-$ npm i egg-bin --save-dev
+$ npm i @eggjs/bin --save-dev
 ```
 
 ## 启动应用
@@ -69,7 +67,7 @@ $ npm i egg-bin --save-dev
 
 ## 单元测试
 
-这里主要讲解工具部分的使用，更多关于单元测试的内容请参考[这里](./unittest.md)。
+`@eggjs/bin` v8 使用 Vitest 运行测试。当前版本的 `@eggjs/mock` 已移除 Mocha 支持。迁移时，请按[单元测试指南](./unittest.md)更新测试钩子并清理旧的初始化代码。
 
 ### 添加命令
 
@@ -91,59 +89,41 @@ $ npm i egg-bin --save-dev
 
 ### 运行特定用例文件
 
-执行 `npm test` 会自动运行 test 目录下的以 `.test.js` 结尾的文件（默认 glob 匹配规则 `test/**/*.test.js`）。
-
-如果只想执行正在编写的用例，可以通过下列方式指定特定用例文件：
+默认情况下，JavaScript 项目匹配 `test/**/*.test.js`，TypeScript 项目匹配 `test/**/*.test.ts`。可以用 `TESTS` 指定文件或用逗号分隔多个 glob 模式。
 
 ```bash
-$ TESTS=test/x.test.js npm test
+TESTS=test/home.test.js npm test
 ```
-
-该方式支持 glob 规则。
 
 ### 指定 reporter
 
-Mocha 支持多种形式的 reporter，默认是 `spec` reporter。
-
-通过设置 `TEST_REPORTER` 环境变量来指定 reporter，例如 `dot`：
+`TEST_REPORTER` 用于选择 Vitest 报告器，默认值为 `default`。如需显示每个测试用例的结果，可以使用 `verbose`。
 
 ```bash
-$ TEST_REPORTER=dot npm test
+TEST_REPORTER=verbose npm test
 ```
-
-![image](https://cloud.githubusercontent.com/assets/156269/21849809/a6fe6df8-d842-11e6-8507-20da63bc8b62.png)
 
 ### 指定用例超时时间
 
-用例默认超时时间是 30 秒。也可以手动设置超时时间（单位毫秒），例如设为 5 秒：
+测试用例和钩子的默认超时时间均为 60000 毫秒。以下命令将两者设为 5 秒。
 
 ```bash
-$ TEST_TIMEOUT=5000 npm test
+TEST_TIMEOUT=5000 npm test
 ```
 
 ### 通过 argv 方式传参
 
-`egg-bin test` 不仅支持环境变量传参，还支持直接传参，包括所有 mocha 参数，详情见：[mocha usage](https://mochajs.org/#usage) 。
+在 `npm test` 后加 `--`，将参数传给 `egg-bin test`。例如，用 `--grep` 按用例名称筛选测试，用 `-t` 设置超时时间。
 
 ```bash
-$ # npm 传参需额外加 `--`，详情见 https://docs.npmjs.com/cli/run-script
-$ npm test -- --help
-$
-$ # 相当于 `TESTS=test/**/test.js npm test`，但加双引号更佳，避免 bash 限制
-$ npm test "test/**/test.js"
-$
-$ # 相当于 `TEST_REPORTER=dot npm test`
-$ npm test -- --reporter=dot
-$
-$ # 支持 mocha 参数，如 grep、require 等
-$ npm test -- -t 30000 --grep="should GET"
+npm test -- --help
+npm test -- "test/**/*.test.js"
+npm test -- -t 30000 --grep="should GET"
 ```
 
 ## 代码覆盖率
 
-egg-bin 已内置 [nyc](https://github.com/istanbuljs/nyc) 支持单元测试生成代码覆盖率报告。
-
-在 `package.json` 中添加 `npm scripts`：
+`egg-bin cov` 使用 Vitest 的 V8 覆盖率提供程序。将以下脚本添加到 `package.json`。
 
 ```json
 {
@@ -153,45 +133,15 @@ egg-bin 已内置 [nyc](https://github.com/istanbuljs/nyc) 支持单元测试生
 }
 ```
 
-我们可以通过 `npm run cov` 命令运行测试覆盖率。
-
-```bash
-$ egg-bin cov
-
-  test/controller/home.test.js
-    GET /
-      ✓ should status 200 and get the body
-    POST /post
-      ✓ should status 200 and get the request body
-
-  ...
-
-  16 passing (1s)
-
-=============================== Coverage summary ===============================
-Statements   : 100% ( 41/41 )
-Branches     : 87.5% ( 7/8 )
-Functions    : 100% ( 10/10 )
-Lines        : 100% ( 41/41 )
-================================================================================
-```
-
-还可以通过 `open coverage/lcov-report/index.html` 命令来查看完整 HTML 覆盖率报告。
-
-![image](https://cloud.githubusercontent.com/assets/156269/21845201/a9a85ab6-d82c-11e6-8c24-5e85f352be4a.png)
-
-### 环境配置
-
-与 `test` 命令类似，执行 `cov` 命令时，应用以 `env: unittest` 启动，并读取 `config.default.js` 和 `config.unittest.js` 合并的配置结果。
+运行 `npm run cov` 后，打开 `coverage/lcov-report/index.html` 查看报告。
 
 ### 忽略指定文件
 
-对于不需要计算覆盖率的文件，可通过 `COV_EXCLUDES` 环境变量来指定：
+使用 `COV_EXCLUDES` 或 `--exclude` 排除不计入覆盖率的文件。
 
 ```bash
-$ COV_EXCLUDES=app/plugins/c* npm run cov
-$ # 或者使用传参方式
-$ npm run cov -- --x=app/plugins/c*
+COV_EXCLUDES='app/plugins/**' npm run cov
+npm run cov -- --exclude='app/plugins/**'
 ```
 
 ## 调试
@@ -351,8 +301,7 @@ DevTools → chrome-devtools://devtools/bundled/inspector.html?experiments=true&
 
 想要了解更多有关本地开发的内容，例如如何为你的团队定制本地开发工具，请参阅 [egg-bin]。
 
-[glob]: https://www.npmjs.com/package/glob
-[egg-bin]: https://github.com/eggjs/egg-bin
+[egg-bin]: https://github.com/eggjs/egg/tree/main/tools/egg-bin
 [vscode]: https://code.visualstudio.com
 [legacy protocol]: https://github.com/buggerjs/bugger-v8-client/blob/master/PROTOCOL.md
 [inspector protocol]: https://chromedevtools.github.io/debugger-protocol-viewer/v8

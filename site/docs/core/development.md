@@ -5,12 +5,10 @@ order: 1
 
 We provide convenient ways for development, debugging, and unit tests to improve your development experience.
 
-Here, we need to use [egg-bin] module (Only used in local development and unit tests. For production environment, please refer to [Deployment](./deployment.md)).
-
-First of all, we need to include `egg-bin` module in `devDependencies`:
+Install [@eggjs/bin][egg-bin] as a development dependency. It provides the `egg-bin` command for local development and testing. For production, see [Deployment](./deployment.md).
 
 ```bash
-$ npm i egg-bin --save-dev
+$ npm i @eggjs/bin --save-dev
 ```
 
 ## Start App
@@ -72,7 +70,7 @@ Starting app in local will listen to port 7001 by default. You may assign other 
 
 ## Unit Test
 
-Here we mainly cover the usage of the tools, for more details about unit tests, please refer to [here](./unittest.md).
+`@eggjs/bin` v8 runs tests with Vitest. The current version of `@eggjs/mock` has dropped Mocha support. Follow the [unit testing guide](./unittest.md) to update your hooks and remove obsolete setup code.
 
 ### Adding Script
 
@@ -90,63 +88,45 @@ And then we can run unit test by `npm test`.
 
 ### Environment Configuration
 
-To run test cases, environment needs to be set as `env: unittest`. The configuration comes from the combination of both `config.local.js` and `config.unittest.js`.
+`egg-bin test` sets `NODE_ENV=test`. Egg loads `config.default.js` and applies overrides from `config.unittest.js` in the `unittest` environment.
 
-### Run specific test file
+### Run specific test files
 
-`npm test` command will look for all the files ended with `.test.js` under test folder (default [glob] matching rule is `test/**/*.test.js`).
-
-However, we would like to run only the test cases that we are working on sometimes. In this case, we may specify a file in the following way:
+By default, JavaScript projects match `test/**/*.test.js` and TypeScript projects match `test/**/*.test.ts`. Set `TESTS` to a file path or a comma-separated list of glob patterns.
 
 ```bash
-$ TESTS=test/x.test.js npm test
+TESTS=test/home.test.js npm test
 ```
-
-[glob] expressions are supported here.
 
 ### Reporter Setting
 
-Mocha supports various reporters. Default reporter is `spec`.
-
-Reporter is allowed to be specified mannually via setting TEST_REPORTER as the environment variable. For example, to use `dot` instead:
+`TEST_REPORTER` selects a Vitest reporter and defaults to `default`. Use `verbose` to see the result of each test.
 
 ```bash
-$ TEST_REPORTER=dot npm test
+TEST_REPORTER=verbose npm test
 ```
-
-![image](https://cloud.githubusercontent.com/assets/156269/21849809/a6fe6df8-d842-11e6-8507-20da63bc8b62.png)
 
 ### Timeout Setting
 
-The default timeout is 30 seconds. We may set our own timeout (in milliseconds). For example, setting timeout to 5 seconds:
+Tests and hooks each have a default timeout of 60000 milliseconds. This command sets both timeouts to 5 seconds.
 
 ```bash
-$ TEST_TIMEOUT=5000 npm test
+TEST_TIMEOUT=5000 npm test
 ```
 
 ### Pass Parameters via argv
 
-Besides environment variables, `egg-bin test` also supports passing parameters directly, and it supports all mocha parameters. You may refer to [mocha usage](https://mochajs.org/#usage).
+Use `--` after `npm test` to pass arguments to `egg-bin test`. For example, use `--grep` to filter tests by name and `-t` to set the timeout.
 
 ```bash
-$ # Passing parameters via npm need to add an extra `--`, according to https://docs.npmjs.com/cli/run-script
-$ npm test -- --help
-$
-$ # Equivalent to `TESTS=test/**/test.js npm test`. Since the limitation of bash, it's better to add double qoute to path.
-$ npm test "test/**/test.js"
-$
-$ # Equivalent to `TEST_REPORTER=dot npm test`
-$ npm test -- --reporter=dot
-$
-$ # Parameters of mocha are supported, such as grep, require, etc.
-$ npm test -- -t 30000 --grep="should GET"
+npm test -- --help
+npm test -- "test/**/*.test.js"
+npm test -- -t 30000 --grep="should GET"
 ```
 
 ## Code Coverage
 
-egg-bin has build-in [nyc](https://github.com/istanbuljs/nyc) to support calculating code coverage report of unit test.
-
-Add `npm scripts` into `package.json`：
+`egg-bin cov` uses Vitest’s V8 coverage provider. Add this script to `package.json`.
 
 ```json
 {
@@ -156,45 +136,15 @@ Add `npm scripts` into `package.json`：
 }
 ```
 
-And then we can get code coverage report of unit test via `npm run cov`.
-
-```bash
-$ egg-bin cov
-
-  test/controller/home.test.js
-    GET /
-      ✓ should status 200 and get the body
-    POST /post
-      ✓ should status 200 and get the request body
-
-  ...
-
-  16 passing (1s)
-
-=============================== Coverage summary ===============================
-Statements   : 100% ( 41/41 )
-Branches     : 87.5% ( 7/8 )
-Functions    : 100% ( 10/10 )
-Lines        : 100% ( 41/41 )
-================================================================================
-```
-
-And we may open HTML file of complete code coverage report via `open coverage/lcov-report/index.html`.
-
-![image](https://cloud.githubusercontent.com/assets/156269/21845201/a9a85ab6-d82c-11e6-8c24-5e85f352be4a.png)
-
-### Environment Configuration
-
-Just like test, the environment needs to be set to `env:unittest` to run cov, and the configuration comes from the combination of both `config.local.js` and `config.unittest.js`.
+Run `npm run cov`, then open `coverage/lcov-report/index.html` to view the report.
 
 ### Ignore Specific Files
 
-To ignore some files in code coverage rate calculation, You may use `COV_EXCLUDES` as the environment variable to ignore some specific files that don't need the test converages:
+Use `COV_EXCLUDES` or `--exclude` to omit files from the coverage report.
 
 ```bash
-$ COV_EXCLUDES=app/plugins/c* npm run cov
-$ # Or pass this setting via parameters
-$ npm run cov -- --x=app/plugins/c*
+COV_EXCLUDES='app/plugins/**' npm run cov
+npm run cov -- --exclude='app/plugins/**'
 ```
 
 ## Debugging
@@ -354,8 +304,7 @@ For more options of setting up debug in VSCode, please refer to [Node.js Debuggi
 
 If you would like to know more about local development, like customizing a local development tool for your team, please refer to [egg-bin].
 
-[glob]: https://www.npmjs.com/package/glob
-[egg-bin]: https://github.com/eggjs/egg-bin
+[egg-bin]: https://github.com/eggjs/egg/tree/main/tools/egg-bin
 [vscode]: https://code.visualstudio.com
 [legacy protocol]: https://github.com/buggerjs/bugger-v8-client/blob/master/PROTOCOL.md
 [inspector protocol]: https://chromedevtools.github.io/debugger-protocol-viewer/v8
