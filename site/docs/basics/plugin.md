@@ -93,15 +93,15 @@ exports.onerror = false;
 
 We also support `plugin.{Env}.js`, which will load plugin configurations based on [Runtime](../basics/env.md).
 
-For example, if you want to load the plugin `egg-dev` only in the local environment, you can install it to `devDependencies` and adjust the plugin configuration accordingly.
+For example, your front-end dev server may run on another port during local development. If you want to load the plugin [`@eggjs/cors`](https://github.com/eggjs/egg/tree/main/plugins/cors) only in the local environment, you can install it to `devDependencies` and adjust the plugin configuration accordingly.
 
 ```js
-// npm i egg-dev --save-dev
+// npm i @eggjs/cors --save-dev
 // package.json
 {
-  "devDependencies": {
-    "egg-dev": "*"
-  }
+  "devDependencies": {
+    "@eggjs/cors": "^4.0.0"
+  }
 }
 ```
 
@@ -109,13 +109,22 @@ Then declare in `plugin.local.js`:
 
 ```js
 // config / plugin.local.js
-exports.dev = {
+exports.cors = {
   enable: true,
-  package: 'egg-dev',
+  package: '@eggjs/cors',
 };
 ```
 
-In this way, `npm i --production` in the production environment does not need to download the`egg-dev` package.
+If you omit `cors.origin`, the plugin checks the request origin against the safe domains defined by the `security` plugin. If `ctx.isSafeDomain` is unavailable, it echoes the request origin. To allow only your local dev server, set its origin in `config/config.local.js`:
+
+```js
+// config / config.local.js
+exports.cors = {
+  origin: 'http://localhost:5173',
+};
+```
+
+In this way, `npm i --production` in the production environment does not need to download the `@eggjs/cors` package.
 
 **Note:**
 

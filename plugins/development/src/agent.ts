@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import debounce from 'debounce';
 import type { ILifecycleBoot, Agent } from 'egg';
 import multimatch from 'multimatch';
 import { exists } from 'utility';
@@ -54,14 +53,18 @@ export default class AgentBoot implements ILifecycleBoot {
 
     ignoreReloadFileDirs = ignoreReloadFileDirs.concat(config.ignoreDirs).map((dir) => path.resolve(baseDir, dir));
 
-    const reloadFile = debounce(function (info) {
-      logger.warn(`[agent:development] reload worker because ${info.path} ${info.event}`);
+    let reloadTimer: NodeJS.Timeout | undefined;
+    const reloadFile = (info: any) => {
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        logger.warn(`[agent:development] reload worker because ${info.path} ${info.event}`);
 
-      process.send!({
-        to: 'master',
-        action: 'reload-worker',
-      });
-    }, 200);
+        process.send!({
+          to: 'master',
+          action: 'reload-worker',
+        });
+      }, 200);
+    };
 
     // watch dirs to reload worker, will debounce 200ms
     /**

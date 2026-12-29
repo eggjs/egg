@@ -1,6 +1,5 @@
 import assert from 'node:assert';
 
-import { isSameSiteNoneCompatible } from 'should-send-same-site-none';
 import { base64decode, base64encode } from 'utility';
 
 import { Cookie, type CookieSetOptions } from './cookie.ts';
@@ -151,8 +150,7 @@ export class Cookies {
       this.app.emit('cookieLimitExceed', { name, value, ctx: this.ctx });
     }
 
-    // https://github.com/linsight/should-send-same-site-none
-    // fixed SameSite=None: Known Incompatible Clients
+    // Some old browsers handle SameSite=None wrongly, see isSameSiteNoneCompatible()
     const userAgent: string | undefined = this.ctx.get('user-agent');
     let isSameSiteNone = false;
     // disable autoChips if partitioned enable
@@ -263,7 +261,7 @@ export class Cookies {
     if (result.chromium) {
       return result.majorVersion >= 80;
     }
-    return isSameSiteNoneCompatible(userAgent);
+    return !isSameSiteNoneIncompatible(userAgent);
   }
 
   isPartitionedCompatible(userAgent: string): boolean {
@@ -283,14 +281,37 @@ interface ParseChromiumResult {
   majorVersion: number;
 }
 
-// https://github.com/linsight/should-send-same-site-none/blob/master/index.js#L86
 function parseChromiumAndMajorVersion(userAgent: string): ParseChromiumResult {
-  const m = /Chrom[^ /]{1,100}\/(\d{1,100}?)\./.exec(userAgent);
+  const m = /Chrom[^ /]{1,100}\/(\d{1,100})/.exec(userAgent);
   if (!m) {
     return { chromium: false, majorVersion: 0 };
   }
   // Extract digits from first capturing group.
   return { chromium: true, majorVersion: parseInt(m[1]) };
+}
+
+// Known clients, other than Chromium, that reject SameSite=None or handle it as SameSite=Strict
+// https://www.chromium.org/updates/same-site/incompatible-clients/
+function isSameSiteNoneIncompatible(userAgent: string): boolean {
+  // All browsers on iOS 12, some send an extra field: (iPhone; U; CPU iPhone OS 12_0 ...)
+  if (/\(iP[^();]+(?:;[^();]+)?; CPU [^()]*OS 12(?!\d)/.test(userAgent)) {
+    return true;
+  }
+  // Safari and embedded browsers on macOS 10.14
+  if (/\(Macintosh;[^()]*Mac OS X 10_14(?!\d)/.test(userAgent)) {
+    const version = userAgent.indexOf('Version/');
+    const isSafari = version !== -1 && userAgent.includes(' Safari/', version);
+    if (isSafari || / AppleWebKit\/[.\d]+ \(KHTML, like Gecko\)$/.test(userAgent)) {
+      return true;
+    }
+  }
+  // UCBrowser < 12.13.2, or without a full version
+  const uc = /UCBrowser\/(?:(\d+)\.(\d+)\.(\d+))?/.exec(userAgent);
+  if (uc) {
+    const [major, minor, build] = uc.slice(1).map(Number);
+    return !(major > 12 || (major === 12 && (minor > 13 || (minor === 13 && build >= 2))));
+  }
+  return false;
 }
 
 const _patternCache = new Map<string, RegExp>();

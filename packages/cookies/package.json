@@ -27,7 +27,6 @@
     "access": "public"
   },
   "dependencies": {
-    "should-send-same-site-none": "catalog:",
     "utility": "catalog:"
   },
   "devDependencies": {

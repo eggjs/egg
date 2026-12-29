@@ -2,14 +2,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 import {
   WebSocketEventStream as RuntimeEventStream,
-  matchWebSocketRoute as matchRoute,
-  type WebSocketRoute,
   type WebSocketSessionEvent,
   type WebSocketSessionSocket,
-} from '@eggjs/tegg-websocket-runtime';
+} from './WebSocketFetchSession.ts';
+import { matchWebSocketRoute as matchRoute, type WebSocketRoute } from './WebSocketRouteRegistry.ts';
 
 export {
-  WebSocketControllerRuntime,
   type WebSocketRoute,
   type WebSocketControllerMetadata,
   type WebSocketRouteMethodMeta,
@@ -18,17 +16,19 @@ export {
   getWebSocketMethodMiddlewares,
   getWebSocketMethodName,
   getWebSocketMethodRealPath,
+} from './WebSocketRouteRegistry.ts';
+export { WebSocketControllerRuntime } from './WebSocketControllerRuntime.ts';
+export {
   waitForWebSocketClose,
   WEBSOCKET_INTERNAL_ERROR_CODE,
   WEBSOCKET_INTERNAL_ERROR_REASON,
-} from '@eggjs/tegg-websocket-runtime';
+} from './WebSocketFetchSession.ts';
 
 type NextEvent<Data, Reason> = IteratorResult<WebSocketSessionEvent<Data, Reason>>;
 
 /**
- * The 3.88.7 runtime discards unread errors together with messages on close.
- * Remember only outstanding errors. A runtime that delivers them itself drains
- * the same list before close, so it cannot cause a second delivery.
+ * The base stream discards unread errors together with messages on close.
+ * Remember only outstanding errors, so that each one is delivered once.
  */
 export class WebSocketEventStream<Data = unknown, Reason = Buffer> extends RuntimeEventStream<Data, Reason> {
   readonly #socket: WebSocketSessionSocket;

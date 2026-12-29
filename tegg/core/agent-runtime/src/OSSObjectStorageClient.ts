@@ -1,5 +1,16 @@
 import type { ObjectStorageClient } from '@eggjs/tegg-types/agent-runtime';
-import type { OSSObject } from 'oss-client';
+
+/** The part of the `OSSObject` class from oss-client that OSSObjectStorageClient calls. */
+export interface OSSObjectClient {
+  put(name: string, file: Buffer): Promise<unknown>;
+  get(name: string, options?: { headers?: Record<string, string> }): Promise<{ content?: any }>;
+  append(
+    name: string,
+    file: Buffer,
+    options?: { position?: string | number },
+  ): Promise<{ nextAppendPosition: string | number }>;
+  head(name: string): Promise<{ res: { headers: Record<string, any> } }>;
+}
 
 function isOSSError(err: unknown, code: string): boolean {
   return err != null && typeof err === 'object' && 'code' in err && (err as { code: unknown }).code === code;
@@ -17,7 +28,7 @@ function isOSSError(err: unknown, code: string): boolean {
  * following the IoC/DI principle.
  */
 export class OSSObjectStorageClient implements ObjectStorageClient {
-  private readonly client: OSSObject;
+  private readonly client: OSSObjectClient;
 
   /**
    * In-memory cache of next-append positions.
@@ -30,7 +41,7 @@ export class OSSObjectStorageClient implements ObjectStorageClient {
    */
   private readonly appendPositions = new Map<string, number>();
 
-  constructor(client: OSSObject) {
+  constructor(client: OSSObjectClient) {
     this.client = client;
   }
 
