@@ -27,7 +27,6 @@
     "dev:services:reset": "node scripts/dev-services.js reset",
     "site:dev": "cd site && npm run dev",
     "site:build": "cd site && npm run build",
-    "puml": "puml . --dest ./site",
     "example:dev:commonjs": "ut run dev --workspace helloworld-commonjs",
     "example:dev:typescript": "ut run dev --workspace helloworld-typescript",
     "example:dev:tegg": "ut run dev --workspace helloworld-tegg",

@@ -2,7 +2,6 @@ import assert from 'node:assert';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import _cpy from 'cpy';
 import { runScript } from 'runscript';
 import { afterEach, beforeAll, describe, it } from 'vite-plus/test';
 
@@ -10,11 +9,7 @@ import coffee from './coffee.js';
 import { getRootDirname, getFixtures } from './helper.js';
 
 async function cpy(src: string, target: string) {
-  if (fs.cp) {
-    await fs.cp(src, target, { force: true, recursive: true });
-    return;
-  }
-  await _cpy(src, target);
+  await fs.cp(src, target, { force: true, recursive: true });
 }
 
 // FIXME: Error [ERR_REQUIRE_ESM]: Must use import to load ES Module: ~/egg/packages/utils/src/index.ts
@@ -262,9 +257,9 @@ describe.skip('test/ts.test.ts', () => {
       });
       if (process.env.CI) {
         // don't use npmmirror.com on CI
-        await runScript('npminstall', { cwd });
+        await runScript('npx npminstall', { cwd });
       } else {
-        await runScript('npminstall -c', { cwd });
+        await runScript('npx npminstall -c', { cwd });
       }
 
       // copy egg to node_modules
@@ -296,9 +291,9 @@ describe.skip('test/ts.test.ts', () => {
       });
       if (process.env.CI) {
         // don't use npmmirror.com on CI
-        await runScript('npminstall ts-node@10.9.2 --no-save', { cwd });
+        await runScript('npx npminstall ts-node@10.9.2 --no-save', { cwd });
       } else {
-        await runScript('npminstall -c ts-node@10.9.2 --no-save', { cwd });
+        await runScript('npx npminstall -c ts-node@10.9.2 --no-save', { cwd });
       }
 
       // copy egg to node_modules
@@ -441,9 +436,9 @@ describe.skip('test/ts.test.ts', () => {
       });
       if (process.env.CI) {
         // don't use npmmirror.com on CI
-        await runScript('npminstall', { cwd });
+        await runScript('npx npminstall', { cwd });
       } else {
-        await runScript('npminstall -c', { cwd });
+        await runScript('npx npminstall -c', { cwd });
       }
 
       // copy egg to node_modules
