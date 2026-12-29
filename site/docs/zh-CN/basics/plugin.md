@@ -113,7 +113,7 @@ exports.cors = {
 };
 ```
 
-该插件只允许已配置的来源跨域访问，需要在 `config.local.js` 中设置前端开发服务器的地址：
+未设置 `cors.origin` 时，插件会根据 `security` 插件的安全域名配置检查请求来源。如果 `ctx.isSafeDomain` 不可用，插件会直接返回请求中的 `Origin`。要只允许本地前端开发服务器跨域访问，请在 `config/config.local.js` 中指定它的来源：
 
 ```js
 // config/config.local.js

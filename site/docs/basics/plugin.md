@@ -99,9 +99,9 @@ For example, your front-end dev server may run on another port during local deve
 // npm i @eggjs/cors --save-dev
 // package.json
 {
-  "devDependencies": {
+  "devDependencies": {
     "@eggjs/cors": "^4.0.0"
-  }
+  }
 }
 ```
 
@@ -115,7 +115,7 @@ exports.cors = {
 };
 ```
 
-The plugin only allows the origins that you configure. Set the address of the dev server in `config.local.js`:
+If you omit `cors.origin`, the plugin checks the request origin against the safe domains defined by the `security` plugin. If `ctx.isSafeDomain` is unavailable, it echoes the request origin. To allow only your local dev server, set its origin in `config/config.local.js`:
 
 ```js
 // config / config.local.js
