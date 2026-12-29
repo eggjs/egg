@@ -88,7 +88,7 @@
 "cross-spawn" = "^8.0.0"
 "csrf" = "^3.1.0"
 "dayjs" = "^1.11.23"
-"debounce" = "^3.0.0"
+"debounce" = "^4.0.0"
 "destroy" = "^1.2.0"
 "detect-port" = "^2.1.0"
 "egg-errors" = "^2.3.2"
