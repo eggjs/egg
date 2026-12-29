@@ -52,8 +52,8 @@ describe('test/lib/cluster/app_worker.test.js', () => {
     //     return this.req;
     //   }
     //   ```
-    test1.request().path = '/foo bar';
-    test2.request().path = '/foo baz';
+    setRawPath(test1, '/foo bar');
+    setRawPath(test2, '/foo baz');
 
     await Promise.all([
       test1.expect(DEFAULT_BAD_REQUEST_HTML).expect(400),
@@ -106,7 +106,7 @@ describe('test/lib/cluster/app_worker.test.js', () => {
 
       // customized client error response
       const test1 = app.httpRequest().get('/foo bar');
-      test1.request().path = '/foo bar';
+      setRawPath(test1, '/foo bar');
       await test1.expect(html)
         .expect('foo', 'bar')
         .expect('content-length', '128')
@@ -114,7 +114,7 @@ describe('test/lib/cluster/app_worker.test.js', () => {
 
       // customized client error handle function throws
       const test2 = app.httpRequest().get('/foo bar');
-      test2.request().path = '/foo bar';
+      setRawPath(test2, '/foo bar');
       await test2.expect(DEFAULT_BAD_REQUEST_HTML).expect(400);
     });
 
@@ -154,6 +154,12 @@ describe('test/lib/cluster/app_worker.test.js', () => {
     });
   });
 });
+
+// Node.js 24 validates the path when it is assigned to a ClientRequest and
+// throws on unescaped characters, so define it on the request instead.
+function setRawPath(test, path) {
+  Object.defineProperty(test.request(), 'path', { value: path });
+}
 
 function connect(port) {
   return new Promise(resolve => {
