@@ -1,6 +1,6 @@
 {
   "name": "@eggjs/loader-fs",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Loader-facing filesystem abstraction for Egg",
   "keywords": [
     "egg",
