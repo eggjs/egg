@@ -3,7 +3,7 @@ import { normalize } from 'node:path';
 import IP from '@eggjs/ip';
 import type { PathMatchingFun } from '@eggjs/path-matching';
 import type { Context } from 'egg';
-import matcher from 'matcher';
+import { isMatch } from 'matcher';
 
 import type { SecurityConfig, LookupAddress } from '../config/config.default.ts';
 
@@ -24,7 +24,7 @@ export function isSafeDomain(domain: string, whiteList: string[]): boolean {
   return whiteList.some((rule) => {
     // Check whether we've got '*' as a wild character symbol
     if (rule.includes('*')) {
-      return matcher.isMatch(domain, rule);
+      return isMatch(domain, rule);
     }
     // If domain is an absolute path such as `http://...`
     // We can directly check whether it directly equals to `domain`
