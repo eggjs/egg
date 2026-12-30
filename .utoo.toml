@@ -98,7 +98,7 @@
 "gals" = "1"
 "get-ready" = "^3.4.0"
 "glob" = "^11.1.0"
-"globby" = "^11.1.0"
+"globby" = "^17.0.0"
 "graceful" = "^2.0.0"
 "graceful-process" = "^2.2.0"
 "http-errors" = "^2.0.1"
