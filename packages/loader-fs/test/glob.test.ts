@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 
 import { createFileMatcher, escapeGlob, globFiles, type GlobFilesOptions } from '../src/glob.ts';
+import { hasWildcard } from '../src/glob_pattern.ts';
 
 const FILES = [
   '!draft.txt',
@@ -205,6 +206,8 @@ describe('test/glob.test.ts', () => {
     const file = '[id]/{a,b}/c++(x|y)/*?/!@.js';
     assert(isMatch(escapeGlob(file), file));
     assert(isMatch(escapeGlob('!(a).js'), '!(a).js'));
+    assert.equal(hasWildcard('a\\*'), false);
+    assert.equal(hasWildcard('a\\\\*'), true);
     assert.equal(escapeGlob('/node_modules/@eggjs/c++/a!.js'), '/node_modules/@eggjs/c++/a!.js');
   });
 

@@ -96,5 +96,5 @@ export function escapeGlob(path: string): string {
 
 /** If the pattern has wildcards, `{a,b}` and other groups have to be expanded before */
 export function hasWildcard(pattern: string): boolean {
-  return /(?<!\\)[*?[]/.test(pattern);
+  return /^(?:\\.|[^\\*?[])*[*?[]/su.test(pattern);
 }
