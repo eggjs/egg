@@ -150,7 +150,7 @@
 "smol-toml" = "^1.9.1"
 "source-map-support" = "^0.5.21"
 "sqlstring" = "^2.3.3"
-"stack-trace" = "^0.0.10"
+"stack-trace" = "^1.0.0"
 "statuses" = "^2.0.2"
 "stream-wormhole" = "^2.0.1"
 "superagent" = "^10.4.2"
