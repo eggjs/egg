@@ -21,7 +21,7 @@ export type ModuleReferenceConfig = InlineModuleReferenceConfig | NpmModuleRefer
 export interface ModuleConfig {}
 
 export interface ReadModuleReferenceOptions {
-  // module dir deep for globby when use auto scan module
+  // max depth of the module's package.json when use auto scan module
   // default is 10
   deep?: number;
   cwd?: string;

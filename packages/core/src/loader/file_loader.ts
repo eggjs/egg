@@ -49,7 +49,7 @@ export interface FileLoaderOptions {
   /** set property's case when converting a filepath to property list. */
   caseStyle?: CaseStyle | CaseStyleFunction;
   lowercaseFirst?: boolean;
-  /** Startup manifest for caching globby scans and collecting results */
+  /** Startup manifest for caching directory scans and collecting results */
   manifest?: ManifestStore;
   /** Loader-facing filesystem abstraction */
   loaderFS?: LoaderFS;
@@ -64,7 +64,7 @@ export interface FileLoaderParseItem {
 type NormalizedFileLoaderOptions = FileLoaderOptions & Required<Pick<FileLoaderOptions, 'caseStyle' | 'loaderFS'>>;
 
 function getDefaultFileLoaderMatch(): string[] {
-  return isSupportTypeScript() ? ['**/*.(js|ts|mjs|cjs)', '!**/*.d.ts'] : ['**/*.{js,mjs,cjs}'];
+  return isSupportTypeScript() ? ['**/*.{js,ts,mjs,cjs}', '!**/*.d.ts'] : ['**/*.{js,mjs,cjs}'];
 }
 
 /**

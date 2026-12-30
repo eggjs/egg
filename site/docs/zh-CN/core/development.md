@@ -351,7 +351,7 @@ DevTools → chrome-devtools://devtools/bundled/inspector.html?experiments=true&
 
 想要了解更多有关本地开发的内容，例如如何为你的团队定制本地开发工具，请参阅 [egg-bin]。
 
-[glob]: https://www.npmjs.com/package/glob
+[glob]: https://github.com/shulaoda/globstar#syntax
 [egg-bin]: https://github.com/eggjs/egg-bin
 [vscode]: https://code.visualstudio.com
 [legacy protocol]: https://github.com/buggerjs/bugger-v8-client/blob/master/PROTOCOL.md

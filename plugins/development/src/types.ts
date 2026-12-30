@@ -11,7 +11,7 @@ declare module 'egg' {
      * @property {Boolean} reloadOnDebug - whether reload on debug, default is true.
      * @property {Boolean} overrideDefault - whether override default watchDirs, default is false.
      * @property {Boolean} overrideIgnore - whether override default ignoreDirs, default is false.
-     * @property {Array|String} reloadPattern - whether to reload, use https://github.com/sindresorhus/multimatch
+     * @property {Array|String} reloadPattern - glob patterns of files to reload for, `!` patterns leave files out
      */
     development: DevelopmentConfig;
   }

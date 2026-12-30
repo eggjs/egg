@@ -43,8 +43,8 @@
     "@eggjs/tegg-types": "workspace:*"
   },
   "devDependencies": {
+    "@eggjs/loader-fs": "workspace:*",
     "@types/node": "catalog:",
-    "globby": "catalog:",
     "is-type-of": "catalog:",
     "typescript": "catalog:"
   },

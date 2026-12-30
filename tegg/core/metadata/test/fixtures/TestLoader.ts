@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { type EggProtoImplClass } from '@eggjs/core-decorator';
-import globby from 'globby';
+import { globFiles } from '@eggjs/loader-fs/glob';
 
 import { type Loader } from '../../src/index.ts';
 import { LoaderUtil } from './LoaderUtil.ts';
@@ -15,7 +15,7 @@ export class TestLoader implements Loader {
 
   async load(): Promise<EggProtoImplClass[]> {
     const protoClassList: EggProtoImplClass[] = [];
-    const files = globby.sync(['**/*.(js|ts)'], { cwd: this.moduleDir });
+    const files = globFiles('**/*.{js,ts}', { cwd: this.moduleDir });
     for (const file of files) {
       const realPath = path.join(this.moduleDir, file);
       const protoClazz = await LoaderUtil.loadFile(realPath);

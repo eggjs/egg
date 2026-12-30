@@ -4,7 +4,7 @@ import path from 'node:path';
 import { scheduler } from 'node:timers/promises';
 
 import { mm, type MockApplication } from '@eggjs/mock';
-import { glob } from 'glob';
+import { globSync } from '@globstar/walk';
 import { describe, it, afterEach, afterAll, beforeAll, beforeEach, expect, vi } from 'vite-plus/test';
 
 import { daysAgo, getFixtures } from './utils.ts';
@@ -58,7 +58,7 @@ describe('rotate_by_day', () => {
     await app.runSchedule(schedule);
     await scheduler.wait(1000);
 
-    const files = glob.sync(path.join(app.config.logger.dir, '*.log.*'));
+    const files = globSync('*.log.*', { cwd: app.config.logger.dir, absolute: true });
     expect(files.length).toBeGreaterThan(4);
     expect(files.some((name) => name.includes('foo1.log.'))).toBe(true);
     expect(files.some((name) => name.includes('relative.log.'))).toBe(true);

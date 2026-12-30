@@ -82,7 +82,7 @@ describe('core/loader/test/ModuleLoaderLoaderFS.test.ts', () => {
     const loader = new ModuleLoader(repoModulePath);
     const prototypes = await loader.load();
 
-    // Real globby-equivalent discovery finds every decorated class in the fixture.
+    // Real directory discovery finds every decorated class in the fixture.
     const names = prototypes.map((p) => p.name).sort();
     assert.deepStrictEqual(names, ['AppRepo', 'AppRepo2', 'SprintRepo', 'UserRepo']);
   });

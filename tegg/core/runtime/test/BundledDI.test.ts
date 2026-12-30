@@ -26,7 +26,7 @@ import AppService from './fixtures/modules/multi-module/multi-module-service/App
  *
  * Drives the same multi-module fixtures as LoadUnitInstance.test.ts, but loads
  * every module through the manifest-backed LoaderFS instead
- * of globby discovery. A LoaderFS whose `glob` throws guarantees the whole chain
+ * of directory discovery. A LoaderFS whose `glob` throws guarantees the whole chain
  * never falls back to a real filesystem scan, mirroring how a bundled app loads
  * from a manifest-backed VFS. Verifies that cross-module dependency injection
  * (service -> public repo -> private persistence) still resolves end to end.

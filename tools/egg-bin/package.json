@@ -63,6 +63,7 @@
   "dependencies": {
     "@eggjs/core": "workspace:*",
     "@eggjs/egg-bundler": "workspace:*",
+    "@eggjs/loader-fs": "workspace:*",
     "@eggjs/tegg-vitest": "workspace:*",
     "@eggjs/utils": "workspace:*",
     "@oclif/core": "catalog:",
@@ -70,7 +71,6 @@
     "@vitest/coverage-v8": "catalog:",
     "ci-parallel-vars": "catalog:",
     "detect-port": "catalog:",
-    "globby": "catalog:",
     "jest-changed-files": "catalog:",
     "tsconfig-paths": "catalog:",
     "vitest": "catalog:"

@@ -43,7 +43,6 @@
     "@eggjs/utils": "workspace:*",
     "egg-logger": "catalog:",
     "get-ready": "catalog:",
-    "globby": "catalog:",
     "is-type-of": "catalog:",
     "node-homedir": "catalog:",
     "performance-ms": "catalog:",

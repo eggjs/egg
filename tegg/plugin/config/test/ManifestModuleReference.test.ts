@@ -12,7 +12,7 @@ const moduleDir = getFixtures('apps/app-with-modules/app/module-a');
 
 // Build a minimal fake Application that feeds module references straight from a
 // tegg manifest extension, mirroring how a bundled worker entry primes the loader
-// without running the globby module scan.
+// without running the directory scan.
 function createFakeApp(
   moduleReferences: { name?: string; package?: string; path: string; optional?: boolean }[],
 ): Application {

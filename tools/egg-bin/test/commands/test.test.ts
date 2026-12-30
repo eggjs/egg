@@ -154,6 +154,17 @@ describe('test/commands/test.test.ts', () => {
         .end();
     });
 
+    it('should not read a file name as a pattern', async () => {
+      await coffee
+        .fork(eggBin, ['test', 'test/[id].test.js'], { cwd: getFixtures('test-files-name') })
+        // .debug()
+        .expect('stdout', /\[id\]\.test\.js/)
+        .notExpect('stdout', /i\.test\.js/)
+        .expect('stdout', /1 passed/)
+        .expect('code', 0)
+        .end();
+    });
+
     it('should only test files specified by TESTS', async () => {
       await coffee
         .fork(eggBin, ['test'], { cwd, env: { TESTS: 'test/a.test.js' } })

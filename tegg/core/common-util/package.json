@@ -36,10 +36,10 @@
     "access": "public"
   },
   "dependencies": {
+    "@eggjs/loader-fs": "workspace:*",
     "@eggjs/tegg-types": "workspace:*",
     "@eggjs/utils": "workspace:*",
     "extend2": "catalog:",
-    "globby": "catalog:",
     "js-yaml": "catalog:",
     "reflect-metadata": "catalog:"
   },

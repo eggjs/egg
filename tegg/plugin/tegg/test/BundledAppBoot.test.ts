@@ -16,7 +16,7 @@ import { getAppBaseDir } from './utils.ts';
  * Reproduces the production bundled startup path (see egg-bundler EntryGenerator):
  *   ManifestStore.fromBundle(data) -> setBundleStore -> start app
  * so the tegg loader consumes the same manifest-backed LoaderFS view as a
- * bundled artifact instead of using globby discovery.
+ * bundled artifact instead of scanning directories.
  *
  * Step 1: a tegg app boots (`app.ready()`) in manifest-consume mode.
  * Step 2: core framework features work end to end in that mode — an HTTP request

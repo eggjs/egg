@@ -74,10 +74,10 @@
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
     "@eggjs/schedule": "workspace:*",
+    "@globstar/walk": "catalog:",
     "@types/node": "catalog:",
     "egg": "workspace:*",
     "egg-logger": "catalog:",
-    "glob": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

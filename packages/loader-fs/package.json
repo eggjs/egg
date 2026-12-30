@@ -25,11 +25,13 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./glob": "./src/glob.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
+      "./glob": "./dist/glob.js",
       "./package.json": "./package.json"
     },
     "access": "public"
@@ -39,8 +41,8 @@
   },
   "dependencies": {
     "@eggjs/utils": "workspace:*",
-    "globby": "catalog:",
-    "multimatch": "catalog:",
+    "@globstar/core": "catalog:",
+    "@globstar/walk": "catalog:",
     "utility": "catalog:"
   },
   "devDependencies": {
