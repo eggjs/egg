@@ -75,13 +75,11 @@ app.use(router.routes()).use(router.allowedMethods());
 
 #### router.get|put|post|patch|delete|del ⇒ <code>Router</code>
 
-Create `router.verb()` methods, where _verb_ is one of the HTTP verbs such
-as `router.get()` or `router.post()`.
+Use `router.get()`, `router.post()`, or another method-specific helper to match
+a URL pattern to a callback function or controller action.
 
-Match URL patterns to callback functions or controller actions using `router.verb()`,
-where **verb** is one of the HTTP verbs such as `router.get()` or `router.post()`.
-
-Additionaly, `router.all()` can be used to match against all methods.
+Use `router.all()` to match every HTTP method listed in `node:http`'s `METHODS`
+array for the running Node.js version.
 
 ```ts
 router

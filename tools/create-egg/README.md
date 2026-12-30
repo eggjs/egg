@@ -53,10 +53,16 @@ ut create egg my-egg-app --template tegg
 Currently supported template presets include:
 
 - `tegg`
+- `simple-ts`
 - `egg3-tegg`
+- `egg3-simple-ts`
 - `egg3-simple-js`
 
 You can use `.` for the project name to scaffold in the current directory.
+
+### Linting Egg 3 projects
+
+After installing dependencies, run `npm run lint` in the generated project. Both `egg3-simple-js` and `egg3-simple-ts` use Oxlint and fail on warnings. The TypeScript template also enables type-aware linting and excludes `*.d.ts` files in `.oxlintrc.json`.
 
 ## Community Templates
 
