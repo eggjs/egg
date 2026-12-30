@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { normalize } from 'node:path';
 
 import IP from '@eggjs/ip';
@@ -145,22 +146,28 @@ export function preprocessConfig(config: SecurityConfig): void {
         if (typeof ipAddress === 'string') {
           address = ipAddress;
         } else {
-          // FIXME: should support ipv6
-          if (ipAddress.family === 6) {
-            continue;
-          }
           address = ipAddress.address;
         }
-        // check white list first
-        for (const exception of exceptionList) {
-          if (exception(address)) {
-            return true;
-          }
+        const buffer = parseIP(address);
+        // the rules cannot be checked against something that is not an IP address
+        if (!buffer) {
+          return false;
         }
-        // check black list
-        for (const contains of blackList) {
-          if (contains(address)) {
-            return false;
+        // An IPv6 address that carries an IPv4 address reaches that IPv4 host,
+        // so it has to pass the IPv4 rules as well
+        const embedded = getEmbeddedIPv4(buffer);
+        for (const candidate of embedded ? [buffer, embedded] : [buffer]) {
+          // check white list first
+          for (const exception of exceptionList) {
+            if (exception(candidate)) {
+              return true;
+            }
+          }
+          // check black list
+          for (const contains of blackList) {
+            if (contains(candidate)) {
+              return false;
+            }
           }
         }
       }
@@ -204,10 +211,42 @@ export function getFromUrl(url: string, prop: string): string | null {
   }
 }
 
-function getContains(ip: string): (address: string) => boolean {
-  if (IP.isV4Format(ip) || IP.isV6Format(ip)) {
-    return (address: string) => address === ip;
+/**
+ * Parse an IP address to its bytes (4 for IPv4, 16 for IPv6), so that every
+ * textual form of one address compares equal.
+ */
+function parseIP(address: string): Buffer | undefined {
+  // `fe80::1%eth0` => `fe80::1`
+  const ip = address.split('%', 1)[0];
+  return isIP(ip) ? IP.toBuffer(ip) : undefined;
+}
+
+// `@eggjs/ip`'s `cidrSubnet().contains()` only supports IPv4
+function getContains(rule: string): (address: Buffer) => boolean {
+  const [ip, prefix, ...rest] = rule.split('/');
+  const base = parseIP(ip);
+  const bits = base ? base.length * 8 : 0;
+  const prefixLength = prefix === undefined ? bits : /^\d+$/.test(prefix) ? Number(prefix) : Number.NaN;
+  if (!base || rest.length > 0 || !(prefixLength <= bits)) {
+    throw new Error(`invalid CIDR subnet: ${rule}`);
   }
-  const subnet = IP.cidrSubnet(ip);
-  return (address) => subnet.contains(address);
+  const wholeBytes = Math.floor(prefixLength / 8);
+  const mask = (0xff << (8 - (prefixLength % 8))) & 0xff;
+  return (address) =>
+    address.length === base.length &&
+    address.subarray(0, wholeBytes).equals(base.subarray(0, wholeBytes)) &&
+    (mask === 0 || (address[wholeBytes] & mask) === (base[wholeBytes] & mask));
+}
+
+const IPV6_LOOPBACK = IP.toBuffer('::1');
+// The last 4 bytes after these 96-bit prefixes are an IPv4 address:
+// IPv4-mapped, NAT64 (RFC 6052) and the deprecated IPv4-compatible form
+const IPV4_EMBEDDED_PREFIXES = ['::ffff:0:0', '64:ff9b::', '::'].map((ip) => IP.toBuffer(ip).subarray(0, 12));
+
+function getEmbeddedIPv4(address: Buffer): Buffer | undefined {
+  if (address.length !== 16) return;
+  if (address.equals(IPV6_LOOPBACK)) return IP.toBuffer('127.0.0.1');
+  if (IPV4_EMBEDDED_PREFIXES.some((prefix) => prefix.equals(address.subarray(0, 12)))) {
+    return address.subarray(12);
+  }
 }
