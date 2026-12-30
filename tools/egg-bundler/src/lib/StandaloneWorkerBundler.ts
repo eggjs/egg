@@ -65,9 +65,9 @@ const NODE_BUILTINS = [
 ];
 
 // These APIs are unreachable in bundle mode and unavailable in workerd.
-const STUB_GLOBBY = `const noop = () => [];
-export default { sync: noop, globby: noop, globbySync: noop };
-export const sync = noop; export const globby = noop; export const globbySync = noop;
+const STUB_GLOBSTAR_WALK = `export const glob = async () => [];
+export const globSync = () => [];
+export class WalkError extends Error {}
 `;
 const STUB_OS = `export const EOL = '\\n';
 export const hostname = () => 'workerd';
@@ -124,9 +124,9 @@ export class StandaloneWorkerBundler {
     // PackRunner owns the compiler configuration under .egg-bundle.
     const projectDir = path.join(path.dirname(absOutputDir), '.egg-bundle', 'sw-entries');
     await fs.mkdir(projectDir, { recursive: true });
-    const stubGlobby = path.join(projectDir, 'stub-globby.mjs');
+    const stubGlobstarWalk = path.join(projectDir, 'stub-globstar-walk.mjs');
     const stubOs = path.join(projectDir, 'stub-os.mjs');
-    await fs.writeFile(stubGlobby, STUB_GLOBBY);
+    await fs.writeFile(stubGlobstarWalk, STUB_GLOBSTAR_WALK);
     await fs.writeFile(stubOs, STUB_OS);
 
     // Static imports load before the entry reads the injected manifest globals.
@@ -149,7 +149,7 @@ export class StandaloneWorkerBundler {
         projectPath: projectDir,
         rootPath: rootPath ? path.resolve(absBaseDir, rootPath) : absBaseDir,
         mode,
-        resolve: { alias: { globby: stubGlobby, os: stubOs, 'node:os': stubOs } },
+        resolve: { alias: { '@globstar/walk': stubGlobstarWalk, os: stubOs, 'node:os': stubOs } },
         singleFile: true,
         // Preserve private field declarations in the worker output.
         useDefineForClassFields: true,

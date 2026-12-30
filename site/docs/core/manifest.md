@@ -7,7 +7,7 @@ Egg provides a startup manifest mechanism that caches file discovery and module 
 Every time an application starts, the framework performs extensive filesystem operations:
 
 - **Module resolution**: Hundreds of `fs.existsSync` calls probing `.ts`, `.js`, `.mjs` extensions
-- **File discovery**: Multiple `globby.sync` scans across plugin, config, and extension directories
+- **File discovery**: Multiple glob scans across plugin, config, and extension directories
 - **tegg module scanning**: Traversing module directories and `import()`-ing decorator files to collect metadata
 
 The manifest mechanism collects these results on the first startup and writes them to `.egg/manifest.json`. Subsequent startups read from this cache, skipping redundant file I/O.

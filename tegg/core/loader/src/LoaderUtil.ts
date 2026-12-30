@@ -74,15 +74,15 @@ export class LoaderUtil {
       .map((t) => t.substring(1))
       // JSON file will not export class
       .filter((t) => t !== 'json')
-      .join('|');
+      .join(',');
 
     const filePattern = [
       // load file end with node module allow extensions
-      `**/*.(${extensionPattern})`,
+      `**/*.{${extensionPattern}}`,
       // not load files in .xxx/
-      '!**/+(.*)/**',
+      '!**/.*/**',
       // not load node module
-      '!**/node_modules',
+      '!**/node_modules/**',
       // node load type definitions
       '!**/*.d.ts',
       '!**/*.d.mts',
@@ -91,8 +91,8 @@ export class LoaderUtil {
       '!**/vite.config.*',
       '!**/vitest.config.*',
       // not load test/coverage files
-      '!**/test',
-      '!**/coverage',
+      '!**/test/**',
+      '!**/coverage/**',
       // extra file pattern
       ...(this.config.extraFilePattern || []),
     ];

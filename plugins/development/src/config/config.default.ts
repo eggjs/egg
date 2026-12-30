@@ -24,7 +24,7 @@ export interface DevelopmentConfig {
    */
   overrideIgnore: boolean;
   /**
-   * whether to reload, use https://github.com/sindresorhus/multimatch
+   * glob patterns of files to reload for, `!` patterns leave files out
    */
   reloadPattern?: string[] | string;
 }

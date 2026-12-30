@@ -1,8 +1,7 @@
 import fs, { type Stats } from 'node:fs';
 import path from 'node:path';
 
-import multimatch, { type Options as MultimatchOptions } from 'multimatch';
-
+import { createFileMatcher } from './glob.ts';
 import { RealLoaderFS, type LoaderFS, type LoaderFSGlobOptions } from './index.ts';
 
 export interface LoaderFSManifestData {
@@ -103,7 +102,7 @@ export class ManifestLoaderFS implements LoaderFS {
   }
 
   glob(patterns: string | string[], options?: LoaderFSGlobOptions): string[] {
-    const cwd = options?.cwd === undefined ? process.cwd() : String(options.cwd);
+    const { cwd = process.cwd(), absolute, ...matcherOptions } = options ?? {};
     const absoluteCwd = path.resolve(cwd);
     const cwdRel = this.#toRelative(absoluteCwd);
     const manifestFiles = this.#listManifestFilesUnder(cwdRel);
@@ -111,8 +110,8 @@ export class ManifestLoaderFS implements LoaderFS {
       return this.#fallback.glob(patterns, options);
     }
 
-    const matched = filterManifestGlob(manifestFiles, patterns, options);
-    if (options?.absolute) {
+    const matched = manifestFiles.filter(createFileMatcher(patterns, { cwd, ...matcherOptions }));
+    if (absolute) {
       return matched.map((file) => path.join(absoluteCwd, file));
     }
     return matched;
@@ -281,62 +280,6 @@ function relativePrefix(cwdRel: string, dirRel: string): string | undefined {
   if (cwdRel === '') return dirRel;
   if (dirRel === cwdRel) return '';
   if (dirRel.startsWith(cwdRel + '/')) return dirRel.slice(cwdRel.length + 1);
-}
-
-function filterManifestGlob(files: string[], patterns: string | string[], options?: LoaderFSGlobOptions): string[] {
-  const patternList = Array.isArray(patterns) ? patterns : [patterns];
-  if (!patternList.some((pattern) => !pattern.startsWith('!'))) return [];
-
-  const ignoreList = Array.isArray(options?.ignore)
-    ? options.ignore.map(String)
-    : options?.ignore
-      ? [String(options.ignore)]
-      : [];
-  const normalizedPatterns = patternList
-    .map(normalizeAlternationGroups)
-    .concat(ignoreList.map((pattern) => `!${normalizeAlternationGroups(pattern)}`));
-  return multimatch(files, normalizedPatterns, toMultimatchOptions(options));
-}
-
-function toMultimatchOptions(options?: LoaderFSGlobOptions): MultimatchOptions {
-  return {
-    ...(options?.dot !== undefined ? { dot: options.dot } : {}),
-    ...(options?.caseSensitiveMatch !== undefined ? { nocase: !options.caseSensitiveMatch } : {}),
-    ...(options?.braceExpansion !== undefined ? { nobrace: !options.braceExpansion } : {}),
-    ...(options?.extglob !== undefined ? { noext: !options.extglob } : {}),
-    ...(options?.globstar !== undefined ? { noglobstar: !options.globstar } : {}),
-    ...(options?.baseNameMatch !== undefined ? { matchBase: options.baseNameMatch } : {}),
-  };
-}
-
-function normalizeAlternationGroups(pattern: string): string {
-  let normalized = '';
-  for (let index = 0; index < pattern.length; index++) {
-    const char = pattern[index];
-    if (char !== '(' || isExtglobPrefix(pattern[index - 1])) {
-      normalized += char;
-      continue;
-    }
-
-    const end = pattern.indexOf(')', index + 1);
-    if (end === -1) {
-      normalized += char;
-      continue;
-    }
-
-    const group = pattern.slice(index + 1, end);
-    if (group.includes('|')) {
-      normalized += `{${group.replaceAll('|', ',')}}`;
-      index = end;
-    } else {
-      normalized += char;
-    }
-  }
-  return normalized;
-}
-
-function isExtglobPrefix(char: string | undefined): boolean {
-  return char === '@' || char === '!' || char === '?' || char === '+' || char === '*';
 }
 
 function unwrapDefaultExport(value: unknown): unknown {

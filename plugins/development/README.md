@@ -47,14 +47,13 @@ Under the following directory (including subdirectories) will ignore file change
 
 > set `config.development.overrideIgnore` to `true` to skip defaults merge.
 
-Developer can use `config.reloadPattern`([multimatch](https://github.com/sindresorhus/multimatch)) to control whether to reload.
+Developer can use `config.reloadPattern`([globstar](https://github.com/shulaoda/globstar#syntax) patterns) to control whether to reload.
 
 ```ts
 // config/config.default.ts
 export default = {
   development: {
     // don't reload when css fileChanged
-    // https://github.com/sindresorhus/multimatch
     reloadPattern: ['**', '!**/*.css'],
   },
 };

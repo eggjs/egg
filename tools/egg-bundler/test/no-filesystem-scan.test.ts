@@ -120,7 +120,7 @@ describe('no filesystem scan contract (T13)', () => {
 
       // `home.js` is loaded because it's in fileDiscovery.
       // `extra.js` exists on disk but is NOT in fileDiscovery, so if the loader
-      // short-circuits globby correctly, it will never appear on `target`.
+      // short-circuits the directory scan correctly, it will never appear on `target`.
       expect(Object.keys(target)).toEqual(['home']);
       expect(target.home).toBeTypeOf('function');
     });
@@ -133,7 +133,7 @@ describe('no filesystem scan contract (T13)', () => {
       });
       await loader.load();
 
-      // No manifest → globby scan → both files loaded. This proves the previous
+      // No manifest → directory scan → both files loaded. This proves the previous
       // test's exclusion of `extra.js` is due to the manifest, not a bug in the
       // fixture.
       expect(Object.keys(target).sort()).toEqual(['extra', 'home']);

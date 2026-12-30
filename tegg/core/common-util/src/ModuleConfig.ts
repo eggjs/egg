@@ -2,6 +2,7 @@ import assert from 'node:assert';
 import fs, { promises as fsPromise } from 'node:fs';
 import path from 'node:path';
 
+import { globFiles } from '@eggjs/loader-fs/glob';
 import type {
   InlineModuleReferenceConfig,
   ModuleConfig,
@@ -13,7 +14,6 @@ import type {
 import { TeggScope } from '@eggjs/tegg-types';
 import { importResolve } from '@eggjs/utils';
 import { extend } from 'extend2';
-import globby from 'globby';
 import { load as yamlLoad } from 'js-yaml';
 
 import { FSUtil } from './FSUtil.ts';
@@ -116,21 +116,18 @@ export class ModuleConfigUtil {
   ): readonly ModuleReference[] {
     const ref: ModuleReference[] = [];
     const realOptions: ReadModuleReferenceOptions = Object.assign({}, DEFAULT_READ_MODULE_REF_OPTS, options);
-    const packagePaths = globby.sync(
+    const packagePaths = globFiles(
       [
         '**/package.json',
         // not load node_modules
-        '!**/node_modules',
+        '!**/node_modules/**',
         // not load files in .xxx/
-        '!**/+(.*)/**',
+        '!**/.*/**',
         // not load coverage
-        '!**/coverage',
+        '!**/coverage/**',
         ...(realOptions.extraFilePattern || []),
       ],
-      {
-        cwd: baseDir,
-        deep: realOptions.deep,
-      },
+      { cwd: baseDir, deep: realOptions.deep },
     );
     const moduleDirSet = new Set<string>();
     for (const packagePath of packagePaths) {

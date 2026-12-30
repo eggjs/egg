@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import globby from 'globby';
 import { describe, it } from 'vite-plus/test';
 
 import { RealLoaderFS } from '../src/index.ts';
@@ -26,11 +25,11 @@ describe('test/loader_fs.test.ts', () => {
 
   it('should wrap readJSON/glob/loadFile with current loader behavior', async () => {
     const packagePath = path.join(baseDir, 'package.json');
-    const patterns = ['*.js', '!null.js'];
+    const patterns = ['*.js', '!*-error.js'];
     const yamlPath = path.join(baseDir, 'plain.yml');
 
     assert.deepEqual(loaderFS.readJSON(packagePath), JSON.parse(fs.readFileSync(packagePath, 'utf8')));
-    assert.deepEqual(loaderFS.glob(patterns, { cwd: baseDir }).sort(), globby.sync(patterns, { cwd: baseDir }).sort());
+    assert.deepEqual(loaderFS.glob(patterns, { cwd: baseDir }), ['object.js']);
     assert.deepEqual(await loaderFS.loadFile(packagePath), JSON.parse(fs.readFileSync(packagePath, 'utf8')));
     assert.deepEqual(await loaderFS.loadFile(path.join(baseDir, 'object.js')), { a: 1 });
     assert.deepEqual(await loaderFS.loadFile(yamlPath), fs.readFileSync(yamlPath));

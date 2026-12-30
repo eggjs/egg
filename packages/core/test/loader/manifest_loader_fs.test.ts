@@ -171,7 +171,7 @@ describe('test/loader/manifest_loader_fs.test.ts', () => {
     await assert.rejects(() => loaderFS.loadFile(missingPath), /ENOENT/);
   });
 
-  it('passes common globby matching options to manifest glob matching', async () => {
+  it('passes common glob matching options to manifest glob matching', async () => {
     const baseDir = await createTempDir(createdDirs, 'egg-manifest-loader-fs-glob-options-');
     const serviceDir = path.join(baseDir, 'app/service');
     const store = ManifestStore.fromBundle(

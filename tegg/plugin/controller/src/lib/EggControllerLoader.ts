@@ -1,9 +1,9 @@
 import path from 'node:path';
 
 import type { EggProtoImplClass } from '@eggjs/core-decorator';
+import { globFiles } from '@eggjs/loader-fs/glob';
 import { LoaderUtil } from '@eggjs/tegg-loader';
 import type { Loader } from '@eggjs/tegg-types';
-import globby from 'globby';
 
 export class EggControllerLoader implements Loader {
   private readonly controllerDir: string;
@@ -14,16 +14,10 @@ export class EggControllerLoader implements Loader {
 
   async load(): Promise<EggProtoImplClass[]> {
     const filePattern = LoaderUtil.filePattern();
-    let files: string[];
-    try {
-      const httpControllers = (await globby(filePattern, { cwd: this.controllerDir })).map((file) =>
-        path.join(this.controllerDir, file),
-      );
-      files = httpControllers;
-    } catch {
-      files = [];
-      // app/controller dir not exists
-    }
+    // empty when the app/controller dir not exists
+    const files = globFiles(filePattern, { cwd: this.controllerDir }).map((file) =>
+      path.join(this.controllerDir, file),
+    );
     const protoClassList: EggProtoImplClass[] = [];
     for (const file of files) {
       const fileClazzList = await LoaderUtil.loadFile(file);

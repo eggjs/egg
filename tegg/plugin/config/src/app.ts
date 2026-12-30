@@ -60,8 +60,11 @@ export default class App implements ILifecycleBoot {
     let appReadModuleOptions = readModuleOptions;
     if (outDir) {
       const extraFilePattern = readModuleOptions.extraFilePattern || [];
-      const excludePattern = `!**/${outDir}`;
-      if (!extraFilePattern.includes(excludePattern)) {
+      const outDirPath = path.relative(this.app.baseDir, path.resolve(this.app.baseDir, outDir));
+      // `.` and `../dist` have no directory in the app to exclude
+      const isInApp = outDirPath && !outDirPath.startsWith('..') && !path.isAbsolute(outDirPath);
+      const excludePattern = `!**/${outDirPath.replaceAll(path.sep, '/')}`;
+      if (isInApp && !extraFilePattern.includes(excludePattern)) {
         appReadModuleOptions = {
           ...readModuleOptions,
           extraFilePattern: [...extraFilePattern, excludePattern],
@@ -79,7 +82,7 @@ export default class App implements ILifecycleBoot {
       },
     );
 
-    // Try to use manifest for module references (skip expensive globby scan)
+    // Try to use manifest for module references (skip expensive directory scan)
     const manifest = this.app.loader.manifest;
     const manifestTegg = manifest.getExtension(TEGG_MANIFEST_KEY) as TeggManifest | undefined;
 

@@ -4,8 +4,9 @@ import path from 'node:path';
 import { debuglog } from 'node:util';
 
 import { importModule } from '@eggjs/utils';
-import globby from 'globby';
 import { readJSONSync } from 'utility';
+
+import { globFiles, type GlobFilesOptions } from './glob.ts';
 
 const debug = debuglog('egg/loader-fs');
 
@@ -40,7 +41,7 @@ function isEnvironmentTeardownError(e: unknown): boolean {
   return false;
 }
 
-export type LoaderFSGlobOptions = globby.GlobbyOptions;
+export type LoaderFSGlobOptions = GlobFilesOptions;
 
 export interface LoaderFS {
   exists(filepath: string): boolean;
@@ -75,7 +76,7 @@ export class RealLoaderFS implements LoaderFS {
   }
 
   glob(patterns: string | string[], options?: LoaderFSGlobOptions): string[] {
-    return globby.sync(patterns, options);
+    return globFiles(patterns, options);
   }
 
   async loadFile(filepath: string): Promise<unknown> {

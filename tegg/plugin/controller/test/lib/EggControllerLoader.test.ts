@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { globFiles } from '@eggjs/loader-fs/glob';
 import { ControllerMetadataUtil } from '@eggjs/tegg';
 import { LoaderUtil } from '@eggjs/tegg-loader';
-import globby from 'globby';
 import { describe, it, expect } from 'vite-plus/test';
 
 import { EggControllerLoader } from '../../src/lib/EggControllerLoader.ts';
@@ -12,7 +12,7 @@ import { getFixtures } from '../utils.ts';
 describe('plugin/controller/test/lib/EggModuleLoader.test.ts', () => {
   it('keeps the MCP test entry out of Tegg module discovery', () => {
     const root = path.resolve(import.meta.dirname, '../..');
-    const files = globby.sync(LoaderUtil.filePattern(), { cwd: root }).map((file) => path.resolve(root, file));
+    const files = globFiles(LoaderUtil.filePattern(), { cwd: root, absolute: true });
     expect(files).toContain(fileURLToPath(import.meta.resolve('@eggjs/controller-plugin/lib/runtimeProtos')));
     expect(files).not.toContain(fileURLToPath(import.meta.resolve('@eggjs/controller-plugin/test/mcp')));
   });

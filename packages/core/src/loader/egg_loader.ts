@@ -6,10 +6,10 @@ import { debuglog, inspect } from 'node:util';
 import { extend } from '@eggjs/extend2';
 import { Request, Response, Application, Context as KoaContext } from '@eggjs/koa';
 import { RealLoaderFS, type LoaderFS } from '@eggjs/loader-fs';
+import { globFiles } from '@eggjs/loader-fs/glob';
 import { pathMatching, type PathMatchingOptions } from '@eggjs/path-matching';
 import { isESM, isSupportTypeScript } from '@eggjs/utils';
 import type { Logger } from 'egg-logger';
-import globby from 'globby';
 import { isAsyncFunction, isClass, isGeneratorFunction, isObject, isPromise } from 'is-type-of';
 import { homedir } from 'node-homedir';
 import { now, diff } from 'performance-ms';
@@ -1937,7 +1937,7 @@ export class EggLoader {
 
     manifest.fileDiscovery[dirKey] =
       fs.existsSync(directory) && fs.statSync(directory).isDirectory()
-        ? globby.sync(FileLoader.getDefaultMatch(), { cwd: directory }).sort()
+        ? globFiles(FileLoader.getDefaultMatch(), { cwd: directory }).sort()
         : [];
     return manifest.fileDiscovery[dirKey];
   }

@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { createFileMatcher } from '@eggjs/loader-fs/glob';
 import type { ILifecycleBoot, Agent } from 'egg';
-import multimatch from 'multimatch';
 import { exists } from 'utility';
 
 import { isTimingFile } from './utils.ts';
@@ -53,6 +53,9 @@ export default class AgentBoot implements ILifecycleBoot {
 
     ignoreReloadFileDirs = ignoreReloadFileDirs.concat(config.ignoreDirs).map((dir) => path.resolve(baseDir, dir));
 
+    // a wrong pattern should fail here, not when a file changes
+    const shouldReload = config.reloadPattern && createFileMatcher(config.reloadPattern);
+
     let reloadTimer: NodeJS.Timeout | undefined;
     const reloadFile = (info: any) => {
       clearTimeout(reloadTimer);
@@ -88,7 +91,7 @@ export default class AgentBoot implements ILifecycleBoot {
       }
 
       // don't reload if don't match
-      if (config.reloadPattern && multimatch(info.path, config.reloadPattern).length === 0) {
+      if (shouldReload && !shouldReload(info.path)) {
         return;
       }
 

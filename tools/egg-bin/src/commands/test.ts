@@ -6,12 +6,12 @@ import { importResolve, detectType, EggType, ImportResolveError } from '@eggjs/u
 import { Args, Flags } from '@oclif/core';
 // @ts-expect-error no types
 import ciParallelVars from 'ci-parallel-vars';
-import globby from 'globby';
 import { getChangedFilesForRoots } from 'jest-changed-files';
 import { startVitest } from 'vitest/node';
 import type { InlineConfig as VitestConfig } from 'vitest/node';
 
 import { BaseCommand, ForkError } from '../baseCommand.ts';
+import { findTestFiles } from '../utils.ts';
 
 const debug = debuglog('egg/bin/commands/test');
 
@@ -107,8 +107,7 @@ export default class Test<T extends typeof Test> extends BaseCommand<T> {
     }
 
     // expand glob and skip node_modules and fixtures
-    let files = globby.sync(pattern, { cwd: flags.base });
-    files.sort();
+    let files = findTestFiles(pattern, flags.base);
 
     if (files.length === 0) {
       console.log('No test files found with pattern %o', pattern);
@@ -136,12 +135,8 @@ export default class Test<T extends typeof Test> extends BaseCommand<T> {
       );
     }
 
-    // convert to absolute paths relative to base
     // vitest include patterns require forward slashes, even on Windows
-    files = files.map((f) => {
-      const abs = path.isAbsolute(f) ? f : path.join(flags.base, f);
-      return abs.replace(/\\/g, '/');
-    });
+    files = files.map((f) => f.replace(/\\/g, '/'));
 
     // expose timeout to test fixtures (e.g. for testing timeout behavior)
     process.env.EGG_BIN_TIMEOUT = String(flags.timeout);

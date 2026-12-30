@@ -171,6 +171,24 @@ describe('test/ModuleConfig.test.ts', () => {
           { path: path.join(fixturesPath, 'app/module-a'), name: 'moduleA', package: 'module-a' },
         ]);
       });
+
+      it('should ignore modules deeper than options.deep', () => {
+        const fixturesPath = path.join(__dirname, './fixtures/apps/app-with-modules');
+        const extraFilePattern = ['!**/dist'];
+        // app/module-a/package.json
+        assert.equal(ModuleConfigUtil.readModuleReference(fixturesPath, { deep: 3, extraFilePattern }).length, 1);
+        assert.equal(ModuleConfigUtil.readModuleReference(fixturesPath, { deep: 2, extraFilePattern }).length, 0);
+      });
+
+      it('should support extraFilePattern outside of the app or below options.deep', () => {
+        const fixturesPath = path.join(__dirname, './fixtures/apps/app-with-modules');
+        const moduleA = { path: path.join(fixturesPath, 'app/module-a'), name: 'moduleA', package: 'module-a' };
+        const readModules = (baseDir: string, extraFilePattern: string[]) =>
+          ModuleConfigUtil.readModuleReference(path.join(fixturesPath, baseDir), { deep: 2, extraFilePattern });
+        assert.deepStrictEqual(readModules('.', ['app/*/package.json']), [moduleA]);
+        assert.deepStrictEqual(readModules('app/module-a', ['!*.json', '../../app/**/package.json']), [moduleA]);
+        assert.deepStrictEqual(readModules('.', ['app/*/package.json', '!**/{module-a,*.test.ts}']), []);
+      });
     });
   });
 

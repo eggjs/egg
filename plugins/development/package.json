@@ -48,7 +48,7 @@
     "access": "public"
   },
   "dependencies": {
-    "multimatch": "catalog:",
+    "@eggjs/loader-fs": "workspace:*",
     "utility": "catalog:"
   },
   "devDependencies": {

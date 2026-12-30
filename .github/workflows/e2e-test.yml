@@ -116,7 +116,7 @@ jobs:
               cp -r dist/* .
               rm -rf dist
               # Remove the now-redundant .ts sources so the bundler scans only .js. With
-              # both present, tegg's globby picks up the .ts AND .js of the same class as
+              # both present, the tegg loader picks up the .ts AND .js of the same class as
               # two modules (the "duplicate proto" hazard): a decorated class is bundled
               # twice and only one copy's filePath is corrected, which breaks AOP advice
               # resolution on restore (e.g. "Aop Advice(AsyncTimer) not found in loadUnits").

@@ -47,7 +47,7 @@ export default {
 };
 ```
 
-`extraFilePattern` 使用 [globby](https://github.com/sindresorhus/globby) 语法，以 `!` 开头表示排除。
+`extraFilePattern` 使用 [globstar](https://github.com/shulaoda/globstar#syntax) 语法，以 `!` 开头表示排除，写目录名即表示目录下的所有文件。
 
 ```
 app/

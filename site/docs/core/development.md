@@ -354,7 +354,7 @@ For more options of setting up debug in VSCode, please refer to [Node.js Debuggi
 
 If you would like to know more about local development, like customizing a local development tool for your team, please refer to [egg-bin].
 
-[glob]: https://www.npmjs.com/package/glob
+[glob]: https://github.com/shulaoda/globstar#syntax
 [egg-bin]: https://github.com/eggjs/egg-bin
 [vscode]: https://code.visualstudio.com
 [legacy protocol]: https://github.com/buggerjs/bugger-v8-client/blob/master/PROTOCOL.md
