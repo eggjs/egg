@@ -1,9 +1,8 @@
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { SyncOptions, SyncResult } from 'execa';
-import { execaCommandSync } from 'execa';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vite-plus/test';
 
 const SRC_PATH = path.join(import.meta.dirname, '../src');
@@ -15,18 +14,12 @@ const genPathWithSubfolder = path.join(import.meta.dirname, 'subfolder', project
 const tempDirPrefix = path.join(tmpdir(), 'my-app-temp-');
 const tempDir = fs.mkdtempSync(tempDirPrefix);
 
-const run = <SO extends SyncOptions>(args: string[], options?: SO): SyncResult<SO> => {
-  options = options
-    ? {
-        ...options,
-        env: {
-          ...options.env,
-          // ignore NODE_OPTIONS
-          NODE_OPTIONS: undefined,
-        },
-      }
-    : undefined;
-  return execaCommandSync(`node ${CLI_PATH} ${args.join(' ')}`, options);
+// ignore NODE_OPTIONS
+const env = { ...process.env, NODE_OPTIONS: undefined };
+
+const run = (args: string[], options?: { cwd: string }) => {
+  const stdout = execFileSync(process.execPath, [CLI_PATH, ...args], { ...options, env, encoding: 'utf8' });
+  return { stdout };
 };
 
 // Helper to create a non-empty directory
@@ -139,20 +132,21 @@ test
     const mockDir = path.join(monoRepoDir, 'plugins/mock');
     const binDir = path.join(monoRepoDir, 'tools/egg-bin');
     const tracerDir = path.join(monoRepoDir, 'plugins/tracer');
-    execaCommandSync(`pnpm link ${mockDir} ${eggDir} ${binDir} ${tracerDir}`, {
+    execSync(`pnpm link ${mockDir} ${eggDir} ${binDir} ${tracerDir}`, {
       cwd: projectDir,
-      env: { NODE_OPTIONS: undefined },
+      env,
     });
-    // execaCommandSync(`pnpm install`, { cwd: projectDir });
-    const { stdout: testStdout } = execaCommandSync('pnpm test:local', {
+    // execSync(`pnpm install`, { cwd: projectDir });
+    const testStdout = execSync('pnpm test:local', {
+      encoding: 'utf8',
       cwd: projectDir,
-      env: { NODE_OPTIONS: undefined },
+      env,
     });
     expect(testStdout).toContain('2 passed');
     // run typecheck
-    execaCommandSync('pnpm typecheck', {
+    execSync('pnpm typecheck', {
       cwd: projectDir,
-      env: { NODE_OPTIONS: undefined },
+      env,
     });
   });
 
@@ -179,27 +173,26 @@ test
     // const mockDir = path.join(monoRepoDir, 'plugins/mock');
     // const binDir = path.join(monoRepoDir, 'tools/egg-bin');
     // const tracerDir = path.join(monoRepoDir, 'plugins/tracer');
-    execaCommandSync(`pnpm install`, {
+    execSync(`pnpm install`, {
       cwd: projectDir,
-      stdout: 'inherit',
-      stderr: 'inherit',
-      env: { NODE_OPTIONS: undefined },
+      stdio: 'inherit',
+      env,
     });
-    // execaCommandSync(`pnpm link ${mockDir} ${eggDir} ${binDir} ${tracerDir} ${teggDir}`, {
+    // execSync(`pnpm link ${mockDir} ${eggDir} ${binDir} ${tracerDir} ${teggDir}`, {
     //   cwd: projectDir,
-    //   stdout: 'inherit',
-    //   stderr: 'inherit',
-    //   env: { NODE_OPTIONS: undefined }, // enable tegg plugins for test
+    //   stdio: 'inherit',
+    //   env, // enable tegg plugins for test
     // });
-    const { stdout: testStdout } = execaCommandSync('pnpm test:local', {
+    const testStdout = execSync('pnpm test:local', {
+      encoding: 'utf8',
       cwd: projectDir,
-      env: { NODE_OPTIONS: undefined, DISABLE_TEGG_PLUGINS: 'false' }, // enable tegg plugins for test
+      env: { ...env, DISABLE_TEGG_PLUGINS: 'false' }, // enable tegg plugins for test
     });
     expect(testStdout).toContain('2 passed');
     // run typecheck
-    execaCommandSync('pnpm typecheck', {
+    execSync('pnpm typecheck', {
       cwd: projectDir,
-      env: { NODE_OPTIONS: undefined },
+      env,
     });
   });
 

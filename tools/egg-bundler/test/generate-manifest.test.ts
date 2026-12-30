@@ -1,11 +1,14 @@
+import { execFile, fork } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 
-import { execaNode } from 'execa';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
+const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = path.join(__dirname, '..', 'src/scripts/generate-manifest.mjs');
 
@@ -69,11 +72,9 @@ describe('generate-manifest subprocess', () => {
       env: 'prod',
     };
 
-    await execaNode(SCRIPT_PATH, [], {
-      input: JSON.stringify(payload),
-      stdin: 'pipe',
-      timeout: 5_000,
-    });
+    const running = execFileAsync(process.execPath, [SCRIPT_PATH], { timeout: 5_000 });
+    running.child.stdin!.end(JSON.stringify(payload));
+    await running;
 
     const startOptions = JSON.parse(await fs.readFile(path.join(tmpApp, 'start-options.json'), 'utf8')) as {
       metadataOnly?: boolean;
@@ -82,5 +83,34 @@ describe('generate-manifest subprocess', () => {
     await expect(fs.stat(path.join(tmpApp, '.egg/manifest.json'))).resolves.toBeTruthy();
     await expect(fs.stat(path.join(tmpApp, 'app-close-called'))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(fs.stat(path.join(tmpApp, 'before-close-called'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('exits without a manifest when the parent process is gone', async () => {
+    tmpApp = await createReproApp();
+    const frameworkPath = path.join(tmpApp, 'slow-framework.mjs');
+    await fs.writeFile(
+      frameworkPath,
+      `
+import { setTimeout } from 'node:timers/promises';
+
+import { start as startFramework } from './framework.mjs';
+
+export async function start(options) {
+  process.send('starting');
+  await setTimeout(3000);
+  return startFramework(options);
+}
+`,
+    );
+
+    const child = fork(SCRIPT_PATH, { execArgv: [], stdio: ['pipe', 'inherit', 'inherit', 'ipc'] });
+    child.stdin!.end(JSON.stringify({ baseDir: tmpApp, frameworkEntry: pathToFileURL(frameworkPath).href }));
+    await once(child, 'message');
+    const exited = once(child, 'exit');
+    // The channel closes in the same way when the parent process dies.
+    child.disconnect();
+
+    expect(await exited).toEqual([1, null]);
+    await expect(fs.stat(path.join(tmpApp, '.egg/manifest.json'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

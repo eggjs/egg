@@ -46,8 +46,7 @@
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
     "@eggjs/tracer": "workspace:*",
-    "egg": "workspace:*",
-    "execa": "catalog:"
+    "egg": "workspace:*"
   },
   "engines": {
     "node": ">=22.18.0"

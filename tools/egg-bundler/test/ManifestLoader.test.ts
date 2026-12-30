@@ -457,6 +457,22 @@ describe('ManifestLoader', () => {
     );
   });
 
+  it('rejects when the framework fails to start', async () => {
+    const { appDir, frameworkDir } = await createFrameworkFixture();
+    await fsp.writeFile(
+      path.join(frameworkDir, 'src/index.js'),
+      "export async function start() { throw new Error('start failed'); }\n",
+    );
+    const loader = new ManifestLoader({
+      baseDir: appDir,
+      framework: frameworkDir,
+      autoGenerate: true,
+      execArgv: [],
+    });
+
+    await expect(loader.load()).rejects.toThrow('[@eggjs/egg-bundler] manifest generation failed with exit code 1');
+  });
+
   it.each([
     { execArgv: ['--import', 'vite-plus/register'], nodeOptions: '' },
     { execArgv: ['--import=@oxc-node/core/register'], nodeOptions: '' },
