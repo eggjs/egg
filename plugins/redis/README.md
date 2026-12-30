@@ -132,7 +132,7 @@ See [ioredis API Documentation](https://github.com/redis/ioredis#basic-usage) fo
 
 ### Customize `ioredis` version
 
-`@eggjs/redis` using `ioredis@5` now, if you want to use other version of iovalkey or ioredis,
+`@eggjs/redis` using `ioredis@6` now, if you want to use other version of iovalkey or ioredis,
 you can pass the instance by `config.redis.Redis`:
 
 ```ts

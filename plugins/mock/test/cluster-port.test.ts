@@ -83,6 +83,22 @@ describe('test/cluster-port.test.ts', () => {
     await Promise.all([assertAddress(app), assertAddress(other)]);
   });
 
+  it('should not choose ports that the system gives to other processes', async () => {
+    const app = createApp();
+    const other = createApp();
+    await Promise.all([app.ready(), other.ready()]);
+    const ports = [app, other].flatMap((cluster) => [
+      cluster.port,
+      cluster.getAppInstanceProperty('options').clusterPort,
+    ]);
+    // Linux gives random free ports from 32768, macOS and Windows from 49152.
+    assert.deepEqual(
+      ports.filter((port) => port >= 32768),
+      [],
+    );
+    assert.equal(new Set(ports).size, 4);
+  });
+
   it('should keep a cluster that replaces a closing one', async () => {
     // On Windows, close() waits for the workers after the master has exited.
     vi.spyOn(os, 'platform').mockReturnValue('win32');
