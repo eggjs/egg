@@ -65,6 +65,10 @@ lifecycle, runs `loadMetadata()` hooks, and the manifest generation child
 process exits after writing the manifest, so registered `beforeClose` hooks do
 not run.
 
+If the child process loses its IPC connection to the bundler, it exits with
+code 1. If manifest generation fails, the bundler reports the child's nonzero
+exit code or termination signal.
+
 ## Options
 
 | Option                        | Description                                                                     |
