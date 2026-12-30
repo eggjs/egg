@@ -126,7 +126,7 @@
 "merge-descriptors" = "^2.0.0"
 "mm" = "^4.0.2"
 "mri" = "^1.2.0"
-"multimatch" = "^7.0.0"
+"multimatch" = "^8.0.0"
 "mustache" = "^4.2.0"
 "mysql2" = "^3.27.0"
 "nanoid" = "^5.1.16"
