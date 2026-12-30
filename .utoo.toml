@@ -126,7 +126,7 @@
 "marked" = "^17.0.6"
 "matcher" = "^4.0.0"
 "merge-descriptors" = "^2.0.0"
-"methods" = "^1.1.2"
+"methods" = "^2.0.0"
 "mm" = "^4.0.2"
 "mri" = "^1.2.0"
 "multimatch" = "^7.0.0"
