@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process';
+import { execFile, fork } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -82,5 +83,34 @@ describe('generate-manifest subprocess', () => {
     await expect(fs.stat(path.join(tmpApp, '.egg/manifest.json'))).resolves.toBeTruthy();
     await expect(fs.stat(path.join(tmpApp, 'app-close-called'))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(fs.stat(path.join(tmpApp, 'before-close-called'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('exits without a manifest when the parent process is gone', async () => {
+    tmpApp = await createReproApp();
+    const frameworkPath = path.join(tmpApp, 'slow-framework.mjs');
+    await fs.writeFile(
+      frameworkPath,
+      `
+import { setTimeout } from 'node:timers/promises';
+
+import { start as startFramework } from './framework.mjs';
+
+export async function start(options) {
+  process.send('starting');
+  await setTimeout(3000);
+  return startFramework(options);
+}
+`,
+    );
+
+    const child = fork(SCRIPT_PATH, { execArgv: [], stdio: ['pipe', 'inherit', 'inherit', 'ipc'] });
+    child.stdin!.end(JSON.stringify({ baseDir: tmpApp, frameworkEntry: pathToFileURL(frameworkPath).href }));
+    await once(child, 'message');
+    const exited = once(child, 'exit');
+    // The channel closes in the same way when the parent process dies.
+    child.disconnect();
+
+    expect(await exited).toEqual([1, null]);
+    await expect(fs.stat(path.join(tmpApp, '.egg/manifest.json'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

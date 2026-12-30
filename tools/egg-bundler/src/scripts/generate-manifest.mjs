@@ -78,6 +78,9 @@ async function main() {
   process.exit(0);
 }
 
+// The bundler is gone: stop loading the app and do not write its manifest.
+process.once('disconnect', () => process.exit(1));
+
 main().catch((err) => {
   console.error('[bundler-manifest] generation failed:', err);
   process.exit(1);

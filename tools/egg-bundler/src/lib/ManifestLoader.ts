@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import fsp from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -187,17 +187,19 @@ export class ManifestLoader {
     };
     debug('generate-manifest: %o', payload);
 
-    const child = spawn(process.execPath, [...this.#buildExecArgv(), scriptPath], {
-      stdio: ['pipe', 'inherit', 'inherit'],
+    // The script exits when the IPC channel closes, so it does not outlive this process.
+    const child = fork(scriptPath, {
+      execArgv: this.#buildExecArgv(),
+      stdio: ['pipe', 'inherit', 'inherit', 'ipc'],
       env: {
         ...process.env,
         EGG_MANIFEST: 'true',
       },
     });
     // The child can exit before it reads stdin. The exit code below reports that failure.
-    child.stdin.on('error', (err) => debug('write to generate-manifest failed: %s', err));
-    child.stdin.end(JSON.stringify(payload));
-    const [code, signal] = await once(child, 'close');
+    child.stdin!.on('error', (err) => debug('write to generate-manifest failed: %s', err));
+    child.stdin!.end(JSON.stringify(payload));
+    const [code, signal] = await once(child, 'exit');
     if (code !== 0) {
       throw new Error(`[@eggjs/egg-bundler] manifest generation failed with ${signal ?? `exit code ${code}`}`);
     }
