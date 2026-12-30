@@ -44,7 +44,7 @@
   "devDependencies": {
     "@eggjs/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "path-to-regexp-v8": "npm:path-to-regexp@^8.3.0",
+    "path-to-regexp-v8": "npm:path-to-regexp@^9.0.0",
     "typescript": "catalog:"
   },
   "engines": {
