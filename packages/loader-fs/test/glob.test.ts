@@ -197,7 +197,7 @@ describe('test/glob.test.ts', () => {
     const isMatch = (pattern: string, file: string) => createFileMatcher(pattern)(file);
     assert(isMatch('[(|)]a.js', '(a.js'));
     assert(isMatch('[id]/*.js', 'i/a.js'));
-    assert(isMatch('[id]/*.js', '[id]/a.js'));
+    assert(!isMatch('[id]/*.js', '[id]/a.js'));
     assert(isMatch('\\[id\\]/*.js', '[id]/a.js'));
     assert(isMatch('{a}.js', '{a}.js'));
     assert(isMatch('(a,b|c).js', 'a,b.js'));

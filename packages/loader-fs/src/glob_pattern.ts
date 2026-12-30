@@ -44,8 +44,7 @@ export function expandPattern(pattern: string): string[] {
         throw unsupported(token);
     }
     if (token.startsWith('[') && token.includes('[:')) throw unsupported('[:');
-    // globby matches a directory with the name `[id]` as well
-    return /^\[\w+\]$/.test(token) ? [token, escapeGlob(token)] : [token];
+    return [token];
   }
 
   function readGroup(separator: string, end: string): string[] {
