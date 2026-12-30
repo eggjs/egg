@@ -129,7 +129,7 @@
 "multimatch" = "^7.0.0"
 "mustache" = "^4.2.0"
 "mysql2" = "^3.27.0"
-"nanoid" = "^5.1.16"
+"nanoid" = "^6.0.2"
 "node-homedir" = "^2.0.0"
 "nunjucks" = "^3.2.5"
 "nunjucks-markdown" = "^2.0.1"
