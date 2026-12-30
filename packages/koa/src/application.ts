@@ -133,12 +133,12 @@ export class Application extends Emitter {
   /**
    * Shorthand for:
    *
-   *    http.createServer(app.callback()).listen(...)
+   *    http.createServer({ optimizeEmptyRequests: true }, app.callback()).listen(...)
    */
   // oxlint-disable-next-line typescript/no-explicit-any
   listen(...args: any[]): http.Server {
     debug('listen with args: %o', args);
-    const server = http.createServer(this.callback());
+    const server = http.createServer({ optimizeEmptyRequests: true }, this.callback());
     return server.listen(...args);
   }
 
