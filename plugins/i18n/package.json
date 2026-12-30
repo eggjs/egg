@@ -52,13 +52,11 @@
   "dependencies": {
     "@eggjs/utils": "workspace:*",
     "humanize-ms": "catalog:",
-    "ini": "catalog:",
     "js-yaml": "catalog:",
     "utility": "catalog:"
   },
   "devDependencies": {
     "@eggjs/mock": "workspace:*",
-    "@types/ini": "catalog:",
     "@types/js-yaml": "catalog:",
     "@types/node": "catalog:",
     "egg": "workspace:*",

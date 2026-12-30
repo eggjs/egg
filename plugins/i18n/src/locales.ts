@@ -3,13 +3,12 @@ import path from 'node:path';
 import { debuglog } from 'node:util';
 
 import { importModule } from '@eggjs/utils';
-import ini from 'ini';
 import yaml from 'js-yaml';
 import { exists, readJSON } from 'utility';
 
 import type I18nApplication from './app/extend/application.ts';
 import type { I18nConfig } from './config/config.default.ts';
-import { formatLocale, isObject } from './utils.ts';
+import { formatLocale, isObject, parseProperties } from './utils.ts';
 
 const debug = debuglog('egg/i18n/locales');
 
@@ -43,7 +42,7 @@ export async function loadLocaleResources(app: I18nApplication, options: I18nCon
       } else if (name.endsWith('.json')) {
         resource = flattening(await readJSON(filepath));
       } else if (name.endsWith('.properties')) {
-        resource = ini.parse(await fs.readFile(filepath, 'utf8'));
+        resource = parseProperties(await fs.readFile(filepath, 'utf8'));
       } else if (name.endsWith('.yml') || name.endsWith('.yaml')) {
         resource = flattening(yaml.load(await fs.readFile(filepath, 'utf8')));
       }
