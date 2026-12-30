@@ -37,34 +37,32 @@ interface GlobTask {
  * Find the files that match the patterns, `user.js` comes before `user/profile.js`.
  *
  * On top of the globstar syntax:
- * - A `!` pattern leaves out files that the patterns before it match.
+ * - A pattern that starts with `!` leaves out files that the patterns before it match, `!(a|b)` as well.
  * - A directory stands for all files in it, e.g. `!**\/dist` leaves out everything below any `dist`.
  * - `(a|b)`, `@(a|b)` and `?(a|b)` work like braces. Other extended globs throw a `TypeError`.
- * - Patterns can be absolute or point outside of `cwd`.
+ * - Patterns can be absolute or point outside of `cwd`. `!**\/dist` only leaves out files in `cwd`.
  */
 export function globFiles(patterns: string | string[], options: GlobFilesOptions = {}): string[] {
-  const { cwd = process.cwd(), ignore, caseSensitiveMatch = true, deep, absolute, ...rest } = options;
-  const tasks = createTasks(patterns, ignore, cwd);
+  const { cwd = process.cwd(), ignore: ignored, caseSensitiveMatch = true, deep, absolute, ...rest } = options;
+  const tasks = createTasks(patterns, ignored, cwd);
   if (!fs.existsSync(cwd)) return [];
 
   const files = new Set<string>();
   for (const task of tasks) {
-    const maxLevels = getMaxLevels(task, deep);
-    // globstar can't leave the directory to search, so start from a parent directory for `../`
-    const parent = task.include
-      .map((pattern) => /^(?:\.\.\/)*/.exec(pattern)![0])
-      .sort()
-      .at(-1)!;
-    const root = path.resolve(cwd, parent);
-    const found = globSync(rebase(task.include, cwd, root), {
-      ...rest,
-      cwd: root,
-      ignore: rebase(task.ignore, cwd, root),
-      caseInsensitive: !caseSensitiveMatch,
-    });
+    const root = findRoot(task, cwd);
+    const { include, ignore } = rebase(task, cwd, root);
+    const found = groupByMaxLevels(include, deep).flatMap(([maxLevels, patterns]) =>
+      globSync(patterns, {
+        ...rest,
+        cwd: root,
+        // don't even read directories that are too deep
+        ignore: maxLevels < MAX_LEVELS ? [...ignore, `${'*/'.repeat(maxLevels)}**`] : ignore,
+        caseInsensitive: !caseSensitiveMatch,
+      }),
+    );
     for (const name of sortByLevel(found)) {
-      const file = parent ? toRelative(path.join(root, name), cwd) : name;
-      if (countLevels(file) <= maxLevels) files.add(absolute ? path.resolve(cwd, file) : file);
+      const file = path.join(root, name);
+      files.add(absolute ? file : toRelative(file, cwd));
     }
   }
   return [...files];
@@ -77,31 +75,38 @@ export function createFileMatcher(
   patterns: string | string[],
   options: FileMatcherOptions = {},
 ): (file: string) => boolean {
-  const { cwd, dot = false, ignore, caseSensitiveMatch = true, deep, ...rest } = options;
-  const caseInsensitive = !caseSensitiveMatch;
-  const matchers = createTasks(patterns, ignore, cwd).map((task) => ({
-    maxLevels: getMaxLevels(task, deep),
-    include: compileMatcher(task.include, { ...rest, dot, caseInsensitive }),
-    ignore: task.ignore.length > 0 ? compileMatcher(task.ignore, { ...rest, dot: true, caseInsensitive }) : undefined,
-  }));
-  return (file) =>
-    matchers.some(({ maxLevels, include, ignore }) => {
-      return countLevels(file) <= maxLevels && include.match(file) && !ignore?.match(file);
-    });
+  const { cwd, ignore: ignored, ...rest } = options;
+  const matchers = createTasks(patterns, ignored, cwd).map((task) => {
+    if (!cwd) return compileTask(task, rest);
+    const root = findRoot(task, cwd);
+    const isMatch = compileTask(rebase(task, cwd, root), rest);
+    return root === path.resolve(cwd) ? isMatch : (file: string) => isMatch(toRelative(path.resolve(cwd, file), root));
+  });
+  return (file) => matchers.some((isMatch) => isMatch(file));
 }
 
-const EMPTY_SEGMENT = /^(?:\/|$)|\/(?:\/|$)/;
+function compileTask({ include, ignore }: GlobTask, options: FileMatcherOptions): (file: string) => boolean {
+  const { dot = false, caseSensitiveMatch = true, deep, ...rest } = options;
+  const caseInsensitive = !caseSensitiveMatch;
+  const groups = groupByMaxLevels(include, deep).map(([maxLevels, patterns]) => ({
+    maxLevels,
+    matcher: compileMatcher(patterns, { ...rest, dot, caseInsensitive }),
+  }));
+  const ignored = ignore.length > 0 ? compileMatcher(ignore, { ...rest, dot: true, caseInsensitive }) : undefined;
+  return (file) => {
+    const levels = file.replaceAll(path.sep, '/').split('/').length;
+    return groups.some(({ maxLevels, matcher }) => levels <= maxLevels && matcher.match(file)) && !ignored?.match(file);
+  };
+}
 
 function createTasks(patterns: string | string[], ignore: string[] = [], cwd?: string): GlobTask[] {
   const tasks: GlobTask[] = [];
   let ignored: string[] = [];
   const list = [patterns, [ignore].flat().map((pattern) => `!${pattern}`)].flat();
   for (const pattern of list.reverse()) {
-    const body = pattern.replace(/^!+/, '');
-    const expanded = expandPattern(body)
-      // `?(a)/b` => `/b` and `a/b`, there is no path without a name before the `/`
-      .filter((item) => !EMPTY_SEGMENT.test(item) || EMPTY_SEGMENT.test(body))
-      .map((item) => normalizePattern(item, cwd));
+    // `!!(a)` comes from `ignore: ['!(a)']`, keep the unsupported group to throw on it
+    const body = pattern.replace(/^!(?:!(?!\())*/, '');
+    const expanded = expandPattern(body).map((item) => normalizePattern(item, cwd));
     if (pattern.startsWith('!')) {
       const patterns = expanded.flatMap((item) => (hasWildcard(path.posix.basename(item)) ? item : withFiles(item)));
       ignored = [...patterns, ...ignored];
@@ -114,42 +119,58 @@ function createTasks(patterns: string | string[], ignore: string[] = [], cwd?: s
 }
 
 function normalizePattern(pattern: string, cwd?: string): string {
-  const relative = cwd !== undefined && path.isAbsolute(pattern) ? toRelative(pattern, cwd) : pattern;
-  return path.posix
-    .normalize(relative)
-    .replace(/(?<=.)\/$/, '')
-    .replace(/^\*\*(?=[^/*])/, '**/*');
+  // hide the escapes, on Windows they are separators for `path`
+  const file = pattern.replaceAll('\\', '\0');
+  const relative = cwd && path.isAbsolute(file) ? toRelative(file, cwd).replaceAll('\0', '\\') : pattern;
+  return joinPattern(relative, pattern.endsWith('/') ? '**' : '').replace(/^\*\*(?=[^/*])/, '**/*');
+}
+
+/** `./!a` => `\!a`, a `!` at the start of a pattern would leave files out */
+function joinPattern(...parts: string[]): string {
+  return path.posix.join(...parts).replace(/^!/, '\\!');
 }
 
 /** `dist` => `dist` and `dist/**` */
 function withFiles(pattern: string): string[] {
-  const files = path.posix.join(pattern, '**');
+  const files = joinPattern(pattern, '**');
   return /(?:^|\/)\.\.?$/.test(pattern) ? [files] : [pattern, files];
 }
 
+/** globstar can't leave the directory to search, so start from a parent of `cwd` if a pattern needs it */
+function findRoot({ include, ignore }: GlobTask, cwd: string): string {
+  const parents = include
+    // `../*\/a.js` can match files in `cwd` as well, `../a.js` can't
+    .concat(ignore.filter((pattern) => hasWildcard(pattern) || pattern.includes('\\')))
+    .map((pattern) => /^(?:\.\.\/)*/.exec(pattern)![0]);
+  return path.resolve(cwd, parents.sort().at(-1)!);
+}
+
 /** Make patterns relative to `root` instead of `cwd`, drop the ones that point outside of it */
-function rebase(patterns: string[], cwd: string, root: string): string[] {
+function rebase(task: GlobTask, cwd: string, root: string): GlobTask {
   const prefix = escapeGlob(toRelative(cwd, root));
-  return patterns
-    .map((pattern) => path.posix.join(prefix, pattern))
-    .filter((pattern) => !/^\.\.(?:\/|$)/.test(pattern));
+  const [include, ignore] = [task.include, task.ignore].map((patterns) =>
+    patterns.map((pattern) => joinPattern(prefix, pattern)).filter((pattern) => !/^\.\.(?:\/|$)/.test(pattern)),
+  );
+  return { include, ignore };
 }
 
 function toRelative(file: string, cwd: string): string {
   return path.relative(cwd, file).replaceAll(path.sep, '/');
 }
 
-function getMaxLevels({ include }: GlobTask, deep = Infinity): number {
-  const levels = include.map((pattern) => {
+/** More levels than any real directory has, a larger `deep` is no limit */
+const MAX_LEVELS = 2048;
+
+/** Group patterns by the number of levels that `deep` allows for them */
+function groupByMaxLevels(patterns: string[], deep = Infinity): [maxLevels: number, patterns: string[]][] {
+  const groups = new Map<number, string[]>();
+  for (const pattern of patterns) {
     const segments = pattern.split('/');
     // names before the first wildcard, without the file name if there is none
-    return segments.slice(0, segments.findIndex(hasWildcard)).length;
-  });
-  return Math.max(...levels) + Math.max(deep, 1);
-}
-
-function countLevels(file: string): number {
-  return file.split('/').length;
+    const maxLevels = segments.slice(0, segments.findIndex(hasWildcard)).length + Math.max(deep, 1);
+    groups.set(maxLevels, [...(groups.get(maxLevels) ?? []), pattern]);
+  }
+  return [...groups];
 }
 
 /** Load `user.js` before `user/profile.js`, whatever order the directories are read in */

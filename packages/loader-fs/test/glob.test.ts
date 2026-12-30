@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, it } from 'vite-plus/test';
 import { createFileMatcher, escapeGlob, globFiles, type GlobFilesOptions } from '../src/glob.ts';
 
 const FILES = [
+  '!draft.txt',
   '.hidden/a.js',
   '.hidden.js',
   'README.md',
@@ -68,6 +69,7 @@ describe('test/glob.test.ts', () => {
     assertFiles(['**/*.js', '!**/{dist,node_*}', '!node_modules'], expected);
     assertFiles(['**/*.js', '!**/{dist,*.d.ts}', '!node_modules'], expected);
     assertFiles(['**/*.js', '!**/dist'], expected, { ignore: ['node_modules'] });
+    assertFiles(['**/*.js', '!(**/dist|node_modules)'], expected);
     // a second `!` has no effect
     assertFiles(['**/*.js', '!**/dist'], expected, { ignore: ['!node_modules'] });
   });
@@ -90,6 +92,8 @@ describe('test/glob.test.ts', () => {
     assertFiles('lib', ['lib/util.js', 'lib/dist/util.js']);
     assertFiles('./lib/', ['lib/util.js', 'lib/dist/util.js']);
     assertFiles('lib/dist', ['lib/dist/util.js']);
+    assertFiles('{lib,user}/', ['lib/util.js', 'user/profile.js', 'lib/dist/util.js', 'user/profile/avatar.js']);
+    assertFiles(['**/*.js', '!*/'], ['user.js']);
     for (const pattern of ['.', './', '']) {
       assert.equal(globFiles(pattern, { cwd }).length, FILES.length - 2, pattern);
     }
@@ -101,6 +105,13 @@ describe('test/glob.test.ts', () => {
     assertFiles(['lib/**', '!**.js'], []);
     assertFiles('**.d.ts', ['user.d.ts']);
     assertFiles('**vatar.js', ['user/profile/avatar.js']);
+  });
+
+  it('should support names that start with a !', () => {
+    assertFiles('./!*', ['!draft.txt']);
+    assertFiles('\\!*', ['!draft.txt']);
+    assertFiles(['*.txt', '!\\!draft.txt'], []);
+    assert.deepEqual(globFiles('../!*', { cwd: path.join(cwd, 'user') }), ['../!draft.txt']);
   });
 
   it('should support patterns outside of cwd', () => {
@@ -118,8 +129,26 @@ describe('test/glob.test.ts', () => {
   it('should support absolute patterns', () => {
     const dir = cwd.replaceAll(path.sep, '/');
     assertFiles([`${dir}/lib/**`, `!${dir}/lib/dist`], ['lib/util.js']);
+    assertFiles(`{${dir}/lib,${dir}/user}/*.js`, ['lib/util.js', 'user/profile.js']);
     assertFiles('**/util.js', ['lib/util.js'], { ignore: [path.join(cwd, 'lib/dist').replaceAll(path.sep, '/')] });
     assert.deepEqual(globFiles(`${dir}/lib/*.js`, { cwd: path.join(cwd, 'user') }), ['../lib/util.js']);
+    // a wildcard can match the name of `cwd` too
+    for (const ignore of [`${dir}/*/dist`, `${dir}/**/dist/*.js`]) {
+      assert.deepEqual(globFiles('**/*.js', { cwd: path.join(cwd, 'lib'), ignore: [ignore] }), ['util.js']);
+      const isMatch = createFileMatcher('**/*.js', { cwd: path.join(cwd, 'lib'), ignore: [ignore] });
+      assert.equal(isMatch('util.js'), true);
+      assert.equal(isMatch('dist/util.js'), false);
+    }
+  });
+
+  it('should support empty alternatives in braces', () => {
+    assertFiles('lib/{dist,}/*.js', ['lib/util.js', 'lib/dist/util.js']);
+    assertFiles('lib/{{,dist},x}/{,y}/*.js', ['lib/util.js', 'lib/dist/util.js']);
+    assertFiles('{,user/}*.js', ['user.js', 'user/profile.js']);
+    // not `/*.js`, `lib/` or everything
+    assertFiles('{lib,}/*.js', ['lib/util.js']);
+    assertFiles(['lib/**', '!lib/{dist,}'], ['lib/util.js']);
+    assertFiles(['lib/**', '!{lib/dist,}'], ['lib/util.js']);
   });
 
   it('should support alternation groups', () => {
@@ -156,16 +185,27 @@ describe('test/glob.test.ts', () => {
       assert.throws(() => globFiles(['**/*.js', `!${pattern}`], { cwd }), /TypeError: Unsupported glob pattern/);
       assert.throws(() => createFileMatcher(pattern), /TypeError: Unsupported glob pattern/);
     }
+    // not the same as `!(user).js` in the list of patterns, globby found only `user.js`
+    assert.throws(() => globFiles('*.js', { cwd, ignore: ['!(user).js'] }), /TypeError: Unsupported glob pattern/);
+  });
+
+  it('should not be slow on a long pattern', () => {
+    assert.throws(() => createFileMatcher(`[${'[.'.repeat(200_000)}`), /GlobError/);
   });
 
   it('should read special characters in a class or after a backslash as they are', () => {
     const isMatch = (pattern: string, file: string) => createFileMatcher(pattern)(file);
     assert(isMatch('[(|)]a.js', '(a.js'));
+    assert(isMatch('[id]/*.js', 'i/a.js'));
+    assert(isMatch('[id]/*.js', '[id]/a.js'));
+    assert(isMatch('\\[id\\]/*.js', '[id]/a.js'));
     assert(isMatch('{a}.js', '{a}.js'));
     assert(isMatch('(a,b|c).js', 'a,b.js'));
     assert(isMatch('\\(a\\).js', '(a).js'));
     const file = '[id]/{a,b}/c++(x|y)/*?/!@.js';
     assert(isMatch(escapeGlob(file), file));
+    assert(isMatch(escapeGlob('!(a).js'), '!(a).js'));
+    assert.equal(escapeGlob('/node_modules/@eggjs/c++/a!.js'), '/node_modules/@eggjs/c++/a!.js');
   });
 
   it('should support options.dot', () => {
@@ -189,7 +229,34 @@ describe('test/glob.test.ts', () => {
     // counted from the first wildcard
     assertFiles('lib/**/*.js', ['lib/util.js'], { deep: 1 });
     assertFiles('user/profile/avatar.js', ['user/profile/avatar.js'], { deep: 1 });
+    assertFiles('{lib,user/profile}/**/*.js', ['lib/util.js', 'user/profile/avatar.js'], { deep: 1 });
+    assertFiles('lib/**', ['lib/util.js', 'lib/dist/util.js'], { deep: Number.MAX_SAFE_INTEGER });
+    const dir = path.join(cwd, 'user');
+    assert.deepEqual(globFiles('../lib/**/*.js', { cwd: dir, deep: 1 }), ['../lib/util.js']);
+    // with the separator of the platform
+    assert.equal(createFileMatcher('**/*.js', { deep: 1 })(path.join('lib', 'util.js')), false);
+    assert.equal(createFileMatcher('**/*.js', { deep: 2 })(path.join('lib', 'util.js')), true);
   });
+
+  // root can read every directory
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'should not read directories deeper than options.deep',
+    async () => {
+      const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'egg-loader-fs-glob-deep-'));
+      const locked = path.join(dir, 'a/locked');
+      try {
+        await fs.mkdir(locked, { recursive: true });
+        await fs.writeFile(path.join(dir, 'a/a.js'), '');
+        await fs.chmod(locked, 0);
+        assert.throws(() => globFiles('**/*.js', { cwd: dir, deep: 3 }), /EACCES/);
+        assert.deepEqual(globFiles('**/*.js', { cwd: dir, deep: 2 }), ['a/a.js']);
+        assert.deepEqual(globFiles('a/**/*.js', { cwd: dir, deep: 1 }), ['a/a.js']);
+      } finally {
+        await fs.chmod(locked, 0o700);
+        await fs.rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('should support options.absolute', () => {
     assert.deepEqual(globFiles('lib/*.js', { cwd, absolute: true }), [path.join(cwd, 'lib/util.js')]);

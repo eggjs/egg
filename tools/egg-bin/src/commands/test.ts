@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { debuglog } from 'node:util';
 
+import { escapeGlob } from '@eggjs/loader-fs/glob';
 import { importResolve, detectType, EggType, ImportResolveError } from '@eggjs/utils';
 import { Args, Flags } from '@oclif/core';
 // @ts-expect-error no types
@@ -136,7 +137,7 @@ export default class Test<T extends typeof Test> extends BaseCommand<T> {
     }
 
     // vitest include patterns require forward slashes, even on Windows
-    files = files.map((f) => f.replace(/\\/g, '/'));
+    files = files.map((f) => escapeGlob(f.replace(/\\/g, '/')));
 
     // expose timeout to test fixtures (e.g. for testing timeout behavior)
     process.env.EGG_BIN_TIMEOUT = String(flags.timeout);

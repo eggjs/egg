@@ -62,10 +62,11 @@ describe('test/utils.test.ts', () => {
     });
 
     it('should not read the path of an existing file as a pattern', async () => {
-      const files = ['app/test/[id].test.ts', 'app/test/c++(x).test.ts', 'app/test/i.test.ts'];
+      const files = ['app/test/[id].test.ts', 'app/test/c++(x).test.ts', 'app/test/i.test.ts', 'app/(a).test.ts'];
       try {
         for (const file of files) await fs.writeFile(path.join(root, file), '');
         assertFiles(['test/[id].test.ts', path.join(root, files[1])], [files[0], files[1]]);
+        assertFiles(['(a).test.ts'], [files[3]]);
       } finally {
         for (const file of files) await fs.rm(path.join(root, file), { force: true });
       }

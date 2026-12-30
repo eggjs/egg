@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { debuglog } from 'node:util';
 
+import { escapeGlob } from '@eggjs/loader-fs/glob';
 import { ModuleConfigUtil } from '@eggjs/tegg-common-util';
 import type { ModuleReference } from '@eggjs/tegg-common-util';
 import { TEGG_MANIFEST_KEY } from '@eggjs/tegg-loader';
@@ -63,7 +64,7 @@ export default class App implements ILifecycleBoot {
       const outDirPath = path.relative(this.app.baseDir, path.resolve(this.app.baseDir, outDir));
       // `.` and `../dist` have no directory in the app to exclude
       const isInApp = outDirPath && !outDirPath.startsWith('..') && !path.isAbsolute(outDirPath);
-      const excludePattern = `!**/${outDirPath.replaceAll(path.sep, '/')}`;
+      const excludePattern = `!**/${escapeGlob(outDirPath.replaceAll(path.sep, '/'))}`;
       if (isInApp && !extraFilePattern.includes(excludePattern)) {
         appReadModuleOptions = {
           ...readModuleOptions,

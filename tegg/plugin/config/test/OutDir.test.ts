@@ -30,9 +30,12 @@ describe('plugin/config/test/OutDir.test.ts', () => {
     expect(app.moduleConfigs.moduleA).toBeUndefined();
   });
 
-  it.each(['.', './', '../dist', '../../app'])('should scan the app when outDir %j is outside of it', (outDir) => {
-    app = createFakeApp(outDir);
-    new App(app).configWillLoad();
-    expect(app.moduleConfigs.moduleA.name).toBe('moduleA');
-  });
+  it.each(['.', './', '../dist', '../../app', 'dist+(app)', '{app,dist}'])(
+    'should scan modules outside of outDir %j',
+    (outDir) => {
+      app = createFakeApp(outDir);
+      new App(app).configWillLoad();
+      expect(app.moduleConfigs.moduleA.name).toBe('moduleA');
+    },
+  );
 });

@@ -1,5 +1,13 @@
-/** An escaped character, a character class, the start of a group, or any other character */
-const TOKEN = /\\.|\[[!^]?\]?(?:\\.|\[:\w+:\]|[^\]/\\])*\]|[@?!+*]\(|./gsu;
+/**
+ * An escaped character, a character class, the start of a group, or any other character.
+ *
+ * A class without the `]` is one token as well. To search for the `]` again from every `[` would be slow.
+ */
+const TOKEN = /\\.|\[[!^]?\]?(?:\\.|[^\]/\\])*\]?|[@?!+*]\(|./gsu;
+
+/** Marks for an empty alternative of `(a|)` and of `{a,}`, a path can't contain `\0` */
+const EMPTY_GROUP = '\0(';
+const EMPTY_BRACE = '\0{';
 
 /**
  * Expand every group of a glob pattern, `*.{js,ts}` => `*.js` and `*.ts`.
@@ -28,7 +36,7 @@ export function expandPattern(pattern: string): string[] {
       case '@(':
         return readGroup('|', ')');
       case '?(':
-        return ['', ...readGroup('|', ')')];
+        return [EMPTY_GROUP, ...readGroup('|', ')')];
       case '!(':
       case '+(':
       case '*(':
@@ -36,7 +44,8 @@ export function expandPattern(pattern: string): string[] {
         throw unsupported(token);
     }
     if (token.startsWith('[') && token.includes('[:')) throw unsupported('[:');
-    return [token];
+    // globby matches a directory with the name `[id]` as well
+    return /^\[\w+\]$/.test(token) ? [token, escapeGlob(token)] : [token];
   }
 
   function readGroup(separator: string, end: string): string[] {
@@ -53,7 +62,7 @@ export function expandPattern(pattern: string): string[] {
     }
     // the quantifier of a regular expression, `(a|b)?`
     if (end === ')' && (tokens[index] === '?' || tokens[index] === '+')) throw unsupported(`)${tokens[index]}`);
-    return branches.flat();
+    return branches.flat().map((branch) => branch || (end === ')' ? EMPTY_GROUP : EMPTY_BRACE));
   }
 
   function unsupported(syntax: string): TypeError {
@@ -63,12 +72,27 @@ export function expandPattern(pattern: string): string[] {
     );
   }
 
-  return readUntil('');
+  return readUntil('')
+    .filter((result) => !hasEmptyName(result))
+    .map(removeMarks);
+}
+
+/** `{a,}/b` => `/b` and `a/b`, no path has an empty name. But `a/{b,}/c` stands for `a/c` as well, `a/?(b)/c` does not. */
+function hasEmptyName(pattern: string): boolean {
+  return pattern.split('/').some((name, index, names) => {
+    if (name === '' || removeMarks(name) !== '') return false;
+    const isInside = index > 0 && index < names.length - 1;
+    return !isInside || name.includes(EMPTY_GROUP);
+  });
+}
+
+function removeMarks(pattern: string): string {
+  return pattern.replaceAll(EMPTY_GROUP, '').replaceAll(EMPTY_BRACE, '');
 }
 
 /** Escape the special characters of a path, so that it can be part of a pattern */
 export function escapeGlob(path: string): string {
-  return path.replace(/[\\*?[\]{}()|!@+]/g, '\\$&');
+  return path.replace(/[\\*?[\]{}()|]|^!|[!@+](?=\()/g, '\\$&');
 }
 
 /** If the pattern has wildcards, `{a,b}` and other groups have to be expanded before */
