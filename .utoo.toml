@@ -121,7 +121,7 @@
 "leoric" = "^2.16.0"
 "lodash" = "^4.18.1"
 "lodash.snakecase" = "^4.1.1"
-"marked" = "^17.0.6"
+"marked" = "^18.4.5"
 "matcher" = "^7.0.0"
 "merge-descriptors" = "^2.0.0"
 "mm" = "^4.0.2"
