@@ -1,13 +1,16 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import type { StartupManifest } from '@eggjs/core';
-import { execaNode } from 'execa';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { EntryGenerator, type GeneratedEntries, type GeneratedEntry } from '../src/lib/EntryGenerator.ts';
 import type { ManifestLoader } from '../src/lib/ManifestLoader.ts';
+
+const execFileAsync = promisify(execFile);
 
 function createFakeLoader(manifest: StartupManifest): ManifestLoader {
   return { load: async () => manifest } as unknown as ManifestLoader;
@@ -470,13 +473,12 @@ export async function startEgg(options) {
     });
     const result = await gen.generate();
 
-    await execaNode(getEntry(result), [], {
+    await execFileAsync(process.execPath, ['--experimental-strip-types', getEntry(result)], {
       cwd: tmpDir,
       env: {
         ...process.env,
         EGG_RUNTIME_RESULT: resultFile,
       },
-      nodeOptions: ['--experimental-strip-types'],
       timeout: 5_000,
     });
 

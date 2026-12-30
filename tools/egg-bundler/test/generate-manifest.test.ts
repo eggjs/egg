@@ -1,11 +1,13 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 
-import { execaNode } from 'execa';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
+const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = path.join(__dirname, '..', 'src/scripts/generate-manifest.mjs');
 
@@ -69,11 +71,9 @@ describe('generate-manifest subprocess', () => {
       env: 'prod',
     };
 
-    await execaNode(SCRIPT_PATH, [], {
-      input: JSON.stringify(payload),
-      stdin: 'pipe',
-      timeout: 5_000,
-    });
+    const running = execFileAsync(process.execPath, [SCRIPT_PATH], { timeout: 5_000 });
+    running.child.stdin!.end(JSON.stringify(payload));
+    await running;
 
     const startOptions = JSON.parse(await fs.readFile(path.join(tmpApp, 'start-options.json'), 'utf8')) as {
       metadataOnly?: boolean;

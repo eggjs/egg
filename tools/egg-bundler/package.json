@@ -59,7 +59,6 @@
     "@eggjs/typings": "workspace:*",
     "@oxc-node/core": "catalog:",
     "@utoo/pack": "catalog:",
-    "execa": "catalog:",
     "js-yaml": "catalog:"
   },
   "devDependencies": {

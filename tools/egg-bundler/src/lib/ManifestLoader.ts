@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fsp from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -6,7 +8,6 @@ import { debuglog } from 'node:util';
 
 import { ManifestStore, type StartupManifest } from '@eggjs/core';
 import type { TeggManifest } from '@eggjs/tegg-types';
-import { execaNode } from 'execa';
 
 const debug = debuglog('egg/bundler/manifest-loader');
 
@@ -184,19 +185,22 @@ export class ManifestLoader {
       env: this.#env,
       scope: this.#scope,
     };
-    debug('execa generate-manifest: %o', payload);
+    debug('generate-manifest: %o', payload);
 
-    await execaNode(scriptPath, [], {
-      input: JSON.stringify(payload),
-      stdin: 'pipe',
-      stdout: 'inherit',
-      stderr: 'inherit',
-      nodeOptions: this.#buildExecArgv(),
+    const child = spawn(process.execPath, [...this.#buildExecArgv(), scriptPath], {
+      stdio: ['pipe', 'inherit', 'inherit'],
       env: {
         ...process.env,
         EGG_MANIFEST: 'true',
       },
     });
+    // The child can exit before it reads stdin. The exit code below reports that failure.
+    child.stdin.on('error', (err) => debug('write to generate-manifest failed: %s', err));
+    child.stdin.end(JSON.stringify(payload));
+    const [code, signal] = await once(child, 'close');
+    if (code !== 0) {
+      throw new Error(`[@eggjs/egg-bundler] manifest generation failed with ${signal ?? `exit code ${code}`}`);
+    }
   }
 
   #isTypeScriptLoader(specifier: string): boolean {
