@@ -7,9 +7,9 @@ import { debuglog } from 'node:util';
 
 import HttpError from 'http-errors';
 import compose from 'koa-compose';
-import methods from 'methods';
 
 import { Layer, type LayerURLOptions } from './Layer.ts';
+import { methods } from './methods.ts';
 import {
   type MiddlewareFunc,
   type MiddlewareFuncWithRouter,
@@ -20,7 +20,7 @@ import {
 
 const debug = debuglog('egg/router:Router');
 
-export type RouterMethod = (typeof methods)[0];
+export type RouterMethod = string;
 
 export interface RouterOptions {
   methods?: string[];

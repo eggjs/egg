@@ -43,7 +43,6 @@
     "inflection": "catalog:",
     "is-type-of": "catalog:",
     "koa-compose": "catalog:",
-    "methods": "catalog:",
     "path-to-regexp": "catalog:path-to-regexp1",
     "urijs": "catalog:",
     "utility": "catalog:"
@@ -54,7 +53,6 @@
     "@eggjs/tsconfig": "workspace:*",
     "@types/http-errors": "catalog:",
     "@types/koa-compose": "catalog:",
-    "@types/methods": "catalog:",
     "@types/urijs": "catalog:",
     "typescript": "catalog:"
   },
