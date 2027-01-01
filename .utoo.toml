@@ -97,7 +97,7 @@
 "fresh" = "~0.5.2"
 "gals" = "1"
 "get-ready" = "^3.4.0"
-"glob" = "^11.1.0"
+"glob" = "^15.0.21"
 "globby" = "^11.1.0"
 "graceful" = "^2.0.0"
 "graceful-process" = "^2.2.0"
