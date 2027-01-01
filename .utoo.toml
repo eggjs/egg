@@ -110,7 +110,7 @@
 "ioredis-mock" = "^9.0.0"
 "is-type-of" = "^2.2.0"
 "jest-changed-files" = "^30.5.1"
-"js-yaml" = "^4.3.3"
+"js-yaml" = "^5.7.0"
 "jsonp-body" = "^2.0.0"
 "keygrip" = "^1.1.0"
 "koa-bodyparser" = "^4.4.1"
